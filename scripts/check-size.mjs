@@ -3,7 +3,8 @@ import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 const LIMIT = 300;
-const SKIP = [/package-lock\.json$/, /\.png$/, /\.jpg$/, /\.webp$/, /\.jar$/, /^dist\//];
+// .claude/skills — чужие скиллы без изменений, предел к ним не применяем.
+const SKIP = [/^\.claude\/skills\//, /package-lock\.json$/, /\.png$/, /\.jpg$/, /\.webp$/, /\.jar$/, /^dist\//];
 
 const files = execSync('git ls-files', { encoding: 'utf8' }).split('\n').filter(Boolean);
 const tooBig = files
