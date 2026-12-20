@@ -1,10 +1,14 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { api } from '../api/client';
 import { saveSession } from '../api/session';
 import type { Me } from '../api/types';
+import { DutyScreen } from '../features/duty/DutyScreen';
+import { PeopleScreen } from '../features/people/PeopleScreen';
+import { ServicesScreen } from '../features/services/ServicesScreen';
 import { TasksScreen } from '../features/tasks/TasksScreen';
 import { Icon, Logo } from '../ui/icons';
-import { makeCan } from './rights';
+import { makeCan, type Can } from './rights';
+import { routesFor, useRoute, type Route, type RouteKey } from './routes';
 import { useLoad } from './useLoad';
 
 const ROLE_TITLE: Record<string, string> = {
@@ -19,6 +23,29 @@ async function loadMe(): Promise<Me> {
 
 const initials = (name: string) => name.split(/\s+/).slice(0, 2).map((w) => w[0] ?? '').join('').toUpperCase();
 
+function Nav({ routes, at, go, need }: { routes: Route[]; at: RouteKey; go: (k: RouteKey) => void; need: number }) {
+  return (
+    <nav className="nav">
+      {routes.map((r, i) => (
+        <span key={r.key}>
+          {i > 0 && routes[i - 1]!.group !== r.group && <hr />}
+          <a href={`#/${r.key}`} className={at === r.key ? 'on' : ''} title={r.title} aria-current={at === r.key ? 'page' : undefined}
+            onClick={(e) => { e.preventDefault(); go(r.key); }}>
+            <Icon name={r.icon} /><span className="lb">{r.title}</span>{r.key === 'tasks' && need > 0 && <em>{need}</em>}
+          </a>
+        </span>
+      ))}
+    </nav>
+  );
+}
+
+function Screen({ at, me, can, onNeed }: { at: RouteKey; me: Me; can: Can; onNeed: (n: number) => void }) {
+  if (at === 'duty') return <DutyScreen can={can} />;
+  if (at === 'people') return <PeopleScreen can={can} />;
+  if (at === 'services') return <ServicesScreen />;
+  return <TasksScreen me={me} can={can} onNeed={onNeed} />;
+}
+
 export function Shell({ onSignOut }: { onSignOut: () => void }) {
   const me = useLoad(loadMe, 60_000);
   const [mini, setMini] = useState<boolean | null>(null);
@@ -30,6 +57,9 @@ export function Shell({ onSignOut }: { onSignOut: () => void }) {
     onSignOut();
   }
   const m = me.data;
+  const can = useMemo(() => makeCan(m), [m]);
+  const routes = m ? routesFor(can) : [];
+  const [at, go] = useRoute(routes);
   const role = m?.roles.map((r) => ROLE_TITLE[r] ?? r).join(', ') ?? '';
   return (
     <div className={`app ${isMini ? 'mini' : ''}`}>
@@ -37,16 +67,14 @@ export function Shell({ onSignOut }: { onSignOut: () => void }) {
         <div className="logo"><Logo /><span className="lb">Urbelyx</span>
           <button className="tog" onClick={() => setMini(!isMini)} title={isMini ? 'Развернуть меню' : 'Свернуть меню'}>{isMini ? '»' : '«'}</button>
         </div>
-        <nav className="nav">
-          <a href="#" className="on" title="Заявки" onClick={(e) => e.preventDefault()}><Icon name="tasks" /><span className="lb">Заявки</span>{need > 0 && <em>{need}</em>}</a>
-        </nav>
+        <Nav routes={routes} at={at} go={go} need={need} />
         <div className="user">
           <span className="ava" title={m ? `${m.name}, ${role}` : ''}>{m ? initials(m.name) : ''}</span>
           <div><b>{m?.name ?? '…'}</b>{role}</div>
         </div>
         <button className="out" onClick={() => void signOut()} title="Выйти"><Icon name="out" /><span className="lb">Выйти</span></button>
       </aside>
-      {m ? <TasksScreen me={m} can={makeCan(m)} onNeed={setNeed} />
+      {m ? <Screen at={at} me={m} can={can} onNeed={setNeed} />
         : <div className="body"><div className="empty">{me.error ? 'Нет связи с сервером. Пробуем снова…' : 'Загрузка…'}</div></div>}
     </div>
   );
