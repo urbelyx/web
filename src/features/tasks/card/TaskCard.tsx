@@ -17,8 +17,15 @@ function Phone({ phone }: { phone: string }) {
   return <div className="ph"><a href={`tel:${phone.replace(/[^\d+]/g, '')}`}>{phone}</a><button className="lnk" onClick={copy}>{copied ? 'Скопировано' : 'Скопировать'}</button></div>;
 }
 
+// Заявку изменил кто-то другой, пока она была открыта: говорим об этом, а не меняем карточку молча.
+function Changed({ t, seen, onOk }: { t: Task; seen: number; onOk: () => void }) {
+  if (t.version === seen) return null;
+  return <div className="note" role="alert">Заявку только что изменил другой сотрудник, ниже — как она выглядит сейчас. Если вы что-то выбирали, выберите заново. <button className="lnk" onClick={onOk}>Понятно</button></div>;
+}
+
 export function TaskCard({ task: t, st, can, open, onClose, onDone }: Props) {
   const [full, setFull] = useState(false);
+  const [seen, setSeen] = useState(t?.version ?? 0);
   if (!t) return <aside className="card"><div className="in"><div className="empty"><b>Заявка не выбрана</b>Выберите строку в списке.</div></div></aside>;
   const addr = [t.address.text, t.address.premise, t.address.entrance ? `подъезд ${t.address.entrance}` : ''].filter(Boolean).join(', ');
   const text = t.description || t.title;
@@ -29,6 +36,7 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone }: Props) {
         <button className="x" onClick={onClose} title="Закрыть">×</button>
         <div className="in">
           <div className="no"><b>№{t.number}</b> · {SOURCE[t.source.kind]}, {when(t.receivedAt, st.now)}</div>
+          <Changed t={t} seen={seen} onOk={() => setSeen(t.version)} />
           <h2>{addr}</h2>
           {t.applicantPhone && <Phone phone={t.applicantPhone} />}
           <StateBadge t={t} />{isEmergency(t) && <> <span className={`badge ${STATUS[t.status][1]}`}>{STATUS[t.status][0]}</span></>}
@@ -37,7 +45,7 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone }: Props) {
           <Facts t={t} names={st.names} now={st.now} />
           <History t={t} names={st.names} now={st.now} />
         </div>
-        <Actions key={t.id} t={t} st={st} can={can} onDone={onDone} />
+        <Actions key={`${t.id}:${t.version}`} t={t} st={st} can={can} onDone={(text) => { setSeen(t.version + 1); onDone(text); }} />
       </aside>
     </>
   );

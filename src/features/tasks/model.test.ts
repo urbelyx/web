@@ -55,3 +55,11 @@ describe('текст', () => {
     expect(plural(21, 'заявка', 'заявки', 'заявок')).toBe('заявка');
   });
 });
+
+import { shortAddress } from './list/Row';
+describe('shortAddress', () => {
+  it('оставляет улицу и дом', () => {
+    expect(shortAddress('Участок 1, г. Учебный, ул. Учебная, д. 12')).toBe('ул. Учебная, д. 12');
+    expect(shortAddress('ул. Учебная, 12')).toBe('ул. Учебная, 12');
+  });
+});

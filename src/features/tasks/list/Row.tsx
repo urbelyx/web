@@ -17,6 +17,12 @@ export function Left({ t, now }: { t: Task; now: number }) {
   return <><span className={m < 60 ? 't-soon' : ''}>{duration(m)}</span>{up}</>;
 }
 
+// В строке — улица и дом (последние две части адреса), чтобы номер дома не обрезался. Полный адрес — в подсказке и карточке.
+export function shortAddress(text: string): string {
+  const parts = text.split(',').map((x) => x.trim()).filter(Boolean);
+  return parts.length > 2 ? parts.slice(-2).join(', ') : text;
+}
+
 interface Props { t: Task; all: Task[]; names: Names; now: number; on: boolean; onPick: (id: string) => void }
 
 export function Row({ t, all, names, now, on, onPick }: Props) {
@@ -25,11 +31,12 @@ export function Row({ t, all, names, now, on, onPick }: Props) {
   const who = names.person(t.assigneeId) || t.assigneeName;
   const wt = names.workType(t.workTypeId) || t.workTypeTitle;
   const n = sameHouse(t, all);
-  const addr = [t.address.text, t.address.premise].filter(Boolean).join(', ');
+  const full = [t.address.text, t.address.premise].filter(Boolean).join(', ');
+  const addr = [shortAddress(t.address.text), t.address.premise].filter(Boolean).join(', ');
   return (
     <tr tabIndex={-1} data-id={t.id} className={`${on ? 'on' : ''} ${isEmergency(t) ? 'emg' : ''}`} onClick={() => onPick(t.id)}>
       <td className="hide" style={{ width: 124 }}><b>{when(t.receivedAt, now)}</b><small>№{t.number} · {SOURCE[t.source.kind]}</small></td>
-      <td><b title={addr}>{addr}</b><small>{unit ?? 'дом не в списке ЖЭУ'}{n ? ` · ещё ${n} по дому` : ''}</small></td>
+      <td><b title={full}>{addr}</b><small>{unit ?? 'дом не в списке ЖЭУ'}{n ? ` · ещё ${n} по дому` : ''}</small></td>
       <td>
         {wt ? <b className="wt" title={t.title}>{wt}</b> : <b className="need" title={t.title}>Нужно выбрать вид работ</b>}
         <small>{svc && svc !== unit ? `${svc} · ` : ''}{who || (t.status === 'new' ? 'не назначен' : '')}</small>

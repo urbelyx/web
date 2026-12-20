@@ -119,3 +119,31 @@ test('нагрузка из ядра: дежурный первым, СТЭК м
   await expect(first).toContainText('на смене');
   await expect(first).toContainText('3 заявки');
 });
+
+test('после действия над найденной заявкой карточка свежая, без ложного «изменил другой»', async ({ page }) => {
+  await mockCore(page);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await page.getByLabel('Поиск по всем заявкам').fill('№1403');
+  await expect(page.getByText('Поиск по всем заявкам: найдено 1')).toBeVisible();
+  await page.locator('tr[data-id="t3"]').click();
+  await page.getByRole('button', { name: 'Засор канализации' }).click();
+  await page.getByRole('button', { name: /^Передать/ }).click();
+  const card = page.getByLabel('Карточка заявки');
+  await expect(card.getByText('Засор канализации').first()).toBeVisible();
+  await expect(card.getByPlaceholder('Найти вид работ')).toHaveCount(0);
+  await expect(page.getByText('изменил другой сотрудник')).toHaveCount(0);
+});
+
+test('заявку разобрал другой, пока она открыта, — панель говорит об этом', async ({ page }) => {
+  const m = await mockCore(page);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await page.locator('tr[data-id="t3"]').click();
+  await page.getByRole('button', { name: 'Засор канализации' }).click();
+  const x = m.tasks.find((y) => y.id === 't3')!;
+  Object.assign(x, { workTypeId: 'w1', serviceId: 's1', needsAttention: false, attentionReason: null, version: 2 });
+  await page.getByRole('tab', { name: /Все/ }).click();
+  await page.locator('tr[data-id="t3"]').click();
+  await expect(page.getByText('Заявку только что изменил другой сотрудник')).toBeVisible({ timeout: 25_000 });
+});

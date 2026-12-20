@@ -28,8 +28,8 @@ function closedOk(t: Task, f: Filters, now: number): boolean {
 }
 
 // Поиск идёт в ядре по всем заявкам (и по старым закрытым): номер, адрес, телефон, текст.
-// Пока ответа нет, показываем совпадения среди загруженных.
-function useSearch(q: string) {
+// Пока первого ответа нет, показываем совпадения среди загруженных.
+function useSearch(q: string, tick: number | null) {
   const [found, setFound] = useState<{ q: string; items: Task[] } | null>(null);
   const [failed, setFailed] = useState(false);
   const want = q.trim();
@@ -40,7 +40,7 @@ function useSearch(q: string) {
       searchTasks(want).then((items) => { if (live) { setFound({ q: want, items }); setFailed(false); } }, () => { if (live) setFailed(true); });
     }, 350);
     return () => { live = false; clearTimeout(id); };
-  }, [want]);
+  }, [want, tick]);
   return { items: want.length >= 2 && found?.q === want ? found.items : null, failed: want.length >= 2 && failed };
 }
 
@@ -59,7 +59,8 @@ export function useTasks(can: Can) {
   const [q, setQ] = useState('');
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const all = useMemo(() => tasks.data ?? [], [tasks.data]);
-  const search = useSearch(q);
+  // Найденные обновляются вместе со списком: после действия и каждые 20 секунд.
+  const search = useSearch(q, tasks.at);
   const pool = search.items ?? all;
   const pass = (t: Task) => (search.items ? true : matches(t, q, names.unitOfHouse(t.address.houseId)) && closedOk(t, filters, now))
     && (!filters.unit || names.unitOfHouse(t.address.houseId) === filters.unit)
