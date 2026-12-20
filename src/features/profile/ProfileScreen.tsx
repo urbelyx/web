@@ -2,7 +2,9 @@ import { useState, type FormEvent } from 'react';
 import { api } from '../../api/client';
 import { errorText } from '../../api/errors';
 import type { Me } from '../../api/types';
+import { sessions } from '../../api/sessions';
 import { ROLE } from '../people/roles';
+import { SessionList } from '../sessions/Sessions';
 
 // Профиль: кто я, мои службы, смена своего пароля. Пароль меняет только сам человек.
 export function ProfileScreen({ me }: { me: Me }) {
@@ -38,6 +40,11 @@ export function ProfileScreen({ me }: { me: Me }) {
             <label>Ещё раз<input type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} required /></label>
             <button className="btn main" disabled={busy}>Сменить пароль</button>
           </form>
+          <div className="box pad">
+            <h2>Где выполнен вход</h2>
+            <p className="dim small">Не узнаёте вход — завершите его и смените пароль.</p>
+            <SessionList load={sessions.mine} end={sessions.endMine} />
+          </div>
         </div>
       </div>
     </div>
