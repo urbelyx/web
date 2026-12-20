@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { api } from '../api/client';
 import { saveSession } from '../api/session';
 import type { Me } from '../api/types';
+import { CallsScreen } from '../features/calls/CallsScreen';
 import { DutyScreen } from '../features/duty/DutyScreen';
 import { HousesScreen } from '../features/houses/HousesScreen';
 import { NoticesScreen } from '../features/notices/NoticesScreen';
@@ -49,6 +50,7 @@ function Screen({ at, me, can, onNeed }: { at: RouteKey; me: Me; can: Can; onNee
   if (at === 'services') return <ServicesScreen />;
   if (at === 'houses') return <HousesScreen />;
   if (at === 'notices') return <NoticesScreen />;
+  if (at === 'calls') return <CallsScreen />;
   if (at === 'reference') return <ReferenceScreen />;
   if (at === 'profile') return <ProfileScreen me={me} />;
   return <TasksScreen me={me} can={can} onNeed={onNeed} />;
