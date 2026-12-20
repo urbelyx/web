@@ -23,7 +23,7 @@ npm run e2e                                  # браузер на выдума�
 Обновить: собрать `api` (`npm run build`), затем `npm run contract:sync -- ../api/dist && npm run types`.
 
 ## Образ
-`Dockerfile` → caddy на порту 8080: отдаёт панель, `/api/*` передаёт ядру (`CORE`, по умолчанию `server:3100`), ставит заголовки безопасности (CSP и др.).
+`Dockerfile` → caddy на порту 8080: отдаёт панель, `/api/*` передаёт ядру (`CORE`, по умолчанию `server:3000`), ставит заголовки безопасности (CSP и др.).
 
 ## Правила
 `AGENTS.md`, `DESIGN.md` и общие правила в `urbelyx/docs`.

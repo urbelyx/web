@@ -1,5 +1,5 @@
 # Сервер панели: отдаёт собранную панель и передаёт /api/* ядру (без приставки /api).
-# Адрес ядра — переменная CORE (по умолчанию server:3100 в той же сети compose).
+# Адрес ядра — переменная CORE (по умолчанию server:3000 в той же сети compose).
 {
 	admin off
 	auto_https off
@@ -18,7 +18,7 @@
 	}
 
 	handle_path /api/* {
-		reverse_proxy {$CORE:server:3100}
+		reverse_proxy {$CORE:server:3000}
 	}
 
 	handle {
