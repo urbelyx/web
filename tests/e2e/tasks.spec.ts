@@ -34,7 +34,7 @@ test('отдать исполнителю и отменить с причино�
   await page.locator('tr[data-id="t1"]').click();
   await page.getByRole('button', { name: 'Отдать исполнителю' }).click();
   await page.getByRole('button', { name: 'Отдать', exact: true }).click();
-  expect(m.calls.find((c) => c.path === '/tasks/t1/assign')?.body).toEqual({ assigneeId: 'p1', expectedVersion: 1 });
+  expect(m.calls.find((c) => c.path === '/tasks/t1/assign')?.body).toEqual({ assigneeId: 'p2', expectedVersion: 1 });
   await page.locator('tr[data-id="t2"]').click();
   await page.getByRole('button', { name: 'Отменить', exact: true }).click();
   await page.getByLabel('Ошибка при вводе').check();
@@ -104,4 +104,18 @@ test('поиск по номеру идёт в ядро и находит зая
   await expect(page.getByText('Поиск по всем заявкам: найдено 1')).toBeVisible();
   await expect(page.locator('tr[data-id="t7"]')).toBeVisible();
   expect(m.calls.some((c) => c.path === '/tasks' && c.method === 'GET')).toBe(true);
+});
+
+test('нагрузка из ядра: дежурный первым, СТЭК молчит — видно сразу', async ({ page }) => {
+  await mockCore(page, { stekDown: true });
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await expect(page.getByText(/СТЭК не отвечает с \d\d:\d\d/)).toBeVisible();
+  await page.getByRole('tab', { name: /Аварии/ }).click();
+  await page.locator('tr[data-id="t1"]').click();
+  await page.getByRole('button', { name: 'Отдать исполнителю' }).click();
+  const first = page.locator('.opts label').first();
+  await expect(first).toContainText('Хасанов Т. М.');
+  await expect(first).toContainText('на смене');
+  await expect(first).toContainText('3 заявки');
 });

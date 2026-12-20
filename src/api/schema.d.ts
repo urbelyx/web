@@ -339,6 +339,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tasks/workload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Нагрузка исполнителей службы: кому назначить
+         * @description Сотрудники службы с числом открытых задач и отметкой «на смене сейчас». Дежурные первыми, затем по нагрузке.
+         */
+        get: operations["getTaskWorkload"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tasks/{taskId}": {
         parameters: {
             query?: never;
@@ -675,6 +695,27 @@ export interface paths {
         };
         /** Что ядро уже приняло от подключения: метки продолжения по потокам */
         get: operations["getIntegrationState"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integration/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Свежесть данных подключений
+         * @description Когда агент последний раз выходил на связь и читал каждый поток. Без меток продолжения и текстов ошибок.
+         *     `stale` — агент молчит дольше 15 минут или не достаёт до источника.
+         */
+        get: operations["getIntegrationStatus"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1237,7 +1278,10 @@ export interface components {
             assigneeId?: components["schemas"]["Id"] | null;
             /** @description Программа не смогла решить сама (например, нет дежурного) — нужен человек */
             needsAttention: boolean;
-            /** @description Код причины, например no_one_on_duty */
+            /**
+             * @description Код причины: unknown_topic — тема не распознана; no_one_on_duty — нет дежурного;
+             *     no_area — дом не закреплён за участком (или не найден), задача у диспетчера
+             */
             attentionReason?: string | null;
             /**
              * @description «Тихая» задача из прошлого (обращение пришло до запуска разбора): только учёт —
@@ -1328,6 +1372,18 @@ export interface components {
             emergency: number;
             /** @description Открытые, назначенные мне */
             mine: number;
+        };
+        Workload: {
+            items: {
+                personId: components["schemas"]["Id"];
+                name: string;
+                position: components["schemas"]["Position"];
+                /** @description На смене по графику сейчас */
+                onDuty: boolean;
+                /** @description Открытые задачи (назначена и в работе) */
+                open: number;
+                inProgress: number;
+            }[];
         };
         TaskHistoryItem: {
             /** Format: date-time */
@@ -1621,6 +1677,20 @@ export interface components {
                  * @description Когда последний раз пришёл полный список
                  */
                 lastFullAt?: string | null;
+            }[];
+        };
+        IntegrationStatusList: {
+            items: {
+                connector: components["schemas"]["Connector"];
+                /** Format: date-time */
+                lastHeartbeatAt?: string | null;
+                sourceReachable?: boolean | null;
+                stale: boolean;
+                streams: {
+                    stream: components["schemas"]["Stream"];
+                    /** Format: date-time */
+                    lastReadAt?: string | null;
+                }[];
             }[];
         };
         TopicCode: {
@@ -2679,6 +2749,32 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getTaskWorkload: {
+        parameters: {
+            query: {
+                serviceId: components["schemas"]["Id"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Нагрузка */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workload"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
     getTask: {
         parameters: {
             query?: never;
@@ -3293,6 +3389,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IntegrationState"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getIntegrationStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Подключения организации */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationStatusList"];
                 };
             };
             401: components["responses"]["Unauthorized"];

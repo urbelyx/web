@@ -1,5 +1,5 @@
 {
-  "contract": "0.9.0",
+  "contract": "0.10.1",
   "permissions": [
     {
       "code": "self.view",
@@ -304,6 +304,14 @@
           "scope": "org"
         },
         {
+          "permission": "tasks.confirm",
+          "scope": "org"
+        },
+        {
+          "permission": "tasks.cancel",
+          "scope": "org"
+        },
+        {
           "permission": "debts.view",
           "scope": "org"
         },
@@ -557,6 +565,13 @@
       "public": false
     },
     {
+      "operationId": "getTaskWorkload",
+      "method": "GET",
+      "path": "/tasks/workload",
+      "permission": "tasks.assign",
+      "public": false
+    },
+    {
       "operationId": "getTask",
       "method": "GET",
       "path": "/tasks/{taskId}",
@@ -690,6 +705,13 @@
       "public": false
     },
     {
+      "operationId": "getIntegrationStatus",
+      "method": "GET",
+      "path": "/integration/status",
+      "permission": "self.view",
+      "public": false
+    },
+    {
       "operationId": "listTopicCodes",
       "method": "GET",
       "path": "/integration/topic-codes",
@@ -770,7 +792,7 @@
       "operationId": "listHouses",
       "method": "GET",
       "path": "/houses",
-      "permission": "tasks.view",
+      "permission": "services.view",
       "public": false
     },
     {

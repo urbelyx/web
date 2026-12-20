@@ -63,3 +63,13 @@ export async function loadHistory(taskId: string): Promise<TaskHistoryItem[]> {
 export async function loadQuietTotal(): Promise<number> {
   return take(await api.GET('/tasks', { params: { query: { quiet: true, limit: 1 } } })).total ?? 0;
 }
+
+// Сотрудники службы: на смене ли и сколько у каждого открытых заявок (считает ядро).
+export async function loadWorkload(serviceId: string) {
+  return take(await api.GET('/tasks/workload', { params: { query: { serviceId } } })).items;
+}
+
+// Когда агент СТЭК последний раз выходил на связь. stale — молчит дольше 15 минут.
+export async function loadStekStatus() {
+  return take(await api.GET('/integration/status')).items;
+}

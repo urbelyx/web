@@ -37,9 +37,24 @@ const DIR = {
 const ME = { userId: 'u', orgId: 'o', name: 'Иванова Елена', roles: ['dispatcher'],
   grants: ['tasks.view', 'tasks.create', 'tasks.assign', 'tasks.cancel', 'tasks.resolve', 'people.view', 'services.view'].map((p) => ({ permission: p, scope: 'org' })) };
 
+// Справочники и состояние: ответы, которые не меняются от действий.
+function fixedRoute(path: string, opts: { stekDown?: boolean }): unknown {
+  if (path === '/me') return (ME);
+  if (path === '/services') return ({ items: DIR.services });
+  if (path === '/people') return ({ items: DIR.people });
+  if (path === '/work-types') return ({ items: DIR.workTypes });
+  if (path === '/tasks/workload') return ({ items: [
+      { personId: 'p2', name: 'Хасанов Т. М.', position: 'worker', onDuty: true, open: 3, inProgress: 1 },
+      { personId: 'p1', name: 'Петров А. С.', position: 'worker', onDuty: false, open: 8, inProgress: 0 }] });
+  if (path === '/integration/status') return ({ items: [{ connector: 'accounting', lastHeartbeatAt: at(-40), sourceReachable: !opts.stekDown,
+      stale: !!opts.stekDown, streams: [] }] });
+  if (path === '/houses/services') return ({ items: DIR.houseService });
+  return undefined;
+}
+
 export interface Mock { calls: { method: string; path: string; body: unknown; key: string | undefined }[]; tasks: typeof TASKS }
 
-export async function mockCore(page: Page, opts: { signedIn?: boolean; fail?: boolean; stale?: boolean } = {}): Promise<Mock> {
+export async function mockCore(page: Page, opts: { signedIn?: boolean; fail?: boolean; stale?: boolean; stekDown?: boolean } = {}): Promise<Mock> {
   const m: Mock = { calls: [], tasks: structuredClone(TASKS) };
   if (opts.signedIn !== false) {
     await page.addInitScript(() => localStorage.setItem('urbelyx.session', JSON.stringify({ token: 'x', expiresAt: '2999-01-01T00:00:00Z', mustChangePassword: false })));
@@ -52,11 +67,8 @@ export async function mockCore(page: Page, opts: { signedIn?: boolean; fail?: bo
     if (opts.fail) return route.fulfill({ status: 503, json: { code: 'unavailable', message: 'Ядро недоступно' } });
     const json = (body: unknown, status = 200) => route.fulfill({ status, json: body });
     if (path === '/auth/login') return json({ token: 'x', expiresAt: '2999-01-01T00:00:00Z', mustChangePassword: false });
-    if (path === '/me') return json(ME);
-    if (path === '/services') return json({ items: DIR.services });
-    if (path === '/people') return json({ items: DIR.people });
-    if (path === '/work-types') return json({ items: DIR.workTypes });
-    if (path === '/houses/services') return json({ items: DIR.houseService });
+    const fixed = fixedRoute(path, opts);
+    if (fixed !== undefined) return json(fixed);
     if (path === '/tasks' && method === 'GET') {
       const st = url.searchParams.getAll('status');
       const quiet = url.searchParams.get('quiet') === 'true';
