@@ -2769,6 +2769,8 @@ export interface components {
             description?: string | null;
             address: components["schemas"]["TaskAddress"];
             applicantPhone?: string | null;
+            /** @description Телефон службы задачи («Позвонить в ЖЭУ») */
+            servicePhone?: string | null;
             serviceId: components["schemas"]["Id"];
             status: components["schemas"]["TaskStatus"];
             source: components["schemas"]["TaskSource"];
@@ -2854,8 +2856,6 @@ export interface components {
             address: components["schemas"]["TaskAddress"];
             /** @description Видят только те, кому нужен для связи */
             applicantPhone?: string;
-            /** @description Телефон службы задачи («Позвонить в ЖЭУ») */
-            servicePhone?: string | null;
             serviceId?: components["schemas"]["Id"];
         };
         /** @description Счётчики вкладок по своим правам, без «тихих» задач */

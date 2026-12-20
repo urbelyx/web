@@ -2,8 +2,8 @@ import type { Task } from '../../../api/types';
 import { duration, when } from '../format';
 import { clarification, isActive, minutesLeft, SOURCE, UP, type Names } from '../model';
 
-// Телефон службы («Позвонить в ЖЭУ»). В договоре 0.25.0 поле описано только у TaskCreate — читаем осторожно.
-const phoneOf = (t: Task): string => (t as { servicePhone?: string | null }).servicePhone ?? '';
+// Телефон службы («Позвонить в ЖЭУ»).
+const phoneOf = (t: Task): string => t.servicePhone ?? '';
 
 export function Facts({ t, names, now }: { t: Task; names: Names; now: number }) {
   const m = minutesLeft(t, now);
