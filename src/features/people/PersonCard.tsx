@@ -8,6 +8,7 @@ import { sessions } from '../../api/sessions';
 import { LoginList, SessionList } from '../sessions/Sessions';
 import { PersonDevices } from './Devices';
 import { Login } from './Login';
+import { Work } from './Work';
 import { LoginCode } from './LoginCode';
 import type { PeopleData } from './PeopleScreen';
 import { POSITION, ROLE, ROLES, type PositionKey } from './roles';
@@ -111,6 +112,7 @@ export function PersonCard({ person: p, d, can, onClose, onSaved }: Props) {
           <h3 className="sh">Вход в приложение по коду</h3>
           <LoginCode key={p.id} p={p} />
         </>}
+        {edit && p && p.active && <Work p={p} d={d} onSaved={(t) => onSaved(t)} />}
         {edit && p && <Login p={p} onSaved={onSaved} />}
         {edit && p?.hasLogin && <>
           <h3 className="sh">Где сотрудник вошёл</h3>

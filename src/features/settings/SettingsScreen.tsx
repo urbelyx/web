@@ -1,0 +1,59 @@
+import { useState } from 'react';
+import { errorText } from '../../api/errors';
+import { stek, type OrgSettings } from '../../api/stek';
+import { useLoad } from '../../app/useLoad';
+import { Toast, useToast } from '../../ui/Toast';
+import { useRun } from '../tasks/actions/useRun';
+
+type Flag = 'messengerLogin' | 'aiSuggestions' | 'residentReplies';
+const FLAGS: { key: Flag; title: string; on: string; off: string }[] = [
+  { key: 'messengerLogin', title: 'Вход в приложение через MAX',
+    on: 'Сотрудник, который связал свой MAX в профиле приложения, может входить без пароля: подтверждает вход в MAX.',
+    off: 'Сотрудники входят в приложение только по логину и паролю (или по коду от начальника).' },
+  { key: 'aiSuggestions', title: 'Подсказки помощника в заявках',
+    on: 'В карточке заявки помощник предлагает вид работ, службу или текст отчёта. Человек сам принимает или отклоняет подсказку.',
+    off: 'Подсказок нет, всё выбирают люди.' },
+  { key: 'residentReplies', title: 'Ответ жителю из заявки',
+    on: 'В заявке из чата MAX появится поле «Ответить жителю». Сообщение отправит бот, житель его увидит.',
+    off: 'Из панели жителям ничего не отправляется.' },
+];
+
+function Row({ f, value, onSaved }: { f: (typeof FLAGS)[number]; value: boolean; onSaved: (t: string) => void }) {
+  const [sure, setSure] = useState(false);
+  const r = useRun();
+  const set = (v: boolean) => r.run(() => stek.setSettings({ [f.key]: v }), () => { setSure(false); onSaved(v ? `Включено: ${f.title}` : `Выключено: ${f.title}`); });
+  return (
+    <div className="flag">
+      <div><b>{f.title}</b> <span className={`badge ${value ? 'b-ok' : ''}`}>{value ? 'Включено' : 'Выключено'}</span>
+        <p className="dim small">{value ? f.on : f.off}</p></div>
+      {r.error && <p className="t-late" role="alert">{r.error}</p>}
+      {value ? <button className="btn sm" disabled={r.busy} onClick={() => void set(false)}>Выключить</button>
+        : !sure ? <button className="btn sm" onClick={() => setSure(true)}>Включить…</button>
+          : <div className="row2"><span>После включения: {f.on} Включить?</span>
+            <button className="btn sm main" disabled={r.busy} onClick={() => void set(true)}>Да, включить</button>
+            <button className="btn sm" onClick={() => setSure(false)}>Нет</button></div>}
+    </div>
+  );
+}
+
+// «Возможности»: что программа делает сверх основного. По умолчанию всё выключено; включает администратор по решению руководителя.
+export function SettingsScreen() {
+  const data = useLoad<OrgSettings>(stek.settings);
+  const toast = useToast();
+  return (
+    <div className="body">
+      <div className="content">
+        <div className="mainc wide">
+          {data.error != null && <div className="err" role="alert"><span>{errorText(data.error)}</span><button className="btn sm" onClick={() => void data.reload()}>Повторить</button></div>}
+          <div className="box pad">
+            <h2>Возможности</h2>
+            <p className="dim">Сначала всё выключено. Включайте только по решению руководителя.</p>
+            {!data.data ? <div className="empty">Загрузка…</div>
+              : FLAGS.map((f) => <Row key={`${f.key}:${String(data.data?.[f.key])}`} f={f} value={!!data.data?.[f.key]} onSaved={(t) => { toast.say(t); void data.reload(); }} />)}
+          </div>
+        </div>
+      </div>
+      <Toast t={toast} onOpen={() => undefined} />
+    </div>
+  );
+}

@@ -12,13 +12,30 @@ async function loadShots(taskId: string): Promise<Shot[]> {
   const list = await api.GET('/tasks/{taskId}/photos', { params: { path: { taskId } } });
   if (list.error || !list.data) throw list.error;
   return Promise.all(list.data.items.map(async (p) => {
-    const r = await api.GET('/tasks/{taskId}/photos/{photoId}', { params: { path: { taskId, photoId: p.id } }, parseAs: 'blob' });
-    if (r.error || !r.data) throw r.error;
-    return { id: p.id, url: URL.createObjectURL(r.data as Blob), author: p.authorName ?? '', at: p.createdAt };
+    return { id: p.id, url: await blobUrl(taskId, p.id, 'small'), author: p.authorName ?? '', at: p.createdAt };
   }));
 }
 
-function Big({ s, now, onClose }: { s: Shot; now: number; onClose: () => void }) {
+// small — уменьшенная копия (до 480 точек) для значков; полный снимок — только когда фото открыли.
+async function blobUrl(taskId: string, photoId: string, size: 'small' | 'full'): Promise<string> {
+  const r = await api.GET('/tasks/{taskId}/photos/{photoId}', { params: { path: { taskId, photoId }, query: { size } }, parseAs: 'blob' });
+  if (r.error || !r.data) throw r.error;
+  return URL.createObjectURL(r.data as Blob);
+}
+
+function useFull(taskId: string, s: Shot): string {
+  const [url, setUrl] = useState(s.url);
+  useEffect(() => {
+    let live = true;
+    let made = '';
+    blobUrl(taskId, s.id, 'full').then((u) => { made = u; if (live) setUrl(u); else URL.revokeObjectURL(u); }, () => undefined);
+    return () => { live = false; if (made) URL.revokeObjectURL(made); };
+  }, [taskId, s.id]);
+  return url;
+}
+
+function Big({ taskId, s, now, onClose }: { taskId: string; s: Shot; now: number; onClose: () => void }) {
+  const url = useFull(taskId, s);
   useEffect(() => {
     // Раньше общих клавиш списка: Esc закрывает только фото, карточка остаётся.
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
@@ -28,7 +45,7 @@ function Big({ s, now, onClose }: { s: Shot; now: number; onClose: () => void })
   // В body, а не внутри карточки: карточка на узком экране сдвинута, и fixed считался бы от неё.
   return createPortal(
     <div className="photo-big" role="dialog" aria-label="Фото к заявке" onClick={onClose}>
-      <img src={s.url} alt={`Фото к заявке${s.author ? `, ${s.author}` : ''}`} />
+      <img src={url} alt={`Фото к заявке${s.author ? `, ${s.author}` : ''}`} />
       <p>{[s.author, when(s.at, now)].filter(Boolean).join(' · ')} <button className="lnk" onClick={onClose}>Закрыть</button></p>
     </div>,
     document.body,
@@ -57,7 +74,7 @@ export function Photos({ t, now }: { t: Task; now: number }) {
           : <div className="grid">{shots.map((s, i) => (
             <button key={s.id} className="th" onClick={() => setBig(s)} aria-label={`Открыть фото ${i + 1}`}><img src={s.url} alt="" /></button>
           ))}</div>}
-      {big && <Big s={big} now={now} onClose={() => setBig(null)} />}
+      {big && <Big taskId={t.id} s={big} now={now} onClose={() => setBig(null)} />}
     </div>
   );
 }

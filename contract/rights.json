@@ -1,5 +1,5 @@
 {
-  "contract": "0.16.0",
+  "contract": "0.24.0",
   "permissions": [
     {
       "code": "self.view",
@@ -130,6 +130,21 @@
       "code": "channel.exchange",
       "title": "Передавать сообщения жителей из мессенджера и забирать ответы (только учётка бота)",
       "scopes": [
+        "org"
+      ]
+    },
+    {
+      "code": "ai.propose",
+      "title": "Предлагать подсказки к задачам (только учётка помощника)",
+      "scopes": [
+        "org"
+      ]
+    },
+    {
+      "code": "power.manage",
+      "title": "Выдавать задачи на отключение и подключение электроэнергии должникам",
+      "scopes": [
+        "service",
         "org"
       ]
     }
@@ -316,6 +331,10 @@
           "scope": "org"
         },
         {
+          "permission": "power.manage",
+          "scope": "org"
+        },
+        {
           "permission": "journal.view",
           "scope": "org"
         },
@@ -383,6 +402,16 @@
       "grants": [
         {
           "permission": "channel.exchange",
+          "scope": "org"
+        }
+      ]
+    },
+    {
+      "code": "assistant",
+      "title": "Помощник подсказок (не человек)",
+      "grants": [
+        {
+          "permission": "ai.propose",
           "scope": "org"
         }
       ]
@@ -530,6 +559,90 @@
       "public": false
     },
     {
+      "operationId": "listAiSuggestions",
+      "method": "GET",
+      "path": "/ai/suggestions",
+      "permission": "tasks.assign",
+      "public": false
+    },
+    {
+      "operationId": "proposeAiSuggestion",
+      "method": "POST",
+      "path": "/ai/suggestions",
+      "permission": "ai.propose",
+      "public": false
+    },
+    {
+      "operationId": "decideAiSuggestion",
+      "method": "POST",
+      "path": "/ai/suggestions/{suggestionId}/decision",
+      "permission": "tasks.assign",
+      "public": false
+    },
+    {
+      "operationId": "listTaskAiSuggestions",
+      "method": "GET",
+      "path": "/tasks/{taskId}/ai-suggestions",
+      "permission": "tasks.assign",
+      "public": false
+    },
+    {
+      "operationId": "replyToResident",
+      "method": "POST",
+      "path": "/tasks/{taskId}/resident-reply",
+      "permission": "tasks.assign",
+      "public": false
+    },
+    {
+      "operationId": "listMessengerChannels",
+      "method": "GET",
+      "path": "/auth/messenger/channels",
+      "permission": null,
+      "public": true
+    },
+    {
+      "operationId": "startMessengerLogin",
+      "method": "POST",
+      "path": "/auth/messenger/start",
+      "permission": null,
+      "public": true
+    },
+    {
+      "operationId": "pollMessengerLogin",
+      "method": "POST",
+      "path": "/auth/messenger/poll",
+      "permission": null,
+      "public": true
+    },
+    {
+      "operationId": "listMyMessengers",
+      "method": "GET",
+      "path": "/me/messenger",
+      "permission": "self.view",
+      "public": false
+    },
+    {
+      "operationId": "linkMyMessenger",
+      "method": "POST",
+      "path": "/me/messenger",
+      "permission": "self.view",
+      "public": false
+    },
+    {
+      "operationId": "unlinkMyMessenger",
+      "method": "DELETE",
+      "path": "/me/messenger/{channel}",
+      "permission": "self.view",
+      "public": false
+    },
+    {
+      "operationId": "unlinkPersonMessenger",
+      "method": "DELETE",
+      "path": "/people/{personId}/messenger/{channel}",
+      "permission": "people.manage",
+      "public": false
+    },
+    {
       "operationId": "getAppVersion",
       "method": "GET",
       "path": "/app/version",
@@ -558,6 +671,13 @@
       "public": false
     },
     {
+      "operationId": "listSpecialties",
+      "method": "GET",
+      "path": "/people/specialties",
+      "permission": "people.view",
+      "public": false
+    },
+    {
       "operationId": "getPerson",
       "method": "GET",
       "path": "/people/{personId}",
@@ -568,6 +688,34 @@
       "operationId": "updatePerson",
       "method": "PATCH",
       "path": "/people/{personId}",
+      "permission": "people.manage",
+      "public": false
+    },
+    {
+      "operationId": "setAvailability",
+      "method": "PUT",
+      "path": "/people/{personId}/availability",
+      "permission": "duty.manage",
+      "public": false
+    },
+    {
+      "operationId": "setSpecialties",
+      "method": "PUT",
+      "path": "/people/{personId}/specialties",
+      "permission": "people.manage",
+      "public": false
+    },
+    {
+      "operationId": "reassignTasks",
+      "method": "POST",
+      "path": "/people/{personId}/tasks/reassign",
+      "permission": "tasks.assign",
+      "public": false
+    },
+    {
+      "operationId": "testPersonPush",
+      "method": "POST",
+      "path": "/people/{personId}/push-test",
       "permission": "people.manage",
       "public": false
     },
@@ -786,6 +934,20 @@
       "method": "GET",
       "path": "/tasks/{taskId}/history",
       "permission": "tasks.view",
+      "public": false
+    },
+    {
+      "operationId": "listTaskNotes",
+      "method": "GET",
+      "path": "/tasks/{taskId}/notes",
+      "permission": "tasks.view",
+      "public": false
+    },
+    {
+      "operationId": "addTaskNote",
+      "method": "POST",
+      "path": "/tasks/{taskId}/notes",
+      "permission": "tasks.complete",
       "public": false
     },
     {
@@ -1059,6 +1221,55 @@
       "method": "POST",
       "path": "/channel/outbox/{messageId}/result",
       "permission": "channel.exchange",
+      "public": false
+    },
+    {
+      "operationId": "getDebtSummary",
+      "method": "GET",
+      "path": "/debts/summary",
+      "permission": "debts.view",
+      "public": false
+    },
+    {
+      "operationId": "listDebtHouses",
+      "method": "GET",
+      "path": "/debts/houses",
+      "permission": "debts.view",
+      "public": false
+    },
+    {
+      "operationId": "listDebtPremises",
+      "method": "GET",
+      "path": "/debts/premises",
+      "permission": "debts.view",
+      "public": false
+    },
+    {
+      "operationId": "listPowerCandidates",
+      "method": "GET",
+      "path": "/power/candidates",
+      "permission": "power.manage",
+      "public": false
+    },
+    {
+      "operationId": "listPowerJobs",
+      "method": "GET",
+      "path": "/power/jobs",
+      "permission": "power.manage",
+      "public": false
+    },
+    {
+      "operationId": "createPowerJob",
+      "method": "POST",
+      "path": "/power/jobs",
+      "permission": "power.manage",
+      "public": false
+    },
+    {
+      "operationId": "markPowerJobEntered",
+      "method": "POST",
+      "path": "/power/jobs/{taskId}/entered",
+      "permission": "power.manage",
       "public": false
     },
     {
