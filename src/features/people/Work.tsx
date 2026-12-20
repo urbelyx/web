@@ -88,6 +88,26 @@ function PushTest({ p }: { p: Person }) {
   );
 }
 
+// MAX сотрудника: связан ли, проверочное сообщение ему в MAX, отвязать.
+function MaxBox({ p, onSaved }: { p: Person; onSaved: Saved }) {
+  const data = useLoad(() => staffWork.messengers(p.id));
+  const r = useRun();
+  const [res, setRes] = useState('');
+  const max = data.data?.find((x) => x.channel === 'max');
+  if (!data.data) return null;
+  if (!max) return <p className="dim small">MAX не связан. Сотрудник связывает его сам в приложении Urbelyx, в профиле.</p>;
+  const day = (iso: string) => new Date(iso).toLocaleDateString('ru-RU');
+  return (
+    <div className="sec">
+      <p>MAX связан с {day(max.linkedAt)}{max.lastTestAt ? `, проверяли ${day(max.lastTestAt)}` : ''}.</p>
+      <button className="btn sm" disabled={r.busy} onClick={() => void r.run(() => staffWork.testMax(p.id), () => setRes('Отправили сотруднику в MAX «Проверка связи». Спросите, пришло ли.'))}>Проверить MAX</button>
+      {r.error && <p className="t-late" role="alert">{r.error}</p>}
+      {res && <p className="dim small" role="status">{res}</p>}
+      <UnlinkMax p={p} onSaved={(t) => { onSaved(t); void data.reload(); }} />
+    </div>
+  );
+}
+
 function UnlinkMax({ p, onSaved }: { p: Person; onSaved: Saved }) {
   const [sure, setSure] = useState(false);
   const r = useRun();
@@ -113,7 +133,7 @@ export function Work({ p, d, onSaved }: { p: Person; d: PeopleData; onSaved: Sav
     {p.hasLogin && <>
       <h3 className="sh">Уведомления и MAX</h3>
       <PushTest p={p} />
-      <UnlinkMax p={p} onSaved={onSaved} />
+      <MaxBox p={p} onSaved={onSaved} />
     </>}
   </>;
 }

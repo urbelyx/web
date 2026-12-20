@@ -19,6 +19,8 @@ export const staffWork = {
   reassign: async (personId: string, targetId: string, key: string): Promise<ReassignResult> =>
     take(await api.POST('/people/{personId}/tasks/reassign', { params: { path: { personId }, header: { 'Idempotency-Key': key } }, body: { targetId } })),
   pushTest: async (personId: string) => take(await api.POST('/people/{personId}/push-test', path(personId))).devices,
+  messengers: async (personId: string) => take(await api.GET('/people/{personId}/messenger', path(personId))).items,
+  testMax: async (personId: string) => { take(await api.POST('/people/{personId}/messenger/{channel}/test', { params: { path: { personId, channel: 'max' } } })); },
   unlinkMax: async (personId: string) => {
     const r = await api.DELETE('/people/{personId}/messenger/{channel}', { params: { path: { personId, channel: 'max' } } });
     if (r.error !== undefined) throw r.error;
