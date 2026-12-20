@@ -11,4 +11,5 @@ export type Service = S['Service'];
 export type WorkType = S['WorkType'];
 export type HouseService = S['HouseService'];
 export type Session = S['Session'];
+export type DutyShift = S['DutyShift'];
 export type ApiError = S['Error'];

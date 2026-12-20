@@ -1,0 +1,42 @@
+import type { Page, Route } from '@playwright/test';
+
+// Выдуманное ядро для разделов «Сотрудники», «Дежурства», «Службы и сроки». Имена и телефоны ненастоящие.
+const esc = { notTakenMinutes: 30, directorAfterMinutes: 1440 };
+const svc = (id: string, title: string, isDefault = false) => ({ id, orgId: 'o', title, deliveryMode: 'manual', isDefault, escalation: { ...esc }, createdAt: '2026-12-01T00:00:00Z' });
+const person = (id: string, name: string, serviceId: string, hasLogin = true) => ({ id, orgId: 'o', name, phone: null, roles: ['worker'], active: true, hasLogin,
+  memberships: [{ serviceId, position: 'worker' }], createdAt: '2026-12-01T00:00:00Z' });
+
+export interface AdminMock { calls: { method: string; path: string; body: unknown }[] }
+
+export async function mockAdmin(page: Page, grants: string[]): Promise<AdminMock> {
+  const m: AdminMock = { calls: [] };
+  const services = [svc('s0', 'Диспетчерская', true), svc('s1', 'ЖЭУ № 1'), svc('s2', 'Аварийная')];
+  const people = [person('p1', 'Петров А. С.', 's1'), person('p2', 'Хасанов Т. М.', 's1', false)];
+  const workTypes = [{ id: 'w1', orgId: 'o', code: 'hot', title: 'Нет горячей воды', dueMinutes: 4320, serviceId: null, notification: false }];
+  const today = new Date(); today.setHours(8, 0, 0, 0);
+  const shifts = [{ id: 'd1', serviceId: 's1', personId: 'p1', startsAt: today.toISOString(), endsAt: new Date(today.getTime() + 12 * 3600_000).toISOString() }];
+  await page.addInitScript(() => localStorage.setItem('urbelyx.session', JSON.stringify({ token: 'x', expiresAt: '2999-01-01T00:00:00Z', mustChangePassword: false })));
+  await page.route('**/api/**', async (route: Route) => {
+    const path = new URL(route.request().url()).pathname.replace(/^\/api/, '');
+    const method = route.request().method();
+    const body = route.request().postDataJSON?.() ?? null;
+    m.calls.push({ method, path, body });
+    const json = (b: unknown, status = 200) => route.fulfill({ status, json: b });
+    if (path === '/me') return json({ userId: 'u', orgId: 'o', name: 'Проверка Админ', roles: ['admin'], grants: grants.map((p) => ({ permission: p, scope: 'org' })) });
+    if (path === '/services' && method === 'GET') return json({ items: services });
+    if (path === '/people' && method === 'GET') return json({ items: people });
+    if (path === '/work-types') return json({ items: workTypes });
+    if (path === '/people' && method === 'POST') { const p = { ...person(`p${people.length + 1}`, body.name, ''), ...body, hasLogin: false }; people.push(p); return json(p, 201); }
+    if (/^\/people\/p\d+\/credentials$/.test(path)) { people.find((p) => path.includes(`/${p.id}/`))!.hasLogin = true; return route.fulfill({ status: 204 }); }
+    if (/^\/people\/p\d+$/.test(path)) { Object.assign(people.find((p) => path.endsWith(p.id))!, body); return json({}); }
+    if (/^\/services\/s\d+\/duty$/.test(path)) {
+      if (method === 'POST') { shifts.push({ id: `d${shifts.length + 1}`, serviceId: 's1', ...body }); return json({}, 201); }
+      return json({ items: shifts.filter((s) => path.includes(`/${s.serviceId}/`)) });
+    }
+    if (/^\/services\/s\d+\/duty\/d\d+$/.test(path)) { shifts.splice(shifts.findIndex((s) => path.endsWith(s.id)), 1); return route.fulfill({ status: 204 }); }
+    if (/^\/services\/s\d+$/.test(path)) { Object.assign(services.find((s) => path.endsWith(s.id))!, body); return json({}); }
+    if (/^\/work-types\/w\d+$/.test(path)) { Object.assign(workTypes.find((w) => path.endsWith(w.id))!, body); return json({}); }
+    return json({ items: [], total: 0 });
+  });
+  return m;
+}
