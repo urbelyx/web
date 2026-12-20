@@ -29,3 +29,6 @@
 .box .appdl{width:auto;padding:0}
 .appdl .lnk{padding:0;min-height:0}
 .phone a.btn{text-decoration:none;padding:0 18px;align-items:center}
+/* Подтверждение входа на телефоне: число крупно */
+.login .big1{font-size:20px;font-weight:650;color:#1f2d3a}
+.login .num{align-self:center;font:700 64px/1 "Golos Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#0b2545;background:#eef8f9;border:2px solid #0f7c8c;border-radius:16px;padding:14px 28px;letter-spacing:4px}

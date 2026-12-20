@@ -6,6 +6,7 @@ import { useRun } from '../tasks/actions/useRun';
 import { secondFactor } from '../../api/secondFactor';
 import { sessions } from '../../api/sessions';
 import { LoginList, SessionList } from '../sessions/Sessions';
+import { PersonDevices } from './Devices';
 import { Login } from './Login';
 import { LoginCode } from './LoginCode';
 import type { PeopleData } from './PeopleScreen';
@@ -114,6 +115,8 @@ export function PersonCard({ person: p, d, can, onClose, onSaved }: Props) {
         {edit && p?.hasLogin && <>
           <h3 className="sh">Где сотрудник вошёл</h3>
           <SessionList showIp load={() => sessions.of(p.id)} end={(sid) => sessions.end(p.id, sid)} endAll={() => sessions.endAll(p.id)} />
+          <h3 className="sh">Телефоны с приложением</h3>
+          <PersonDevices personId={p.id} onSaved={(t) => onSaved(t)} />
           <h3 className="sh">Код с телефона при входе</h3>
           <ResetSecondFactor p={p} onSaved={onSaved} />
           <h3 className="sh">Попытки входа за 30 дней</h3>

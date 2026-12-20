@@ -1,32 +1,32 @@
-import { useState, type FormEvent } from 'react';
+import { useCallback, useState, type FormEvent } from 'react';
 import { api } from '../../api/client';
 import { errorText } from '../../api/errors';
-import { codeOf, isCode } from '../../api/secondFactor';
 import { saveSession, type Stored } from '../../api/session';
 import { AppDownload } from '../../ui/AppDownload';
 import { Logo } from '../../ui/icons';
+import { Confirm, type Challenge } from './Confirm';
 
+const isChallenge = (x: unknown): x is Challenge => !!x && typeof x === 'object' && 'challenge' in x;
+
+// Вход: логин и пароль. Если для должности нужно подтверждение, ядро отвечает 202 — подтверждаем на телефоне.
 export function Login({ onDone }: { onDone: (s: Stored) => void }) {
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
-  // Второй шаг: ядро ответило second_factor_required — спрашиваем код и повторяем вход с ним.
-  const [step2, setStep2] = useState(false);
-  const [code, setCode] = useState('');
+  const [ch, setCh] = useState<Challenge | null>(null);
+  const finish = (s: Stored) => { saveSession(s); onDone(s); };
+  const back = useCallback((m: string) => { setCh(null); setPassword(''); setMsg(m); }, []);
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (step2 && !isCode(code)) return setMsg('Введите шесть цифр из приложения.');
     setBusy(true);
     setMsg('');
     try {
-      const r = await api.POST('/auth/login', { body: { login: login.trim(), password, client: 'web', ...(step2 && { code }) } });
+      const r = await api.POST('/auth/login', { body: { login: login.trim(), password, client: 'web' } });
       if (r.error || !r.data) throw r.error;
-      saveSession(r.data);
-      onDone(r.data);
+      if (isChallenge(r.data)) setCh(r.data);
+      else finish(r.data);
     } catch (err) {
-      if (codeOf(err) === 'second_factor_required') { setStep2(true); setCode(''); return; }
-      if (codeOf(err) === 'invalid_code') setCode('');
       setMsg(errorText(err, 'Неверный логин или пароль.'));
     } finally {
       setBusy(false);
@@ -36,18 +36,13 @@ export function Login({ onDone }: { onDone: (s: Stored) => void }) {
     <div className="login">
       <form onSubmit={submit}>
         <div className="logo"><Logo />Urbelyx</div>
-        <h1>Вход в панель</h1>
-        {msg && <div className="msg" role="alert">{msg}</div>}
-        {!step2 ? <>
+        {ch ? <Confirm c={ch} onDone={finish} onBack={back} /> : <>
+          <h1>Вход в панель</h1>
+          {msg && <div className="msg" role="alert">{msg}</div>}
           <label>Логин<input autoComplete="username" value={login} onChange={(e) => setLogin(e.target.value)} required autoFocus /></label>
           <label>Пароль<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
-        </> : <>
-          <p>Откройте на телефоне приложение с кодами (то, что настраивали для Urbelyx) и введите 6 цифр, которые оно сейчас показывает.</p>
-          <label>Код из приложения<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} autoFocus
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} /></label>
+          <button className="btn main" disabled={busy}>{busy ? 'Входим…' : 'Войти'}</button>
         </>}
-        <button className="btn main" disabled={busy}>{busy ? 'Входим…' : 'Войти'}</button>
-        {step2 && <button type="button" className="lnk" onClick={() => { setStep2(false); setPassword(''); setMsg(''); }}>Войти под другим логином</button>}
       </form>
       <AppDownload />
     </div>
