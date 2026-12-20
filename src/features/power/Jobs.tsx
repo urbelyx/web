@@ -29,7 +29,7 @@ export function Jobs({ state, onDone }: { state: JobState; onDone: (t: string) =
     {data.error != null && <div className="err" role="alert">{errorText(data.error)}</div>}
     <table>
       <thead><tr><th style={{ width: 80 }}>№</th><th>Адрес</th><th style={{ width: 170 }}>Что</th><th style={{ width: 260 }}>Результат</th><th style={{ width: 170 }} /></tr></thead>
-      <tbody>{!d ? <tr><td colSpan={5}><div className="empty">Загрузка…</div></td></tr> : !d.items.length ? <tr><td colSpan={5}><div className="empty"><b>Задач нет</b></div></td></tr>
+      <tbody>{!d ? <tr><td colSpan={5}><div className="empty">Загрузка…</div></td></tr> : !d.items.length ? <tr><td colSpan={5}><div className="empty"><b>Заявок нет</b></div></td></tr>
         : d.items.map((j) => (
           <tr key={j.taskId}>
             <td className="num">№{j.number}</td><td><b>{j.address}</b><small>{j.serviceName ?? ''} · выдана {day(j.createdAt)}</small></td>

@@ -15,10 +15,10 @@ function Issue({ c, kind, onDone }: { c: PowerCandidate; kind: PowerKind; onDone
   const [method, setMethod] = useState<NoticeMethod>('hand');
   const r = useRun();
   if (c.openTaskNumber) return <span className="dim">уже выдана №{c.openTaskNumber}</span>;
-  if (!open) return <button className="btn sm" onClick={() => setOpen(true)}>Выдать задачу…</button>;
+  if (!open) return <button className="btn sm" onClick={() => setOpen(true)}>Выдать заявку…</button>;
   const go = () => r.run(async (key) => {
     const t = await power.create({ kind, accountId: c.accountId, ...(kind === 'cutoff' && { noticeDeliveredOn: on, noticeMethod: method }) }, key);
-    onDone(`Задача №${t.number} выдана в ${c.serviceName ?? 'службу дома'}`);
+    onDone(`Заявка №${t.number} отдана в ${c.serviceName ?? 'службу дома'}`);
   }, () => setOpen(false));
   return (
     <div className="issue">
@@ -27,7 +27,7 @@ function Issue({ c, kind, onDone }: { c: PowerCandidate; kind: PowerKind; onDone
         <label>Как<select value={method} onChange={(e) => setMethod(e.target.value as NoticeMethod)}>{Object.entries(METHOD).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         {on && <small className="dim">Отключать можно с {plus20(on)}.</small>}
       </>}
-      {kind === 'restore' && <small className="dim">Электромонтёр ЖЭУ получит задачу подключить свет, срок 2 дня.</small>}
+      {kind === 'restore' && <small className="dim">Электромонтёр ЖЭУ получит заявку подключить свет, срок 2 дня.</small>}
       {r.error && <small className="t-late" role="alert">{r.error}</small>}
       <span className="row2">
         <button className="btn sm main" disabled={r.busy || (kind === 'cutoff' && !on)} onClick={() => void go()}>Выдать</button>
@@ -45,7 +45,7 @@ export function Candidates({ kind, serviceId, offset, onGo, onDone }: { kind: Po
     <p className="dim pad0">{kind === 'cutoff' ? 'Долг от 3 месяцев, свет ещё не отключён.' : 'Свет отключён, а долга за прошлые месяцы уже нет.'}</p>
     {data.error != null && <div className="err" role="alert">{errorText(data.error)}</div>}
     <table>
-      <thead><tr><th>Адрес</th><th style={{ width: 130 }}>Участок</th><th className="num" style={{ width: 130 }}>Долг</th><th className="num" style={{ width: 120 }}>Не платит</th><th style={{ width: 300 }}>Задача</th></tr></thead>
+      <thead><tr><th>Адрес</th><th style={{ width: 130 }}>Участок</th><th className="num" style={{ width: 130 }}>Долг</th><th className="num" style={{ width: 120 }}>Не платит</th><th style={{ width: 300 }}>Заявка</th></tr></thead>
       <tbody>{!d ? <tr><td colSpan={5}><div className="empty">Загрузка…</div></td></tr> : !d.items.length ? <tr><td colSpan={5}><div className="empty"><b>Никого нет</b></div></td></tr>
         : d.items.map((c) => (
           <tr key={c.accountId}>

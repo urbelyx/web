@@ -18,13 +18,13 @@ test('свет должникам: выдать задачу с датой ув�
   });
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/#/power');
-  await page.getByRole('button', { name: 'Выдать задачу…' }).click();
+  await page.getByRole('button', { name: 'Выдать заявку…' }).click();
   await expect(page.getByRole('button', { name: 'Выдать', exact: true })).toBeDisabled();
   await page.getByLabel('Когда вручили уведомление').fill('2026-12-01');
   await expect(page.getByText('Отключать можно с 21.12.2026')).toBeVisible();
   await page.getByRole('button', { name: 'Выдать', exact: true }).click();
   await expect.poll(() => m.calls.find((c) => c.method === 'POST' && c.path === '/power/jobs')?.body).toEqual({ kind: 'cutoff', accountId: 'a1', noticeDeliveredOn: '2026-12-01', noticeMethod: 'hand' });
-  await expect(page.getByText(/Задача №90 выдана/)).toBeVisible();
+  await expect(page.getByText(/Заявка №90 отдана/)).toBeVisible();
   await page.getByRole('tab', { name: 'Внести в СТЭК' }).click();
   await expect(page.getByText('показания 12345')).toBeVisible();
   await page.getByRole('button', { name: 'Внесено в СТЭК' }).click();

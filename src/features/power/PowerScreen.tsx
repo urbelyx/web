@@ -9,7 +9,7 @@ import { Jobs } from './Jobs';
 type Tab = 'cutoff' | 'restore' | JobState;
 const TABS: [Tab, string][] = [['cutoff', 'Можно отключить'], ['restore', 'Нужно подключить'], ['open', 'В работе'], ['reported', 'Внести в СТЭК'], ['entered', 'Внесено']];
 
-// «Свет должникам» (power.manage): кому можно отключить, кому вернуть, и выданные задачи ЖЭУ.
+// «Свет должникам» (power.manage): кому можно отключить, кому вернуть, и выданные заявки ЖЭУ.
 export function PowerScreen() {
   const [tab, setTab] = useState<Tab>('cutoff');
   const [svc, setSvc] = useState('');

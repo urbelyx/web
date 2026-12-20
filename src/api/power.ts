@@ -1,7 +1,7 @@
 import { api } from './client';
 import type { components } from './schema.d';
 
-// Отключение и подключение света должникам (договор 0.18+, power.manage). Ядро только выдаёт задачи в ЖЭУ дома;
+// Отключение и подключение света должникам (договор 0.18+, power.manage). Ядро только создаёт заявки в ЖЭУ дома;
 // жителю ничего не уходит, в учётную систему ничего не пишется.
 export type PowerKind = components['schemas']['PowerKind'];
 export type PowerCandidate = components['schemas']['PowerCandidate'];
