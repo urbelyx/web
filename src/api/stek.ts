@@ -31,3 +31,11 @@ export const stek = {
 };
 
 export const CONNECTOR = 'accounting';
+
+// Ядро заменяет словарь целиком и версии у словаря нет. Перед сохранением сверяем, что список в ядре
+// тот же, что был открыт: иначе правки другого сотрудника молча пропали бы.
+export async function unchanged<T>(load: () => Promise<T[]>, opened: T[]): Promise<void> {
+  if (JSON.stringify(await load()) !== JSON.stringify(opened)) {
+    throw { code: 'list_changed', message: 'Список уже изменил другой сотрудник. Обновите страницу и внесите правки заново.' };
+  }
+}

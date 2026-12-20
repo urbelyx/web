@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { stek, type TopicHint } from '../../api/stek';
+import { stek, unchanged, type TopicHint } from '../../api/stek';
 import type { WorkType } from '../../api/types';
 import { useRun } from '../tasks/actions/useRun';
 import { Foot } from './Topics';
@@ -60,7 +60,10 @@ export function Hints({ saved, types, onSaved }: { saved: TopicHint[]; types: Wo
   const set = (i: number, p: Partial<TopicHint>) => setRows(rows.map((x, j) => (j === i ? { ...x, ...p } : x)));
   const move = (i: number, d: -1 | 1) => { const n = [...rows]; [n[i], n[i + d]] = [n[i + d]!, n[i]!]; setRows(n); };
   const empty = rows.some((x) => !x.pattern.trim() || !x.label.trim());
-  const save = () => r.run(() => stek.setHints(plain(rows).map((x) => ({ ...x, pattern: x.pattern.trim(), label: x.label.trim() }))),
+  const save = () => r.run(async () => {
+    await unchanged(stek.hints, saved);
+    await stek.setHints(plain(rows).map((x) => ({ ...x, pattern: x.pattern.trim(), label: x.label.trim() })));
+  },
     () => onSaved('Сокращения сохранены. Действуют для новых звонков'));
   return (
     <>

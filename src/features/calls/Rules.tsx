@@ -4,6 +4,7 @@ import { useRun } from '../tasks/actions/useRun';
 
 const int = (s: string) => Math.round(Number(s));
 
+// Уходят только изменённые поля: правка другого сотрудника в соседнем поле не затирается.
 // «Правила»: как программа принимает звонки СТЭК. Значения проверяет ядро (2–100 звонков, 5–1440 минут).
 export function Rules({ saved, onSaved }: { saved: OrgSettings; onSaved: (t: string) => void }) {
   const [honor, setHonor] = useState(saved.honorDispatcherClosed);
@@ -13,7 +14,11 @@ export function Rules({ saved, onSaved }: { saved: OrgSettings; onSaved: (t: str
   const okN = int(n) >= 2 && int(n) <= 100;
   const okWin = int(win) >= 5 && int(win) <= 1440;
   const dirty = honor !== saved.honorDispatcherClosed || int(n) !== saved.emergencyThreshold || int(win) !== saved.emergencyWindowMinutes;
-  const save = () => r.run(() => stek.setSettings({ honorDispatcherClosed: honor, emergencyThreshold: int(n), emergencyWindowMinutes: int(win) }),
+  const save = () => r.run(() => stek.setSettings({
+    ...(honor !== saved.honorDispatcherClosed && { honorDispatcherClosed: honor }),
+    ...(int(n) !== saved.emergencyThreshold && { emergencyThreshold: int(n) }),
+    ...(int(win) !== saved.emergencyWindowMinutes && { emergencyWindowMinutes: int(win) }),
+  }),
     () => onSaved('Правила сохранены. Действуют для новых звонков'));
   return (
     <div className="box pad">

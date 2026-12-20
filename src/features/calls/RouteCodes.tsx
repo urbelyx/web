@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CONNECTOR, stek, type RouteCode } from '../../api/stek';
+import { CONNECTOR, stek, unchanged, type RouteCode } from '../../api/stek';
 import type { Service } from '../../api/types';
 import { useRun } from '../tasks/actions/useRun';
 import { Foot } from './Topics';
@@ -15,7 +15,7 @@ export function RouteCodes({ saved, services, onSaved }: { saved: RouteCode[]; s
   const fresh = code.trim();
   const can = fresh && !items.some((x) => x.routedTo.toLowerCase() === fresh.toLowerCase());
   const add = () => { setItems([...items, { connector: CONNECTOR, routedTo: fresh, serviceId: '', priority: false }]); setCode(''); };
-  const save = () => r.run(() => stek.setRoutes(items.filter((x) => x.serviceId)), () => onSaved('Адресаты сохранены. Действуют для новых звонков'));
+  const save = () => r.run(async () => { await unchanged(stek.routes, saved); await stek.setRoutes(items.filter((x) => x.serviceId)); }, () => onSaved('Адресаты сохранены. Действуют для новых звонков'));
   const usable = services.filter((s) => !s.isDefault);
   return (
     <div className="box">
