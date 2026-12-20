@@ -3769,7 +3769,11 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description Не найдено в своей организации */
+        /**
+         * @description Не найдено в своей организации. Для задачи, которую сотрудник раньше вёл, а её передали другому
+         *     исполнителю или в другую службу, — code `task_transferred` и message для человека, например
+         *     «Заявку № 41 передали: Петров Пётр (решил Иванов Иван)». Без данных жителя.
+         */
         NotFound: {
             headers: {
                 [name: string]: unknown;
