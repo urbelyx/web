@@ -39,3 +39,37 @@ test('ход работы в заявке: записи видны, своя з�
   await expect(page.getByRole('heading', { name: 'Ход работы' })).toBeVisible();
   await expect(page.getByText('Жду прокладку')).toBeVisible();
 });
+
+test('подсказка помощника в заявке: «да» уходит в ядро; ответ жителю — только при включённой галочке и после вопроса', async ({ page }) => {
+  const m = await mockCore(page);
+  Object.assign(m.tasks.find((x) => x.id === 't3')!, { source: { kind: 'messenger', externalId: null } });
+  const sent: unknown[] = [];
+  await page.route('**/api/settings', (route) => route.fulfill({ json: { residentReplies: true, aiSuggestions: true, messengerLogin: false } }));
+  await page.route('**/api/tasks/t3/ai-suggestions', (route) => route.fulfill({ json: { items: [{ id: 'g1', taskId: 't3', taskNumber: 3, kind: 'work_type', title: 'Вид работ', text: 'Сменить вид работ на «Течь»?', reason: 'В тексте «течёт с потолка»', acceptLabel: 'Да, сменить', rejectLabel: 'Нет', createdAt: new Date().toISOString() }] } }));
+  await page.route('**/api/ai/suggestions/g1/decision', (route) => { sent.push(route.request().postDataJSON()); return route.fulfill({ json: { status: 'accepted' } }); });
+  await page.route('**/api/tasks/t3/resident-reply', (route) => { sent.push(route.request().postDataJSON()); return route.fulfill({ status: 202, json: { queued: true } }); });
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await page.getByRole('tab', { name: /Все/ }).click();
+  await page.locator('tr[data-id="t3"]').click();
+  await expect(page.getByText('Сменить вид работ на «Течь»?')).toBeVisible();
+  await page.getByRole('button', { name: 'Да, сменить' }).click();
+  await expect.poll(() => sent[0]).toEqual({ decision: 'accept' });
+  await page.getByRole('button', { name: 'Ответить жителю…' }).click();
+  await page.getByLabel('Текст ответа жителю').fill('Мастер придёт завтра');
+  await page.getByRole('button', { name: 'Отправить…' }).click();
+  expect(sent).toHaveLength(1);
+  await page.getByRole('button', { name: 'Да, отправить' }).click();
+  await expect.poll(() => sent[1]).toEqual({ text: 'Мастер придёт завтра' });
+});
+
+test('ответ жителю скрыт, пока галочка выключена', async ({ page }) => {
+  const m = await mockCore(page);
+  Object.assign(m.tasks.find((x) => x.id === 't3')!, { source: { kind: 'messenger', externalId: null } });
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await page.getByRole('tab', { name: /Все/ }).click();
+  await page.locator('tr[data-id="t3"]').click();
+  await expect(page.getByRole('heading', { name: 'История' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ответить жителю…' })).toHaveCount(0);
+});

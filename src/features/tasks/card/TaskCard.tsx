@@ -8,7 +8,10 @@ import type { TasksState } from '../useTasks';
 import { Actions } from './Actions';
 import { Facts } from './Facts';
 import { History } from './History';
+import { Helper } from './Helper';
 import { Notes } from './Notes';
+import { Reply } from './Reply';
+import { useFeatures } from '../../../app/features';
 import { Photos } from './Photos';
 
 interface Props { task: Task | null; st: TasksState; can: Can; open: boolean; onClose: () => void; onDone: (text: string) => void; onReload: () => void }
@@ -25,9 +28,10 @@ function Changed({ t, seen, onOk }: { t: Task; seen: number; onOk: () => void })
   return <div className="note" role="alert">Заявку только что изменил другой сотрудник, ниже — как она выглядит сейчас. Если вы что-то выбирали, выберите заново. <button className="lnk" onClick={onOk}>Понятно</button></div>;
 }
 
-export function TaskCard({ task: t, st, can, open, onClose, onDone }: Props) {
+export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload }: Props) {
   const [full, setFull] = useState(false);
   const [seen, setSeen] = useState(t?.version ?? 0);
+  const f = useFeatures();
   if (!t) return <aside className="card"><div className="in"><div className="empty"><b>Заявка не выбрана</b>Выберите строку в списке.</div></div></aside>;
   const addr = [t.address.text, t.address.premise, t.address.entrance ? `подъезд ${t.address.entrance}` : ''].filter(Boolean).join(', ');
   const text = t.description || t.title;
@@ -45,9 +49,11 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone }: Props) {
           <div className={`q ${full ? 'full' : ''}`}>{text}</div>
           {text.length > 220 && !full && <button className="lnk more" onClick={() => setFull(true)}>Показать полностью</button>}
           <Facts t={t} names={st.names} now={st.now} />
+          {can('tasks.assign') && <Helper t={t} onDone={onReload} />}
           <Photos t={t} now={st.now} />
           <Notes t={t} now={st.now} canAdd={can('tasks.complete') && !['done', 'closed', 'cancelled'].includes(t.status)} />
           <History t={t} names={st.names} now={st.now} />
+          {f.residentReplies && (can('tasks.assign') || can('tasks.resolve')) && <Reply key={t.id} t={t} onDone={onReload} />}
         </div>
         <Actions key={`${t.id}:${t.version}`} t={t} st={st} can={can} onDone={(text) => { setSeen(t.version + 1); onDone(text); }} />
       </aside>
