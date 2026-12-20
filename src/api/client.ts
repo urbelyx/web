@@ -24,6 +24,11 @@ const auth: Middleware = {
   async onResponse({ response, request }) {
     if (response.status === 403) {
       const body = await response.clone().json().catch(() => null) as { code?: string } | null;
+      // Вход без подтверждения на телефоне больше не действует (включили обязательность) — войти заново.
+      if (body?.code === 'second_factor_required') {
+        saveSession(null);
+        onSignedOut();
+      }
       if (body?.code === 'second_factor_setup_required') {
         const s = loadSession();
         if (s) saveSession({ ...s, mustSetUpSecondFactor: true });

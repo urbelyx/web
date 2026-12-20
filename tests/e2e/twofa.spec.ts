@@ -5,28 +5,58 @@ import { mockAdmin } from './mockAdmin';
 const SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
 const URI = `otpauth://totp/Urbelyx:test?secret=${SECRET}&issuer=Urbelyx`;
 
-test('вход со вторым шагом: ядро просит код, неверный код — понятно, верный — вход', async ({ page }) => {
-  await mockCore(page, { signedIn: false });
-  const bodies: Record<string, unknown>[] = [];
-  await page.route('**/api/auth/login', (route) => {
-    const b = route.request().postDataJSON() as Record<string, unknown>;
-    bodies.push(b);
-    if (!b.code) return route.fulfill({ status: 401, json: { code: 'second_factor_required', message: 'Нужен код' } });
-    if (b.code !== '123456') return route.fulfill({ status: 401, json: { code: 'invalid_code', message: 'Invalid code' } });
-    return route.fulfill({ json: { token: 'x', expiresAt: '2999-01-01T00:00:00Z', mustChangePassword: false, mustSetUpSecondFactor: false } });
-  });
+const CH = { challenge: 'ch1', number: '47', expiresAt: new Date(Date.now() + 600_000).toISOString(), methods: ['app', 'code'] };
+const OK = { token: 'x', expiresAt: '2999-01-01T00:00:00Z', mustChangePassword: false, mustSetUpSecondFactor: false };
+
+async function signIn(page: import('@playwright/test').Page) {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/');
   await page.getByLabel('Логин').fill('disp.test');
   await page.getByLabel('Пароль').fill('пароль-для-проверки');
   await page.getByRole('button', { name: 'Войти', exact: true }).click();
-  await page.getByLabel('Код из приложения').fill('000000');
-  await page.getByRole('button', { name: 'Войти', exact: true }).click();
+}
+
+test('вход с подтверждением на телефоне: крупное число, панель ждёт, потом пускает', async ({ page }) => {
+  await mockCore(page, { signedIn: false });
+  let asked = 0;
+  await page.route('**/api/auth/login', (route) => route.fulfill({ status: 202, json: CH }));
+  await page.route('**/api/auth/login/confirm', (route) => {
+    asked += 1;
+    return asked < 2 ? route.fulfill({ status: 202, json: { state: 'pending' } }) : route.fulfill({ json: OK });
+  });
+  await signIn(page);
+  await expect(page.getByText('Подтвердите вход на телефоне')).toBeVisible();
+  await expect(page.getByLabel('Число для подтверждения: 47')).toHaveText('47');
+  await expect(page.getByRole('tab', { name: /Нужен человек/ })).toBeVisible({ timeout: 10_000 });
+});
+
+test('вход с кодом: неверный — понятно, верный — вход; отказ на телефоне — обратно ко входу', async ({ page }) => {
+  await mockCore(page, { signedIn: false });
+  const bodies: Record<string, unknown>[] = [];
+  let deny = false;
+  await page.route('**/api/auth/login', (route) => route.fulfill({ status: 202, json: CH }));
+  await page.route('**/api/auth/login/confirm', (route) => {
+    const b = route.request().postDataJSON() as Record<string, unknown>;
+    bodies.push(b);
+    if (deny) return route.fulfill({ status: 401, json: { code: 'login_denied', message: 'Denied' } });
+    if (!b.code) return route.fulfill({ status: 202, json: { state: 'pending' } });
+    if (b.code !== '123456') return route.fulfill({ status: 401, json: { code: 'invalid_code', message: 'Invalid code' } });
+    return route.fulfill({ json: OK });
+  });
+  await signIn(page);
+  const field = page.getByLabel(/Введите 6 цифр/);
+  await field.fill('000000');
+  await page.getByRole('button', { name: 'Войти с кодом' }).click();
   await expect(page.getByRole('alert')).toContainText('Код не подходит');
-  await page.getByLabel('Код из приложения').fill('123456');
-  await page.getByRole('button', { name: 'Войти', exact: true }).click();
+  await field.fill('123456');
+  await page.getByRole('button', { name: 'Войти с кодом' }).click();
   await expect(page.getByRole('tab', { name: /Нужен человек/ })).toBeVisible();
-  expect(bodies.at(-1)).toMatchObject({ login: 'disp.test', client: 'web', code: '123456' });
+  expect(bodies.find((b) => b.code === '123456')).toEqual({ challenge: 'ch1', code: '123456' });
+  await page.evaluate(() => localStorage.clear());
+  deny = true;
+  await signIn(page);
+  await expect(page.getByLabel('Логин')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole('alert')).toBeVisible();
 });
 
 test('обязательный второй шаг: после входа — подключение по QR, затем панель', async ({ page }) => {

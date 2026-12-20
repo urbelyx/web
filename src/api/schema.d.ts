@@ -34,7 +34,9 @@ export interface paths {
          * Войти по логину и паролю
          * @description Неверный логин и неверный пароль дают одинаковый ответ.
          *     После 5 неверных паролей (или кодов второго шага) подряд вход по этому логину закрыт на 15 минут.
-         *     Если подключён второй шаг: без `code` — 401 `second_factor_required`, с неверным — 401 `invalid_code`.
+         *     Второй шаг (панель): без `code` — 202 `LoginChallenge` (ждать подтверждения в приложении Urbelyx),
+         *     с неверным кодом — 401 `invalid_code`; нет способа подтвердить — 403 `trusted_device_required`
+         *     (телефон уже ждёт подтверждения начальника — 403 `device_pending`). Больше 3 ожидающих входов — 429.
          */
         post: operations["login"];
         delete?: never;
@@ -89,6 +91,129 @@ export interface paths {
         };
         /** Кто я, моя организация, мои роли и права */
         get: operations["getMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/login/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Завершить вход в панель после второго шага
+         * @description Панель ждёт подтверждения: повторяет запрос раз в 2–3 секунды. Пока ждём — 202. Подтверждено в приложении
+         *     или указан верный код — 200 и ключ входа (один раз). Отказ, неверный код или истекло — 401
+         *     (`login_denied`, `invalid_code`, `challenge_expired`). Неверный код считается как неверный пароль.
+         */
+        post: operations["confirmLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/trusted-device": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Мой телефон: подтверждён ли, секрет для кодов (один раз)
+         * @description Вызывается из приложения. Пока телефон ждёт подтверждения, доступны только этот запрос, «кто я», выход и смена пароля
+         *     (остальное — 403 `device_approval_required`).
+         */
+        get: operations["getTrustedDevice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/trusted-device/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Секрет для кодов потерян (очистили данные): телефон снова ждёт подтверждения
+         * @description После нового подтверждения GET /me/trusted-device отдаст новый секрет.
+         */
+        post: operations["resetTrustedDevice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/login-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ждущие подтверждения входы в панель (для экрана «Это вы?»)
+         * @description Только с доверенного телефона.
+         */
+        get: operations["listLoginRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/login-requests/{requestId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ответить на вход в панель: «Да, это я» или «Нет»
+         * @description Только с доверенного телефона. «Нет» или не то число — вход отклонён, запись в журнал.
+         */
+        post: operations["decideLoginRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/people/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Телефоны сотрудников, ждущие подтверждения (или все)
+         * @description По умолчанию — только ждущие (`state=pending`). Видны сотрудники тех служб, где есть право.
+         */
+        get: operations["listDevices"];
         put?: never;
         post?: never;
         delete?: never;
@@ -362,6 +487,60 @@ export interface paths {
         get: operations["listPersonLogins"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/people/{personId}/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Телефоны сотрудника */
+        get: operations["listPersonDevices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/people/{personId}/devices/{deviceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Отвязать телефон сотрудника (потерян): входы с него закрываются */
+        delete: operations["removePersonDevice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/people/{personId}/devices/{deviceId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Подтвердить телефон сотрудника
+         * @description Подтверждать лучше при сотруднике (лично или по телефону). Запись в журнал.
+         */
+        post: operations["approvePersonDevice"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1393,6 +1572,10 @@ export interface components {
             password: string;
             client: components["schemas"]["Client"];
             code?: components["schemas"]["Code"];
+            /** @description Приложение — случайный номер установки (хранится в защищённом хранилище телефона) */
+            deviceId?: string;
+            /** @description Название телефона для начальника, например «Samsung A52» */
+            deviceName?: string;
         };
         Session: {
             /** @description Ключ входа для заголовка Authorization: Bearer. Показывается один раз */
@@ -1401,8 +1584,23 @@ export interface components {
             expiresAt: string;
             /** @description Пароль временный — до смены доступны только смена пароля, выход и «кто я» */
             mustChangePassword: boolean;
+            /**
+             * @description Приложение — подтверждён ли телефон (см. GET /me/trusted-device)
+             * @enum {string}
+             */
+            deviceApproval?: "not_required" | "pending" | "approved" | "none";
             /** @description Для роли обязателен второй шаг, а он не подключён — до подключения доступны только «кто я», выход, смена пароля и /auth/second-factor/* */
             mustSetUpSecondFactor: boolean;
+        };
+        LoginChallenge: {
+            /** @description Ключ ожидания подтверждения (только для этого входа, 2 минуты) */
+            challenge: string;
+            /** @description Число для сверки — панель показывает крупно «На телефоне нажмите 47» */
+            number: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** @description app — подтвердить в приложении Urbelyx; code — ввести 6 цифр из приложения Urbelyx (или из приложения-аутентификатора, если подключено) */
+            methods: ("app" | "code")[];
         };
         /** @description Не короче 8 знаков */
         NewPassword: string;
@@ -1470,11 +1668,84 @@ export interface components {
             requestId?: string;
             update: components["schemas"]["AppVersion"];
         };
+        ChallengeAnswer: {
+            challenge: string;
+            code?: components["schemas"]["Code"];
+        };
+        ChallengePending: {
+            /** @enum {string} */
+            state: "pending";
+        };
+        TrustedDeviceState: {
+            /**
+             * @description not_required — подтверждение телефона не нужно; pending — ждёт подтверждения начальника или администратора;
+             *     approved — телефон доверенный; none — приложение не передало deviceId при входе (нужна новая версия)
+             * @enum {string}
+             */
+            state: "not_required" | "pending" | "approved" | "none";
+            name?: string | null;
+            /** @description Кто может подтвердить (должность и имя), например «Начальник участка ЖЭУ-1: Иванов И. И.» */
+            waitingFor?: string | null;
+            /** @description Готовая строка для экрана (что происходит и что делать) */
+            message?: string;
+            /**
+             * @description Секрет для кодов входа в панель (base32, TOTP 6 цифр / 30 с). Отдаётся один раз — в первом ответе
+             *     после подтверждения; приложение хранит его в защищённом хранилище и само показывает код
+             */
+            secret?: string;
+        };
+        LoginRequestInfo: {
+            id: components["schemas"]["Id"];
+            /** @enum {string} */
+            client: "web";
+            ip?: string | null;
+            /** @description Готовая строка, откуда вход, например «Панель, Chrome, Windows» */
+            where: string;
+            /** @description Три числа, одно из них показано в панели; человек нажимает его */
+            choices: string[];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        LoginRequestList: {
+            items: components["schemas"]["LoginRequestInfo"][];
+        };
+        LoginDecision: {
+            /** @enum {string} */
+            decision: "approve" | "deny";
+            /** @description Для approve обязательно — нажатое число. Не то число — вход отклоняется (как deny) */
+            number?: string;
+        };
+        DeviceInfo: {
+            id: components["schemas"]["Id"];
+            personId?: components["schemas"]["Id"];
+            personName?: string;
+            /** @description Название телефона (как его передало приложение) */
+            name: string;
+            /** @enum {string} */
+            state: "pending" | "approved";
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            approvedAt?: string | null;
+            /** Format: date-time */
+            lastSeenAt?: string | null;
+        };
+        DeviceList: {
+            items: components["schemas"]["DeviceInfo"][];
+        };
+        /** @description Приложение — случайный номер установки (хранится в защищённом хранилище телефона) */
+        deviceId: string;
+        /** @description Название телефона для начальника, например «Samsung A52» */
+        deviceName: string;
         CodeLogin: {
             /** @description Восемь цифр; пробелы, дефисы и приставка из QR допускаются */
             code: string;
             /** @enum {string} */
             client: "android";
+            deviceId?: components["schemas"]["deviceId"];
+            deviceName?: components["schemas"]["deviceName"];
         };
         SecondFactorState: {
             /** @description Второй шаг подключён */
@@ -2535,11 +2806,8 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /**
-         * @description Вход временно закрыт: после неверных попыток по логину (`locked`) или слишком часто
-         *     с этого адреса (`too_many_requests`, заголовок Retry-After)
-         */
-        Locked: {
+        /** @description Нет права на действие */
+        Forbidden: {
             headers: {
                 [name: string]: unknown;
             };
@@ -2547,8 +2815,11 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description Нет права на действие */
-        Forbidden: {
+        /**
+         * @description Вход временно закрыт: после неверных попыток по логину (`locked`) или слишком часто
+         *     с этого адреса (`too_many_requests`, заголовок Retry-After)
+         */
+        Locked: {
             headers: {
                 [name: string]: unknown;
             };
@@ -2608,6 +2879,9 @@ export interface components {
         ShiftId: components["schemas"]["Id"];
         WorkTypeId: components["schemas"]["Id"];
         TaskId: components["schemas"]["Id"];
+        LoginRequestId: components["schemas"]["Id"];
+        DeviceId: components["schemas"]["Id"];
+        DeviceStateFilter: "pending" | "approved" | "all";
         SessionId: components["schemas"]["Id"];
         PhotoId: components["schemas"]["Id"];
         /** @description Метка продолжения списка из прошлого ответа */
@@ -2668,8 +2942,18 @@ export interface operations {
                     "application/json": components["schemas"]["Session"];
                 };
             };
+            /** @description Нужен второй шаг — подтверждение в приложении Urbelyx или код */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginChallenge"];
+                };
+            };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             429: components["responses"]["Locked"];
             default: components["responses"]["Error"];
         };
@@ -2741,6 +3025,163 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             426: components["responses"]["UpdateRequired"];
+            default: components["responses"]["Error"];
+        };
+    };
+    confirmLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChallengeAnswer"];
+            };
+        };
+        responses: {
+            /** @description Вход выполнен */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description Ещё ждём подтверждения в приложении */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChallengePending"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["Locked"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getTrustedDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Состояние телефона */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrustedDeviceState"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            default: components["responses"]["Error"];
+        };
+    };
+    resetTrustedDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Телефон снова ждёт подтверждения */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listLoginRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Список */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginRequestList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    decideLoginRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: components["parameters"]["LoginRequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginDecision"];
+            };
+        };
+        responses: {
+            /** @description Готово */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listDevices: {
+        parameters: {
+            query?: {
+                state?: components["parameters"]["DeviceStateFilter"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Список */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             default: components["responses"]["Error"];
         };
     };
@@ -3222,6 +3663,83 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listPersonDevices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Список */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    removePersonDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: components["parameters"]["PersonId"];
+                deviceId: components["parameters"]["DeviceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Готово */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    approvePersonDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: components["parameters"]["PersonId"];
+                deviceId: components["parameters"]["DeviceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Готово */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             default: components["responses"]["Error"];
         };
     };
