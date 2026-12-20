@@ -52,3 +52,11 @@
 .photo-big p{margin:0;color:#e3e8ee;font-size:14px}.photo-big .lnk{color:#7fd6de}
 .addnote{display:flex;flex-direction:column;gap:6px;margin-top:8px}.addnote textarea{font:inherit;border:1px solid #8494a3;border-radius:8px;padding:8px 10px;resize:vertical}.addnote .btn{align-self:flex-start}
 .flag{display:flex;flex-direction:column;gap:8px;padding:14px 0;border-top:1px solid #e3e8ee}.flag .btn{align-self:flex-start}.flag p{margin:4px 0 0}
+.debtsum .tiles{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+.debtsum .tiles>div{flex:1 1 200px;display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid #e3e8ee;border-radius:10px}
+.debtsum .tiles span{color:#5b6b7a;font-size:13px}.debtsum .tiles b{font-size:22px;font-variant-numeric:tabular-nums}.debtsum .tiles small{color:#5b6b7a}
+.debtsum .two{display:grid;grid-template-columns:1fr 1.4fr;gap:20px}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer}tr.click:hover td{background:#f4f7fa}
+.top .lab{display:flex;align-items:center;gap:8px;font-size:13px;color:#5b6b7a}
+.tabs .chip{margin-left:auto;align-self:center;font-size:13px}
