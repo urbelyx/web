@@ -4,6 +4,7 @@ import { loadSession, type Stored } from '../api/session';
 import { ChangePassword } from '../features/auth/ChangePassword';
 import { Login } from '../features/auth/Login';
 import { SecondFactorGate } from '../features/auth/SecondFactorGate';
+import { APP_URL } from '../ui/AppDownload';
 import { Shell } from './Shell';
 
 export function App() {
@@ -18,6 +19,7 @@ export function App() {
       <div className="phone">
         <b>Панель работает на компьютере</b>
         На телефоне заявки — в приложении Urbelyx.
+        <a className="btn main" href={APP_URL} target="_blank" rel="noreferrer">Скачать приложение</a>
       </div>
       {!session && <Login onDone={setSession} />}
       {session?.mustChangePassword && <ChangePassword onDone={setSession} session={session} />}

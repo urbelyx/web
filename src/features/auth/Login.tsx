@@ -2,6 +2,7 @@ import { useCallback, useState, type FormEvent } from 'react';
 import { api } from '../../api/client';
 import { errorText } from '../../api/errors';
 import { saveSession, type Stored } from '../../api/session';
+import { AppDownload } from '../../ui/AppDownload';
 import { Logo } from '../../ui/icons';
 import { Confirm, type Challenge } from './Confirm';
 
@@ -43,6 +44,7 @@ export function Login({ onDone }: { onDone: (s: Stored) => void }) {
           <button className="btn main" disabled={busy}>{busy ? 'Входим…' : 'Войти'}</button>
         </>}
       </form>
+      <AppDownload />
     </div>
   );
 }
