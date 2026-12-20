@@ -11,7 +11,7 @@ export function Assign({ t, st, onDone, onBack }: { t: Task; st: TasksState; onD
   const people = (st.dir.data?.people ?? []).filter((p) => p.active && p.memberships.some((m) => m.serviceId === t.serviceId));
   const load = (id: string) => st.all.filter((x) => x.assigneeId === id && isOpen(x) && x.status !== 'done').length;
   const [who, setWho] = useState(people.find((p) => p.id !== t.assigneeId)?.id ?? '');
-  const r = useRun();
+  const r = useRun(() => void st.tasks.reload());
   if (!people.length) return <div className="note">В службе «{st.names.service(t.serviceId)}» нет сотрудников. <button className="lnk" onClick={onBack}>Назад</button></div>;
   return (
     <>
@@ -27,7 +27,7 @@ export function Assign({ t, st, onDone, onBack }: { t: Task; st: TasksState; onD
       </div>
       {r.error && <div className="note" role="alert">{r.error}</div>}
       <div className="row">
-        <button className="btn main" disabled={!who || r.busy} onClick={() => void r.run(() => actions.assign(t.id, who), () => onDone(`Отдано: ${st.names.person(who)}`))}>Отдать</button>
+        <button className="btn main" disabled={!who || r.busy} onClick={() => void r.run((k) => actions.assign(t, k, who), () => onDone(`Отдано: ${st.names.person(who)}`))}>Отдать</button>
         <button className="btn" onClick={onBack}>Не отдавать</button>
       </div>
     </>

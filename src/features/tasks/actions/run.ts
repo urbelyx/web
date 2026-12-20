@@ -1,8 +1,13 @@
 import { api } from '../../../api/client';
+import type { Task } from '../../../api/types';
 
 // Действия над заявкой — только запросы договора. Решает и проверяет ядро.
+// expectedVersion — версия, которую видел человек: если заявку уже изменили, ядро ответит 409 stale_version.
+// Idempotency-Key — один на действие: повтор после обрыва связи не выполнит его дважды.
 type R = { error?: unknown };
-const p = (id: string) => ({ params: { path: { taskId: id } } });
+export type ResolveKind = 'consultation' | 'solved_by_phone';
+
+const p = (t: Task, key: string) => ({ params: { path: { taskId: t.id }, header: { 'Idempotency-Key': key } } });
 
 async function ok(r: Promise<R>): Promise<void> {
   const res = await r;
@@ -10,9 +15,18 @@ async function ok(r: Promise<R>): Promise<void> {
 }
 
 export const actions = {
-  classify: (id: string, workTypeId: string, serviceId?: string) =>
-    ok(api.POST('/tasks/{taskId}/classify', { ...p(id), body: serviceId ? { workTypeId, serviceId } : { workTypeId } })),
-  assign: (id: string, assigneeId: string) => ok(api.POST('/tasks/{taskId}/assign', { ...p(id), body: { assigneeId } })),
-  cancel: (id: string, reason: string) => ok(api.POST('/tasks/{taskId}/cancel', { ...p(id), body: { reason } })),
-  confirm: (id: string) => ok(api.POST('/tasks/{taskId}/confirm', p(id))),
+  classify: (t: Task, key: string, workTypeId: string, serviceId?: string) =>
+    ok(api.POST('/tasks/{taskId}/classify', { ...p(t, key), body: { workTypeId, ...(serviceId ? { serviceId } : {}), expectedVersion: t.version } })),
+  assign: (t: Task, key: string, assigneeId: string) =>
+    ok(api.POST('/tasks/{taskId}/assign', { ...p(t, key), body: { assigneeId, expectedVersion: t.version } })),
+  cancel: (t: Task, key: string, reason: string) =>
+    ok(api.POST('/tasks/{taskId}/cancel', { ...p(t, key), body: { reason, expectedVersion: t.version } })),
+  confirm: (t: Task, key: string) =>
+    ok(api.POST('/tasks/{taskId}/confirm', { ...p(t, key), body: { expectedVersion: t.version } })),
+  back: (t: Task, key: string, reason: string) =>
+    ok(api.POST('/tasks/{taskId}/return', { ...p(t, key), body: { reason, expectedVersion: t.version } })),
+  resolve: (t: Task, key: string, kind: ResolveKind, note: string) =>
+    ok(api.POST('/tasks/{taskId}/resolve', { ...p(t, key), body: { kind, note, expectedVersion: t.version } })),
+  transfer: (t: Task, key: string, serviceId: string, reason: string, workTypeId?: string) =>
+    ok(api.POST('/tasks/{taskId}/transfer', { ...p(t, key), body: { serviceId, reason, ...(workTypeId ? { workTypeId } : {}), expectedVersion: t.version } })),
 };

@@ -1,0 +1,28 @@
+import { useState } from 'react';
+import type { Task } from '../../../api/types';
+import type { TasksState } from '../useTasks';
+import { actions } from './run';
+import { useRun } from './useRun';
+
+// Передать в другую службу (другой ЖЭУ, Аварийная, Электрослужба). Исполнитель снимается, доставку делает ядро.
+export function Transfer({ t, st, onDone, onBack }: { t: Task; st: TasksState; onDone: (text: string) => void; onBack: () => void }) {
+  const services = (st.dir.data?.services ?? []).filter((s) => s.id !== t.serviceId && !s.isDefault);
+  const [svc, setSvc] = useState(services[0]?.id ?? '');
+  const [reason, setReason] = useState('');
+  const r = useRun(() => void st.tasks.reload());
+  if (!services.length) return <div className="note">Других служб нет. <button className="lnk" onClick={onBack}>Назад</button></div>;
+  return (
+    <>
+      <b>В какую службу</b>
+      <div className="opts" role="radiogroup">
+        {services.map((s) => <label key={s.id}><input type="radio" name="svc" checked={svc === s.id} onChange={() => setSvc(s.id)} /> {s.title}</label>)}
+      </div>
+      <textarea rows={2} maxLength={500} placeholder="Почему (например: передано аварийной устно)" aria-label="Почему передать" value={reason} onChange={(e) => setReason(e.target.value)} />
+      {r.error && <div className="note" role="alert">{r.error}</div>}
+      <div className="row">
+        <button className="btn main" disabled={!svc || !reason.trim() || r.busy} onClick={() => void r.run((k) => actions.transfer(t, k, svc, reason.trim()), () => onDone(`Передано: ${st.names.service(svc)}`))}>Передать</button>
+        <button className="btn" onClick={onBack}>Назад</button>
+      </div>
+    </>
+  );
+}

@@ -23,7 +23,7 @@ test('диспетчер разбирает заявку без темы в дв
   await page.getByRole('button', { name: /^Передать/ }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Передано' })).toBeVisible();
   const call = m.calls.find((c) => c.path === '/tasks/t3/classify');
-  expect(call?.body).toEqual({ workTypeId: 'w2' });
+  expect(call?.body).toEqual({ workTypeId: 'w2', expectedVersion: 1 });
 });
 
 test('отдать исполнителю и отменить с причиной', async ({ page }) => {
@@ -34,12 +34,12 @@ test('отдать исполнителю и отменить с причино�
   await page.locator('tr[data-id="t1"]').click();
   await page.getByRole('button', { name: 'Отдать исполнителю' }).click();
   await page.getByRole('button', { name: 'Отдать', exact: true }).click();
-  expect(m.calls.find((c) => c.path === '/tasks/t1/assign')?.body).toEqual({ assigneeId: 'p1' });
+  expect(m.calls.find((c) => c.path === '/tasks/t1/assign')?.body).toEqual({ assigneeId: 'p1', expectedVersion: 1 });
   await page.locator('tr[data-id="t2"]').click();
   await page.getByRole('button', { name: 'Отменить', exact: true }).click();
   await page.getByLabel('Ошибка при вводе').check();
   await page.getByRole('button', { name: 'Отменить заявку' }).click();
-  expect(m.calls.find((c) => c.path === '/tasks/t2/cancel')?.body).toEqual({ reason: 'Ошибка при вводе' });
+  expect(m.calls.find((c) => c.path === '/tasks/t2/cancel')?.body).toEqual({ reason: 'Ошибка при вводе', expectedVersion: 1 });
 });
 
 test('тихие заявки не видны, о них одна строка', async ({ page }) => {
@@ -54,4 +54,54 @@ test('нет связи с ядром — понятное сообщение', 
   await mockCore(page, { fail: true });
   await page.goto('/');
   await expect(page.getByText('Нет связи с сервером')).toBeVisible();
+});
+
+test('без выезда, другая служба, номер и история', async ({ page }) => {
+  const m = await mockCore(page);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await page.getByRole('tab', { name: /Все/ }).click();
+  await page.locator('tr[data-id="t5"]').click();
+  await expect(page.getByLabel('Карточка заявки').getByText('№1405')).toBeVisible();
+  await expect(page.getByText('Отдана: Петров А. С.')).toBeVisible();
+  await page.getByRole('button', { name: 'Без выезда' }).click();
+  await page.getByLabel('Решено по телефону').check();
+  await page.getByLabel('Что ответили жителю').fill('Объяснили, как перезапустить колонку');
+  await page.getByRole('button', { name: 'Закрыть', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Закрыто без выезда' })).toBeVisible();
+  const res = m.calls.find((c) => c.path === '/tasks/t5/resolve');
+  expect(res?.body).toEqual({ kind: 'solved_by_phone', note: 'Объяснили, как перезапустить колонку', expectedVersion: 1 });
+  await page.locator('tr[data-id="t6"]').click();
+  await page.getByRole('button', { name: 'Другая служба' }).click();
+  await page.getByLabel('Аварийная').check();
+  await page.getByLabel('Почему передать').fill('Передано аварийной устно');
+  await page.getByRole('button', { name: 'Передать', exact: true }).click();
+  expect(m.calls.find((c) => c.path === '/tasks/t6/transfer')?.body).toEqual({ serviceId: 's3', reason: 'Передано аварийной устно', expectedVersion: 1 });
+  const keys = m.calls.filter((c) => /resolve|transfer/.test(c.path));
+  expect(keys.length).toBe(2);
+  expect(keys[0]?.key).toMatch(/^[0-9a-f-]{36}$/);
+  expect(keys[0]?.key).not.toBe(keys[1]?.key);
+});
+
+test('заявку изменил другой — понятное сообщение и свежий список', async ({ page }) => {
+  const m = await mockCore(page, { stale: true });
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await page.getByRole('tab', { name: /Аварии/ }).click();
+  await page.locator('tr[data-id="t1"]').click();
+  const before = m.calls.filter((c) => c.path === '/tasks').length;
+  await page.getByRole('button', { name: 'Отдать исполнителю' }).click();
+  await page.getByRole('button', { name: 'Отдать', exact: true }).click();
+  await expect(page.getByText('Заявку только что изменил другой сотрудник')).toBeVisible();
+  await expect.poll(() => m.calls.filter((c) => c.path === '/tasks').length).toBeGreaterThan(before);
+});
+
+test('поиск по номеру идёт в ядро и находит заявку', async ({ page }) => {
+  const m = await mockCore(page);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await page.getByLabel('Поиск по всем заявкам').fill('№1407');
+  await expect(page.getByText('Поиск по всем заявкам: найдено 1')).toBeVisible();
+  await expect(page.locator('tr[data-id="t7"]')).toBeVisible();
+  expect(m.calls.some((c) => c.path === '/tasks' && c.method === 'GET')).toBe(true);
 });

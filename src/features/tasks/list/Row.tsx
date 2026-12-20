@@ -21,14 +21,14 @@ interface Props { t: Task; all: Task[]; names: Names; now: number; on: boolean; 
 
 export function Row({ t, all, names, now, on, onPick }: Props) {
   const unit = names.unitOfHouse(t.address.houseId);
-  const svc = names.service(t.serviceId);
-  const who = names.person(t.assigneeId);
-  const wt = names.workType(t.workTypeId);
+  const svc = names.service(t.serviceId) || t.serviceName;
+  const who = names.person(t.assigneeId) || t.assigneeName;
+  const wt = names.workType(t.workTypeId) || t.workTypeTitle;
   const n = sameHouse(t, all);
   const addr = [t.address.text, t.address.premise].filter(Boolean).join(', ');
   return (
     <tr tabIndex={-1} data-id={t.id} className={`${on ? 'on' : ''} ${isEmergency(t) ? 'emg' : ''}`} onClick={() => onPick(t.id)}>
-      <td className="hide" style={{ width: 92 }}><b>{when(t.receivedAt, now)}</b><small>{SOURCE[t.source.kind]}</small></td>
+      <td className="hide" style={{ width: 124 }}><b>{when(t.receivedAt, now)}</b><small>№{t.number} · {SOURCE[t.source.kind]}</small></td>
       <td><b title={addr}>{addr}</b><small>{unit ?? 'дом не в списке ЖЭУ'}{n ? ` · ещё ${n} по дому` : ''}</small></td>
       <td>
         {wt ? <b className="wt" title={t.title}>{wt}</b> : <b className="need" title={t.title}>Нужно выбрать вид работ</b>}

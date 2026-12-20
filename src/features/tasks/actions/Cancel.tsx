@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import type { Task } from '../../../api/types';
+import type { TasksState } from '../useTasks';
 import { actions } from './run';
 import { useRun } from './useRun';
 
-const REASONS = ['Повтор другой заявки', 'Ошибка при вводе', 'Житель отказался', 'Работа не нужна (консультация)'];
+// Консультация и «решено по телефону» — не отмена, а «Без выезда» (resolve).
+const REASONS = ['Повтор другой заявки', 'Ошибка при вводе', 'Житель отказался'];
 
-export function Cancel({ t, onDone, onBack }: { t: Task; onDone: (text: string) => void; onBack: () => void }) {
+export function Cancel({ t, st, onDone, onBack }: { t: Task; st: TasksState; onDone: (text: string) => void; onBack: () => void }) {
   const [why, setWhy] = useState(REASONS[0]!);
-  const r = useRun();
+  const r = useRun(() => void st.tasks.reload());
   return (
     <>
       <b>Почему отменить</b>
@@ -16,7 +18,7 @@ export function Cancel({ t, onDone, onBack }: { t: Task; onDone: (text: string) 
       </div>
       {r.error && <div className="note" role="alert">{r.error}</div>}
       <div className="row">
-        <button className="btn main danger" disabled={r.busy} onClick={() => void r.run(() => actions.cancel(t.id, why), () => onDone('Заявка отменена'))}>Отменить заявку</button>
+        <button className="btn main danger" disabled={r.busy} onClick={() => void r.run((k) => actions.cancel(t, k, why), () => onDone('Заявка отменена'))}>Отменить заявку</button>
         <button className="btn" onClick={onBack}>Не отменять</button>
       </div>
     </>

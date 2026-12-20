@@ -59,3 +59,4 @@ tbody tr.emg td:first-child{box-shadow:inset 4px 0 #d92d20}
 .err{display:flex;align-items:center;gap:12px;padding:14px;margin:12px;border-radius:8px;background:#fdecec;color:#a4262c}
 .quiet{margin:10px 2px 0;font-size:13px;color:#5b6b7a}
 .dim{color:#5b6b7a}td b.wt{font-weight:500}
+.found{padding:12px 16px;border-bottom:1px solid #eef1f4;font-weight:600}
