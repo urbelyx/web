@@ -66,12 +66,12 @@ function Form({ person: p, d, onSaved }: { person: Person | null; d: PeopleData;
 function ResetSecondFactor({ p, onSaved }: { p: Person; onSaved: Props['onSaved'] }) {
   const [sure, setSure] = useState(false);
   const r = useRun();
-  if (!sure) return <button className="btn sm" onClick={() => setSure(true)}>Сбросить второй шаг</button>;
+  if (!sure) return <button className="btn sm" onClick={() => setSure(true)}>Сбросить код с телефона</button>;
   return (
     <div className="row2">
-      <span>Сотрудник войдёт по паролю и подключит второй шаг заново. Делайте, только если он сам попросил (потерял или сменил телефон).</span>
+      <span>Сотрудник войдёт по паролю и настроит код заново. Делайте, только если он сам попросил: потерял или сменил телефон.</span>
       {r.error && <div className="note" role="alert">{r.error}</div>}
-      <button className="btn sm warn" disabled={r.busy} onClick={() => void r.run(() => secondFactor.reset(p.id), () => { setSure(false); onSaved('Второй шаг сброшен'); })}>Да, сбросить</button>
+      <button className="btn sm warn" disabled={r.busy} onClick={() => void r.run(() => secondFactor.reset(p.id), () => { setSure(false); onSaved('Код с телефона сброшен'); })}>Да, сбросить</button>
       <button className="btn sm" onClick={() => setSure(false)}>Нет</button>
     </div>
   );
@@ -107,9 +107,9 @@ export function PersonCard({ person: p, d, can, onClose, onSaved }: Props) {
         {edit && <Form person={p} d={d} onSaved={onSaved} />}
         {edit && p && <Login p={p} onSaved={onSaved} />}
         {edit && p?.hasLogin && <>
-          <h3 className="sh">Где выполнен вход</h3>
-          <SessionList load={() => sessions.of(p.id)} end={(sid) => sessions.end(p.id, sid)} endAll={() => sessions.endAll(p.id)} />
-          <h3 className="sh">Второй шаг входа</h3>
+          <h3 className="sh">Где сотрудник вошёл</h3>
+          <SessionList showIp load={() => sessions.of(p.id)} end={(sid) => sessions.end(p.id, sid)} endAll={() => sessions.endAll(p.id)} />
+          <h3 className="sh">Код с телефона при входе</h3>
           <ResetSecondFactor p={p} onSaved={onSaved} />
           <h3 className="sh">Попытки входа за 30 дней</h3>
           <LoginList personId={p.id} />

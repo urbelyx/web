@@ -29,9 +29,9 @@ test('профиль: свои входы, текущий завершить н�
   await page.goto('/#/profile');
   const rows = page.locator('.srow');
   await expect(rows).toHaveCount(2);
-  await expect(rows.first()).toContainText('этот');
-  await expect(rows.first().getByRole('button', { name: 'Завершить' })).toHaveCount(0);
-  await rows.nth(1).getByRole('button', { name: 'Завершить' }).click();
+  await expect(rows.first()).toContainText('вы сейчас здесь');
+  await expect(rows.first().getByRole('button', { name: 'Выйти там' })).toHaveCount(0);
+  await rows.nth(1).getByRole('button', { name: 'Выйти там' }).click();
   await expect.poll(() => m.calls.some((c) => c.method === 'DELETE' && c.path === '/me/sessions/m2')).toBe(true);
   await expect(rows).toHaveCount(1);
 });
@@ -42,11 +42,11 @@ test('сотрудник: завершить все входы с подтвер
   await page.getByText('Петров А. С.').click();
   const card = page.getByLabel('Карточка сотрудника');
   await expect(card.getByText('неверный пароль')).toBeVisible();
-  await card.getByRole('button', { name: 'Завершить все входы' }).click();
-  await expect(card.getByText('пароль останется тем же')).toBeVisible();
-  await card.getByRole('button', { name: 'Да, завершить' }).click();
+  await card.getByRole('button', { name: 'Выйти на всех устройствах' }).click();
+  await expect(card.getByText('Пароль останется тем же')).toBeVisible();
+  await card.getByRole('button', { name: 'Да, выйти везде' }).click();
   await expect.poll(() => m.calls.some((c) => c.method === 'DELETE' && c.path === '/people/p1/sessions')).toBe(true);
-  await expect(card.getByText('Действующих входов нет.')).toBeVisible();
+  await expect(card.getByText('Сейчас нигде не вошёл.')).toBeVisible();
 });
 
 test('слишком много запросов — понятный текст', async ({ page }) => {

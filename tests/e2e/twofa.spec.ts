@@ -43,11 +43,11 @@ test('обязательный второй шаг: после входа — п
   await page.getByLabel('Логин').fill('disp.test');
   await page.getByLabel('Пароль').fill('пароль-для-проверки');
   await page.getByRole('button', { name: 'Войти', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Подключите второй шаг входа' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Защитите вход кодом с телефона' })).toBeVisible();
   await expect(page.getByRole('img', { name: /QR-код/ })).toBeVisible();
   await expect(page.getByLabel('Секрет для ручного ввода')).toHaveText('JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP');
   await page.getByLabel('Код из приложения').fill('654321');
-  await page.getByRole('button', { name: 'Подключить' }).click();
+  await page.getByRole('button', { name: 'Готово' }).click();
   await expect(page.getByRole('tab', { name: /Нужен человек/ })).toBeVisible();
   expect(confirmed).toBe('654321');
 });
@@ -60,7 +60,7 @@ test('ядро потребовало второй шаг посреди раб�
   await page.goto('/');
   await page.getByRole('tab', { name: /Все/ }).click();
   await page.locator('tr[data-id="t5"]').click();
-  await expect(page.getByRole('heading', { name: 'Подключите второй шаг входа' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Защитите вход кодом с телефона' })).toBeVisible();
 });
 
 test('профиль: отключить второй шаг можно только с кодом и если не обязателен; администратор задаёт роли', async ({ page }) => {
@@ -77,18 +77,18 @@ test('профиль: отключить второй шаг можно толь
   await page.route('**/api/people/p1/second-factor', (route) => { m.calls.push({ method: 'DELETE', path: '/people/p1/second-factor', body: null }); return route.fulfill({ status: 204 }); });
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/#/profile');
-  await expect(page.getByText('Подключён')).toBeVisible();
+  await expect(page.getByText('Включён')).toBeVisible();
   await page.getByRole('button', { name: 'Отключить' }).click();
   await page.getByLabel('Код из приложения').fill('111222');
   await page.getByRole('button', { name: 'Отключить' }).first().click();
   await expect.poll(() => m.calls.find((c) => c.path === '/auth/second-factor')?.body).toEqual({ code: '111222' });
-  await expect(page.getByRole('button', { name: 'Подключить' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Настроить' })).toBeVisible();
   await page.goto('/#/people');
   await page.getByLabel('Диспетчер').last().check();
   await page.getByRole('button', { name: 'Сохранить' }).click();
   await expect.poll(() => m.calls.find((c) => c.path === '/settings')?.body).toEqual({ secondFactorRoles: ['dispatcher'] });
   await page.getByText('Петров А. С.').click();
-  await page.getByRole('button', { name: 'Сбросить второй шаг' }).click();
+  await page.getByRole('button', { name: 'Сбросить код с телефона' }).click();
   await page.getByRole('button', { name: 'Да, сбросить' }).click();
   await expect.poll(() => m.calls.some((c) => c.path === '/people/p1/second-factor')).toBe(true);
 });

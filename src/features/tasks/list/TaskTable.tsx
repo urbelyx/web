@@ -27,11 +27,11 @@ export function TaskTable({ st, selId, onPick }: { st: TasksState; selId: string
   return (
     <>
       {st.tasks.error != null && (
-        <div className="err" role="alert"><span><b>Нет связи с ядром.</b> {st.tasks.data ? 'Показан последний полученный список. ' : ''}{errorText(st.tasks.error, '')} Пробуем снова каждые 20 секунд.</span>
+        <div className="err" role="alert"><span><b>Нет связи с сервером.</b> {st.tasks.data ? 'Показан последний полученный список. ' : ''}{errorText(st.tasks.error, '')} Пробуем снова каждые 20 секунд.</span>
           <button className="btn sm" onClick={() => void st.tasks.reload()}>Повторить сейчас</button></div>
       )}
       <table>
-        <thead><tr><th className="hide" style={{ width: 124 }}>Поступила</th><th>Адрес</th><th>Что сделать</th><th style={{ width: 132 }}>Осталось</th><th style={{ width: 170 }}>Состояние</th></tr></thead>
+        <thead><tr><th className="hide" style={{ width: 124 }}>Поступила</th><th>Адрес</th><th>Что сделать</th><th style={{ width: 132 }}>Осталось</th><th style={{ width: 186 }}>Состояние</th></tr></thead>
         <tbody>
           {first ? SKELETON : shown.length ? shown.map((t) => <Row key={t.id} t={t} all={st.all} names={st.names} now={st.now} on={t.id === selId} onPick={onPick} />) : <Empty st={st} />}
         </tbody>

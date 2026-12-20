@@ -43,8 +43,8 @@ export function ProfileScreen({ me }: { me: Me }) {
           </form>
           <SecondFactorBox />
           <div className="box pad">
-            <h2>Где выполнен вход</h2>
-            <p className="dim small">Не узнаёте вход — завершите его и смените пароль.</p>
+            <h2>Где вы вошли</h2>
+            <p className="dim small">Видите вход, который делали не вы? Нажмите «Выйти там» и смените пароль.</p>
             <SessionList load={sessions.mine} end={sessions.endMine} />
           </div>
         </div>
