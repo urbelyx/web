@@ -46,7 +46,7 @@ export function TasksScreen({ can, onNeed }: { me: Me; can: Can; onNeed: (n: num
           <EmergencyBar st={st} onShow={() => st.setTab('emg')} />
           <div className="box">
             {st.searching ? <div className="found">Поиск по всем заявкам: найдено {st.list.length}{st.list.length === 200 ? ' (показаны первые 200)' : ''}. <button className="lnk" onClick={() => st.setQ('')}>Очистить</button></div> : <Tabs st={st} />}
-            {st.searchFailed && <div className="err" role="status"><span>Поиск в ядре не ответил. Показаны совпадения среди загруженных заявок.</span></div>}
+            {st.searchFailed && <div className="err" role="status"><span>Поиск по всем заявкам сейчас не отвечает. Показаны совпадения среди заявок на экране.</span></div>}
             <Filters st={st} can={can} />
             <TaskTable st={st} selId={sel?.id ?? null} onPick={choose} />
           </div>

@@ -24,7 +24,7 @@ function House({ value, onPick }: { value: HouseRef | null; onPick: (h: HouseRef
     <>
       <input value={q} placeholder="Улица и дом" aria-label="Адрес" onChange={(e) => { setQ(e.target.value); onPick(null, e.target.value); }} />
       {list.length > 0 && <div className="opts">{list.slice(0, 6).map((h) => <button key={h.id} className="opt" onClick={() => onPick(h, h.addressText)}>{h.addressText}</button>)}</div>}
-      {q.trim().length >= 3 && !list.length && <div className="dim">В справочнике не нашли. Заявка уйдёт с адресом как написано, дом определит ядро или диспетчер.</div>}
+      {q.trim().length >= 3 && !list.length && <div className="dim">В справочнике не нашли. Заявка уйдёт с адресом как написано, дом определит программа или диспетчер.</div>}
     </>
   );
 }

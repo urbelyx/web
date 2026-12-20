@@ -29,9 +29,9 @@ export function RequiredRoles() {
   const saved = (data.data?.secondFactorRoles ?? []) as Role2[];
   return (
     <div className="box pad">
-      <h2>Второй шаг входа обязателен для</h2>
-      <p className="dim small">Отмеченным при входе нужен код из приложения на телефоне. Кто ещё не подключил, при следующем входе подключит.</p>
-      {mine.data && !mine.data.enabled && <p className="gap small">Сначала подключите второй шаг себе (Профиль), иначе после сохранения панель сразу попросит его подключить.</p>}
+      <h2>Код с телефона при входе обязателен для</h2>
+      <p className="dim small">Отмеченным при входе нужен код с телефона. Кто ещё не настроил, панель попросит настроить при следующем входе.</p>
+      {mine.data && !mine.data.enabled && <p className="gap small">Сначала настройте код себе (Профиль), иначе после сохранения панель сразу попросит это сделать.</p>}
       {data.data && <Edit key={saved.join()} saved={saved} onSaved={() => void data.reload()} />}
     </div>
   );

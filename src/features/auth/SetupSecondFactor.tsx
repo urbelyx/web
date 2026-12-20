@@ -24,14 +24,14 @@ export function SetupSecondFactor({ onDone, onCancel }: { onDone: () => void; on
   return (
     <div className="twofa">
       <ol>
-        <li>Установите на телефон приложение-аутентификатор: «Яндекс Ключ», Google Authenticator или любое похожее.</li>
-        <li>В приложении добавьте учётную запись: наведите камеру на код ниже.</li>
-        <li>Введите шесть цифр, которые покажет приложение.</li>
+        <li>Установите на телефон приложение для кодов входа, например «Яндекс Ключ» (есть в магазине приложений).</li>
+        <li>В нём нажмите «Добавить» и наведите камеру телефона на квадратный код ниже.</li>
+        <li>Приложение покажет 6 цифр — введите их здесь и нажмите «Готово».</li>
       </ol>
       {secret ? (
         <div className="qr">
-          <img alt="QR-код для приложения-аутентификатора" src={`data:image/svg+xml;utf8,${encodeURIComponent(secret.qr)}`} width={184} height={184} />
-          <div><span className="dim small">Не получается навести камеру — введите в приложении вручную:</span>
+          <img alt="QR-код для приложения кодов входа" src={`data:image/svg+xml;utf8,${encodeURIComponent(secret.qr)}`} width={184} height={184} />
+          <div><span className="dim small">Камера не наводится — введите в приложении эти буквы и цифры:</span>
             <code aria-label="Секрет для ручного ввода">{secret.text.replace(/(.{4})/g, '$1 ').trim()}</code></div>
         </div>
       ) : !msg && <p className="dim">Готовим код…</p>}
@@ -39,7 +39,7 @@ export function SetupSecondFactor({ onDone, onCancel }: { onDone: () => void; on
         onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} onKeyDown={(e) => { if (e.key === 'Enter' && isCode(code)) void confirm(); }} /></label>
       {msg && <div className="msg note" role="alert">{msg}</div>}
       <div className="row">
-        <button className="btn main" disabled={!isCode(code) || !secret || busy} onClick={() => void confirm()}>Подключить</button>
+        <button className="btn main" disabled={!isCode(code) || !secret || busy} onClick={() => void confirm()}>Готово</button>
         {onCancel && <button className="btn" onClick={onCancel}>Отмена</button>}
       </div>
     </div>

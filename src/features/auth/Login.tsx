@@ -41,7 +41,7 @@ export function Login({ onDone }: { onDone: (s: Stored) => void }) {
           <label>Логин<input autoComplete="username" value={login} onChange={(e) => setLogin(e.target.value)} required autoFocus /></label>
           <label>Пароль<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
         </> : <>
-          <p>Откройте приложение-аутентификатор на телефоне и введите шесть цифр для Urbelyx.</p>
+          <p>Откройте на телефоне приложение с кодами (то, что настраивали для Urbelyx) и введите 6 цифр, которые оно сейчас показывает.</p>
           <label>Код из приложения<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} autoFocus
             onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} /></label>
         </>}
