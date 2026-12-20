@@ -97,6 +97,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Войти в приложение по коду от мастера
+         * @description Неверный, использованный и просроченный код дают одинаковый ответ 401 `invalid_code`.
+         *     Попытки ограничены по адресу (429). Ключ — как у входа по паролю в приложении.
+         */
+        post: operations["loginByCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/second-factor": {
         parameters: {
             query?: never;
@@ -341,6 +362,27 @@ export interface paths {
         get: operations["listPersonLogins"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/people/{personId}/login-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Выдать работнику код входа в приложение
+         * @description Только сотруднику с одной ролью «работник» (у кого есть доступ к панели, входит по паролю).
+         *     Код — 8 цифр, 10 минут, один раз; новый код отменяет прежний неиспользованный. Запись в журнал.
+         */
+        post: operations["issueLoginCode"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1428,6 +1470,12 @@ export interface components {
             requestId?: string;
             update: components["schemas"]["AppVersion"];
         };
+        CodeLogin: {
+            /** @description Восемь цифр; пробелы, дефисы и приставка из QR допускаются */
+            code: string;
+            /** @enum {string} */
+            client: "android";
+        };
         SecondFactorState: {
             /** @description Второй шаг подключён */
             enabled: boolean;
@@ -1535,6 +1583,17 @@ export interface components {
         };
         LoginEventList: {
             items: components["schemas"]["LoginEvent"][];
+        };
+        LoginCode: {
+            /** @description Восемь цифр. Показывается один раз, в базе хранится только отпечаток */
+            code: string;
+            /**
+             * Format: date-time
+             * @description Код действует 10 минут и один раз
+             */
+            expiresAt: string;
+            /** @description Текст для QR-кода (URBELYX-STAFF-LOGIN:<код>) */
+            qr: string;
         };
         Credentials: {
             /** @description Логин, один на всю платформу. Строчные латинские буквы, цифры, точка, дефис, подчёркивание */
@@ -2685,6 +2744,34 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    loginByCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeLogin"];
+            };
+        };
+        responses: {
+            /** @description Вход выполнен */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["Locked"];
+            default: components["responses"]["Error"];
+        };
+    };
     getSecondFactor: {
         parameters: {
             query?: never;
@@ -3135,6 +3222,33 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    issueLoginCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Код выдан */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginCode"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             default: components["responses"]["Error"];
         };
     };

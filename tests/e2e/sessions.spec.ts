@@ -55,3 +55,16 @@ test('слишком много запросов — понятный текст
   await page.goto('/#/profile');
   await expect(page.getByRole('alert')).toContainText('Слишком много запросов подряд');
 });
+
+test('работник: код входа в приложение — 8 цифр и QR, только для роли «Работник»', async ({ page }) => {
+  const m = await withSessions(page);
+  await page.route('**/api/people/p1/login-code', (route) => { m.calls.push({ method: 'POST', path: '/people/p1/login-code', body: null });
+    return route.fulfill({ json: { code: '12345678', expiresAt: new Date(Date.now() + 600_000).toISOString(), qr: 'URBELYX-STAFF-LOGIN:12345678' } }); });
+  await page.goto('/#/people');
+  await page.getByText('Петров А. С.').click();
+  const card = page.getByLabel('Карточка сотрудника');
+  await card.getByRole('button', { name: 'Выдать код входа' }).click();
+  await expect(card.getByLabel('Код входа')).toHaveText('1234 5678');
+  await expect(card.getByRole('img', { name: 'QR-код входа' })).toBeVisible();
+  await expect(card.getByText(/Действует до \d\d:\d\d, один раз/)).toBeVisible();
+});
