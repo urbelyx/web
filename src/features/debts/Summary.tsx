@@ -1,4 +1,4 @@
-import { months, rub, type DebtSummary } from '../../api/debts';
+import { accounts, fromMonths, months, rub, type DebtSummary } from '../../api/debts';
 
 const bucket = (from: number, to?: number | null) => (to == null ? `${months(from)} и больше` : from === to ? (from === 0 ? 'текущий месяц' : months(from)) : `${from}–${months(to)}`);
 
@@ -7,10 +7,10 @@ export function Summary({ s, onService }: { s: DebtSummary; onService: (id: stri
   return (
     <div className="box pad debtsum">
       <div className="tiles">
-        <div><span>Должники (от {months(s.minMonths)})</span><b>{rub(s.debtors.amount)}</b><small>{s.debtors.accounts} счетов</small></div>
-        <div><span>Весь долг, с текущим месяцем</span><b>{rub(s.allDebt.amount)}</b><small>{s.allDebt.accounts} счетов</small></div>
-        <div><span>Переплата</span><b>{rub(s.overpaid.amount)}</b><small>{s.overpaid.accounts} счетов</small></div>
-        {s.withoutHouse.accounts > 0 && <div><span>Дом не найден в реестре</span><b>{rub(s.withoutHouse.amount)}</b><small>{s.withoutHouse.accounts} счетов</small></div>}
+        <div><span>Должники ({fromMonths(s.minMonths)})</span><b>{rub(s.debtors.amount)}</b><small>{accounts(s.debtors.accounts)}</small></div>
+        <div><span>Весь долг, с текущим месяцем</span><b>{rub(s.allDebt.amount)}</b><small>{accounts(s.allDebt.accounts)}</small></div>
+        <div><span>Переплата</span><b>{rub(s.overpaid.amount)}</b><small>{accounts(s.overpaid.accounts)}</small></div>
+        {s.withoutHouse.accounts > 0 && <div><span>Дом не найден в реестре</span><b>{rub(s.withoutHouse.amount)}</b><small>{accounts(s.withoutHouse.accounts)}</small></div>}
       </div>
       <div className="two">
         <table>

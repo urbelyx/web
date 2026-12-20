@@ -30,7 +30,7 @@ function ServiceRow({ s, onSaved }: { s: Service; onSaved: (t: string) => void }
   return (
     <tr>
       <td><b>{s.title}</b>{s.isDefault && <small>сюда попадает всё, что программа не разобрала</small>}{r.error && <small className="t-late">{r.error}</small>}</td>
-      <td style={{ width: 170 }}><input aria-label="Телефон службы" inputMode="tel" maxLength={32} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="нет" /></td>
+      <td style={{ width: 170 }}><input className="wide" aria-label="Телефон службы" inputMode="tel" maxLength={32} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="нет" /></td>
       <td><select aria-label="Как доходит заявка" value={mode} onChange={(e) => setMode(e.target.value as Service['deliveryMode'])}>{Object.entries(DELIVERY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
       <td style={{ width: 150 }}><input className="n" aria-label="Не взяли за, минут" inputMode="numeric" value={taken} onChange={(e) => setTaken(e.target.value)} placeholder="выкл." /> мин</td>
       <td style={{ width: 150 }}><input className="n" aria-label="Директору после просрочки, часов" inputMode="decimal" value={dir} onChange={(e) => setDir(e.target.value)} placeholder="выкл." /> ч</td>
