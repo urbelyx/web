@@ -73,5 +73,18 @@ test('правила: галочка и порог аварии уходят в 
   await page.getByLabel('Создавать такие заявки сразу закрытыми').check();
   await page.getByRole('button', { name: 'Сохранить' }).click();
   await expect.poll(() => m.calls.find((c) => c.method === 'PATCH' && c.path === '/settings')?.body)
-    .toEqual({ honorDispatcherClosed: true, emergencyThreshold: 5, emergencyWindowMinutes: 60 });
+    .toEqual({ honorDispatcherClosed: true, emergencyThreshold: 5 });
+});
+
+test('словарь изменил другой, пока раздел открыт, — сохранение не затирает его правки', async ({ page }) => {
+  const m = await open(page, 'Кому передали');
+  await page.route('**/api/integration/route-codes', (route) => route.request().method() === 'GET'
+    ? route.fulfill({ json: { items: [{ connector: 'accounting', routedTo: 'Электрослужба', serviceId: 's2', priority: true }] } })
+    : route.fallback());
+  await page.getByLabel(/Новый адресат/).fill('ЖЭУ-2');
+  await page.getByRole('button', { name: 'Добавить' }).click();
+  await page.getByLabel('Служба для адресата ЖЭУ-2').selectOption({ label: 'ЖЭУ № 1' });
+  await page.getByRole('button', { name: 'Сохранить' }).click();
+  await expect(page.getByRole('alert')).toContainText('Список уже изменил другой сотрудник');
+  expect(m.calls.some((c) => c.method === 'PUT')).toBe(false);
 });

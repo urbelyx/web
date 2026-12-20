@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { stek, type TopicCode, type UnknownTopic } from '../../api/stek';
+import { stek, unchanged, type TopicCode, type UnknownTopic } from '../../api/stek';
 import type { WorkType } from '../../api/types';
 import { useRun } from '../tasks/actions/useRun';
 
@@ -42,6 +42,7 @@ export function Topics({ saved, unknown, types, onSaved }: { saved: TopicCode[];
   const dirty = JSON.stringify(items) !== JSON.stringify(saved);
   const set = (i: number, workTypeId: string) => setItems(items.map((x, j) => (j === i ? { ...x, workTypeId } : x)));
   const save = () => r.run(async () => {
+    await unchanged(stek.topics, saved);
     const n = await stek.setTopics(items.filter((x) => x.workTypeId));
     onSaved(n > 0 ? `Темы сохранены. Разобрано заявок: ${n}` : 'Темы сохранены');
   }, () => undefined);
