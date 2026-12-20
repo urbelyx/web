@@ -48,6 +48,28 @@ export function makeNames(d: Directory | null): Names {
   };
 }
 
+/** Уточнение к виду работ. Ядро пишет его в заголовок как «вид работ: уточнение» (словарь сокращений СТЭК).
+ *  У ручной заявки и сообщения MAX заголовок свой — он и есть уточнение. Пусто — уточнения нет. */
+export function clarification(t: Task, wt: string): string | null {
+  if (!wt) return null;
+  const head = `${wt}: `;
+  if (t.title.startsWith(head)) return t.title.slice(head.length).trim() || null;
+  return t.title.trim().toLowerCase() === wt.toLowerCase() ? null : t.title.trim();
+}
+
+/** Что программа не смогла определить сама: вид работ, уточнение, ЖЭУ дома. Только для открытых заявок. */
+export type Gap = 'wt' | 'clar' | 'unit';
+export const GAP_TEXT: Record<Gap, string> = { wt: 'без вида работ', clar: 'без уточнения', unit: 'дом не за ЖЭУ' };
+export function gaps(t: Task, names: Names): Gap[] {
+  if (!isActive(t)) return [];
+  const wt = names.workType(t.workTypeId) || t.workTypeTitle || '';
+  const out: Gap[] = [];
+  if (!wt) out.push('wt');
+  else if (!clarification(t, wt)) out.push('clar');
+  if (!names.unitOfHouse(t.address.houseId)) out.push('unit');
+  return out;
+}
+
 /** Сколько минут осталось до срока (меньше нуля — просрочено). */
 export const minutesLeft = (t: Task, now: number) => Math.round((Date.parse(t.dueAt) - now) / 60000);
 export const isLate = (t: Task, now: number) => isActive(t) && minutesLeft(t, now) < 0;

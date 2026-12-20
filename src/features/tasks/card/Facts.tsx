@@ -1,14 +1,19 @@
 import type { Task } from '../../../api/types';
 import { duration, when } from '../format';
-import { isActive, minutesLeft, SOURCE, UP, type Names } from '../model';
+import { clarification, isActive, minutesLeft, SOURCE, UP, type Names } from '../model';
 
 export function Facts({ t, names, now }: { t: Task; names: Names; now: number }) {
   const m = minutesLeft(t, now);
   const ext = t.externalDueAt ? when(t.externalDueAt, now) : null;
+  const wt = names.workType(t.workTypeId) || t.workTypeTitle || '';
+  const clar = clarification(t, wt);
+  const unit = names.unitOfHouse(t.address.houseId);
+  const open = isActive(t);
   return (
     <dl>
-      <dt>Что сделать</dt><dd>{names.workType(t.workTypeId) || t.workTypeTitle || 'не выбрано'}</dd>
-      <dt>ЖЭУ дома</dt><dd>{names.unitOfHouse(t.address.houseId) ?? (t.address.houseId ? 'дом не в списке ЖЭУ' : 'дом не определён')}</dd>
+      <dt>Вид работ</dt><dd>{wt || <span className="gap">не выбран</span>}</dd>
+      <dt>Уточнение</dt><dd>{clar ?? (open ? <span className="gap">нет: программа не расшифровала текст оператора, уточните у жителя</span> : '—')}</dd>
+      <dt>ЖЭУ дома</dt><dd>{unit ?? <span className={open ? 'gap' : ''}>{t.address.houseId ? 'дом не в списке ЖЭУ (274 дома)' : 'дом не определён по адресу'}</span>}</dd>
       <dt>Служба</dt><dd>{names.service(t.serviceId) || t.serviceName || 'не выбрана'}</dd>
       <dt>Исполнитель</dt><dd>{names.person(t.assigneeId) || t.assigneeName || 'не назначен'}</dd>
       <dt>Срок</dt>

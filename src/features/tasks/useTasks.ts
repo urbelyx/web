@@ -3,10 +3,10 @@ import { loadDirectory, loadQuietTotal, loadTasks, searchTasks } from '../../api
 import type { Task } from '../../api/types';
 import type { Can } from '../../app/rights';
 import { useLoad } from '../../app/useLoad';
-import { inTab, makeNames, sortTasks, tabsFor, type TabKey } from './model';
+import { gaps, inTab, makeNames, sortTasks, tabsFor, type Gap, type TabKey } from './model';
 
-export interface Filters { unit: string; service: string; who: string; source: string; closed: 'today' | 'week' }
-export const NO_FILTERS: Filters = { unit: '', service: '', who: '', source: '', closed: 'today' };
+export interface Filters { unit: string; service: string; who: string; source: string; gap: '' | 'any' | Gap; closed: 'today' | 'week' }
+export const NO_FILTERS: Filters = { unit: '', service: '', who: '', source: '', gap: '', closed: 'today' };
 
 const digits = (s: string) => s.replace(/\D/g, '');
 
@@ -66,7 +66,8 @@ export function useTasks(can: Can) {
     && (!filters.unit || names.unitOfHouse(t.address.houseId) === filters.unit)
     && (!filters.service || t.serviceId === filters.service)
     && (!filters.who || t.assigneeId === filters.who)
-    && (!filters.source || t.source.kind === filters.source);
+    && (!filters.source || t.source.kind === filters.source)
+    && (!filters.gap || (filters.gap === 'any' ? gaps(t, names).length > 0 : gaps(t, names).includes(filters.gap)));
   // При поиске вкладка не важна: показываем все найденные.
   const list = sortTasks(pool.filter((t) => (search.items ? true : inTab(tab, t, now)) && pass(t)), now);
   const count = (k: TabKey) => all.filter((t) => inTab(k, t, now) && closedOk(t, NO_FILTERS, now)).length;
