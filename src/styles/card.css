@@ -50,3 +50,5 @@
 .photo-big{position:fixed;inset:0;z-index:50;background:#0b1520e6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;cursor:zoom-out}
 .photo-big img{max-width:100%;max-height:calc(100vh - 90px);border-radius:6px}
 .photo-big p{margin:0;color:#e3e8ee;font-size:14px}.photo-big .lnk{color:#7fd6de}
+.addnote{display:flex;flex-direction:column;gap:6px;margin-top:8px}.addnote textarea{font:inherit;border:1px solid #8494a3;border-radius:8px;padding:8px 10px;resize:vertical}.addnote .btn{align-self:flex-start}
+.flag{display:flex;flex-direction:column;gap:8px;padding:14px 0;border-top:1px solid #e3e8ee}.flag .btn{align-self:flex-start}.flag p{margin:4px 0 0}

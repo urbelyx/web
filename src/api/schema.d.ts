@@ -362,6 +362,200 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Открытые подсказки по моим задачам
+         * @description Только задачи, где у меня есть право распределять. Галочка организации aiSuggestions выключена — пустой список.
+         */
+        get: operations["listAiSuggestions"];
+        put?: never;
+        /** Помощник предлагает подсказку (только учётка помощника) */
+        post: operations["proposeAiSuggestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/suggestions/{suggestionId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ответ на подсказку: «Да» или «Нет»
+         * @description «Да» меняет задачу от имени человека (как «Указать вид работ»), «Нет» — подсказка больше не появится.
+         *     409 `already_decided` — уже ответил кто-то другой.
+         */
+        post: operations["decideAiSuggestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/ai-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Открытые подсказки к задаче */
+        get: operations["listTaskAiSuggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/resident-reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ответить жителю
+         * @description Только задачам из чата MAX: бот отправит текст жителю в тот же чат. Галочка организации residentReplies выключена —
+         *     409 `resident_replies_disabled`; задача не из чата — 409 `no_resident_chat`. Ответ пишется в журнал.
+         */
+        post: operations["replyToResident"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/messenger/channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Каналы входа через мессенджер */
+        get: operations["listMessengerChannels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/messenger/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Начать вход через MAX
+         * @description Приложение открывает ссылку на бота; сотрудник нажимает «Начать», бот узнаёт его по привязанному MAX
+         *     и подтверждает вход. Ссылка живёт 5 минут. Без привязки или без галочки организации вход не подтверждается.
+         */
+        post: operations["startMessengerLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/messenger/poll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Подтвердил ли сотрудник вход в MAX
+         * @description 202 — ещё ждём; 200 — вход (ключ выдаётся один раз); 403 `messenger_not_linked` — MAX не привязан к сотруднику,
+         *     `messenger_login_disabled` — организация не включила вход через MAX; 401 — ссылка устарела.
+         */
+        post: operations["pollMessengerLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/messenger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Мои привязанные мессенджеры */
+        get: operations["listMyMessengers"];
+        put?: never;
+        /**
+         * Привязать MAX
+         * @description Ссылка на бота на 10 минут; сотрудник нажимает «Начать» в своём MAX — привязка готова.
+         */
+        post: operations["linkMyMessenger"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/messenger/{channel}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Отвязать мой MAX */
+        delete: operations["unlinkMyMessenger"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/people/{personId}/messenger/{channel}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Отвязать MAX сотрудника */
+        delete: operations["unlinkPersonMessenger"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/app/version": {
         parameters: {
             query?: never;
@@ -417,6 +611,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/people/specialties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Справочник специальностей */
+        get: operations["listSpecialties"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/people/{personId}": {
         parameters: {
             query?: never;
@@ -433,6 +644,85 @@ export interface paths {
         head?: never;
         /** Изменить сотрудника: роли, службы, активность */
         patch: operations["updatePerson"];
+        trace?: never;
+    };
+    "/people/{personId}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** На связи / не на связи */
+        put: operations["setAvailability"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/people/{personId}/specialties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Специальности сотрудника
+         * @description Заменить список целиком; неизвестный код — 400.
+         */
+        put: operations["setSpecialties"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/people/{personId}/tasks/reassign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Передать задачи сотрудника другому
+         * @description Назначенные и начатые задачи сотрудника переходят к другому — по одной, как обычное назначение
+         *     (с журналом и уведомлением). Что передать нельзя, возвращается в skipped с причиной.
+         */
+        post: operations["reassignTasks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/people/{personId}/push-test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Проверить уведомления сотрудника
+         * @description Проверочное уведомление «Проверка связи» на телефоны сотрудника уходит в течение нескольких секунд
+         *     (через тот же журнал, что и уведомления о заявках).
+         */
+        post: operations["testPersonPush"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/people/{personId}/sessions": {
@@ -894,6 +1184,28 @@ export interface paths {
         get: operations["getTaskHistory"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Отчёты и записи по задаче */
+        get: operations["listTaskNotes"];
+        put?: never;
+        /**
+         * Промежуточный отчёт
+         * @description Исполнитель (или мастер службы) пишет, как идёт работа, не меняя статус задачи и её версию.
+         *     Только у задачи в работе: назначенной или начатой. Попадает в историю как `note`.
+         */
+        post: operations["addTaskNote"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1503,6 +1815,132 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/debts/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Сводка долгов
+         * @description По последнему действующему снимку долгов. Переплата считается отдельно и не уменьшает долг.
+         *     Должник — счёт с долгом больше нуля и просрочкой не меньше `minMonths` (по умолчанию 1:
+         *     начисление текущего месяца ещё не долг).
+         */
+        get: operations["getDebtSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/debts/houses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Долги по домам
+         * @description Дома с должниками, страницами. Без квартир и номеров счетов.
+         */
+        get: operations["listDebtHouses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/debts/premises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Должники по квартирам
+         * @description Помещения с долгом из последнего снимка, страницами — как раздел «Должники» старого приложения.
+         *     Без ФИО и номеров лицевых счетов. По умолчанию самые большие долги сверху.
+         */
+        get: operations["listDebtPremises"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/power/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Кого отключить или подключить
+         * @description Считаются из последнего снимка долгов, не хранятся. К отключению — долг от 3 месяцев и свет не отключён;
+         *     к подключению — свет отключён, а долга за прошлые месяцы нет.
+         */
+        get: operations["listPowerCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/power/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Задачи по электроэнергии
+         * @description state: open — в работе; reported — электромонтёр сообщил результат, не внесено в учётную систему; entered — внесено; all
+         */
+        get: operations["listPowerJobs"];
+        put?: never;
+        /**
+         * Выдать задачу электромонтёру
+         * @description Задача в службу дома (ЖЭУ) с видом работ «Приостановление/Возобновление электроснабжения», срок 5 и 2 дня.
+         *     Жителю ничего не отправляется, в учётную систему ничего не пишется. По одному помещению — одна открытая задача.
+         */
+        post: operations["createPowerJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/power/jobs/{taskId}/entered": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Внесено в учётную систему */
+        post: operations["markPowerJobEntered"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reference/topics": {
         parameters: {
             query?: never;
@@ -1792,6 +2230,105 @@ export interface components {
             /** @description Ключ устройства от службы уведомлений */
             token: string;
         };
+        /**
+         * @description work_type — сменить вид работ (и службу по виду работ)
+         * @enum {string}
+         */
+        AiSuggestionKind: "work_type";
+        AiSuggestion: {
+            id: components["schemas"]["Id"];
+            taskId: components["schemas"]["Id"];
+            taskNumber: number;
+            kind: components["schemas"]["AiSuggestionKind"];
+            /** @description Заголовок карточки подсказки */
+            title: string;
+            /** @description Вопрос человеку, например «Сменить вид работ «Лифт» на «Течь»?» */
+            text: string;
+            /** @description Почему помощник так считает (коротко) */
+            reason?: string | null;
+            acceptLabel: string;
+            rejectLabel: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AiSuggestionList: {
+            items: components["schemas"]["AiSuggestion"][];
+        };
+        AiSuggestionIntake: {
+            taskId: components["schemas"]["Id"];
+            kind: components["schemas"]["AiSuggestionKind"];
+            workTypeId: components["schemas"]["Id"];
+            reason?: string;
+        };
+        AiSuggestionIntakeResult: {
+            /** @description false — такая подсказка уже была (в том числе отклонённая) или вид работ уже такой */
+            created: boolean;
+            id?: components["schemas"]["Id"];
+        };
+        AiSuggestionDecision: {
+            /** @enum {string} */
+            decision: "accept" | "reject";
+        };
+        AiSuggestionDecided: {
+            /**
+             * @description outdated — задачу уже изменили (вид работ другой или задача закрыта), подсказка снята
+             * @enum {string}
+             */
+            status: "accepted" | "rejected" | "outdated";
+        };
+        ResidentReply: {
+            text: string;
+        };
+        ResidentReplyQueued: {
+            queued: boolean;
+        };
+        /** @enum {string} */
+        MessengerChannel: "max";
+        MessengerChannelList: {
+            /** @description Каналы, через которые можно войти (пусто — вход через мессенджер не настроен на сервере) */
+            items: {
+                channel: components["schemas"]["MessengerChannel"];
+                title: string;
+                /** @description Адрес бота; ссылка входа — botUrl + `?start=` + start из ответа */
+                botUrl: string;
+            }[];
+        };
+        MessengerLoginStart: {
+            channel: components["schemas"]["MessengerChannel"];
+            deviceId?: string;
+            deviceName?: string;
+        };
+        MessengerLoginStarted: {
+            /** @description Хранится только в приложении; им же спрашивают, подтвердил ли сотрудник вход */
+            requestToken: string;
+            /** @description Параметр ссылки (`login_` и 8 цифр) */
+            start: string;
+            /** @description Готовая ссылка на бота */
+            link: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        MessengerLoginPoll: {
+            requestToken: string;
+        };
+        MessengerLoginPending: {
+            /** @enum {string} */
+            state: "pending";
+        };
+        MessengerLinkList: {
+            items: {
+                channel: components["schemas"]["MessengerChannel"];
+                /** Format: date-time */
+                linkedAt: string;
+            }[];
+        };
+        MessengerLinkCode: {
+            /** @description Параметр ссылки (`link_` и 8 цифр) */
+            start: string;
+            link: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
         Permission: {
             code: string;
             title: string;
@@ -1810,6 +2347,12 @@ export interface components {
             serviceId: components["schemas"]["Id"];
             position: components["schemas"]["Position"];
         };
+        /**
+         * @description `available` — на связи; `offline` — не на связи (отметка начальника): задачи ему сами не уходят,
+         *     в «Кому отдать» он внизу, как отсутствующий. Отпуск и больничный — через `/absences`.
+         * @enum {string}
+         */
+        Availability: "available" | "offline";
         Person: {
             id: components["schemas"]["Id"];
             orgId: components["schemas"]["Id"];
@@ -1820,6 +2363,9 @@ export interface components {
             active: boolean;
             /** @description Заданы ли логин и пароль */
             hasLogin: boolean;
+            availability?: components["schemas"]["Availability"];
+            /** @description Коды специальностей (`GET /people/specialties`) */
+            specialties?: string[];
             /** Format: date-time */
             createdAt: string;
         };
@@ -1834,12 +2380,46 @@ export interface components {
             roles: string[];
             memberships?: components["schemas"]["Membership"][];
         };
+        Specialty: {
+            code: string;
+            title: string;
+        };
+        SpecialtyList: {
+            items: components["schemas"]["Specialty"][];
+        };
         PersonUpdate: {
             name?: string;
             phone?: string | null;
             roles?: string[];
             memberships?: components["schemas"]["Membership"][];
             active?: boolean;
+        };
+        AvailabilityInput: {
+            availability: components["schemas"]["Availability"];
+        };
+        SpecialtiesInput: {
+            specialties: string[];
+        };
+        ReassignInput: {
+            targetId: components["schemas"]["Id"];
+            /** @description Какие задачи передать; без списка — все назначенные и начатые */
+            taskIds?: components["schemas"]["Id"][];
+        };
+        ReassignResult: {
+            moved: {
+                taskId: components["schemas"]["Id"];
+                number: number;
+            }[];
+            /** @description Не переданные — с причиной (нет права, задача уже не у него, получатель не в службе задачи) */
+            skipped: {
+                taskId: components["schemas"]["Id"];
+                number?: number | null;
+                reason: string;
+            }[];
+        };
+        PushTestResult: {
+            /** @description Сколько телефонов сотрудника привязано к уведомлениям; 0 — проверять нечего */
+            devices: number;
         };
         LoginEvent: {
             /** Format: date-time */
@@ -2043,6 +2623,61 @@ export interface components {
             externalId?: string | null;
         };
         /**
+         * @description `cutoff` — приостановить (отключить), `restore` — возобновить (подключить)
+         * @enum {string}
+         */
+        PowerKind: "cutoff" | "restore";
+        /**
+         * @description Как доставлено письменное уведомление (вручено, заказным письмом, в квитанции, сообщением, иначе)
+         * @enum {string}
+         */
+        NoticeMethod: "hand" | "registered_mail" | "receipt" | "message" | "other";
+        /**
+         * @description done — выполнено; no_access — нет доступа к щиту; refused — не пустили; paid — показали оплату;
+         *     meter_inside — счётчик в квартире; unsafe — опасно; other — другое
+         * @enum {string}
+         */
+        PowerOutcome: "done" | "no_access" | "refused" | "paid" | "meter_inside" | "unsafe" | "other";
+        /** @description Задача по электроэнергии — что сделать и что вернуть */
+        FieldWork: {
+            kind: components["schemas"]["PowerKind"];
+            /** @description «Отключить электроэнергию» или «Подключить электроэнергию» */
+            action: string;
+            /** @description Долг на день выдачи */
+            debt: number;
+            months: number;
+            /** Format: date */
+            powerOffSince: string | null;
+            /** Format: date */
+            noticeDeliveredOn: string | null;
+            noticeMethod: components["schemas"]["NoticeMethod"] | null;
+            /**
+             * Format: date
+             * @description С какого дня можно отключать
+             */
+            allowedFrom: string | null;
+            requires: {
+                meterReading: boolean;
+                sealNumber: boolean;
+            };
+            outcomes: {
+                code: components["schemas"]["PowerOutcome"];
+                label: string;
+            }[];
+            result: null | {
+                outcome: components["schemas"]["PowerOutcome"];
+                meterReading: string | null;
+                sealNumber: string | null;
+                /** Format: date-time */
+                at: string;
+            };
+            /**
+             * Format: date-time
+             * @description Когда человек отметил, что результат внесён в учётную систему
+             */
+            enteredAt: string | null;
+        };
+        /**
          * @description consultation — консультация, работа не нужна; solved_by_phone — решено по телефону.
          *     Передано аварийной или электрикам устно — это не закрытие, а передача (`transfer`)
          * @enum {string}
@@ -2126,6 +2761,8 @@ export interface components {
             externalState?: string | null;
             /** @description Что сделано (при выполнении или при закрытии без выезда) */
             resultNote?: string | null;
+            /** @description Есть у задач по электроэнергии (отключить/подключить) — что сделать и что вернуть */
+            fieldWork?: components["schemas"]["FieldWork"] | null;
             /** @description Как закрыта без выезда (`POST /tasks/{id}/resolve`); пусто — обычным порядком */
             resolution?: components["schemas"]["TaskResolutionKind"] | null;
             /** @description Причина отмены */
@@ -2183,6 +2820,8 @@ export interface components {
                 /** @description Сейчас отсутствует (отпуск, больничный, командировка, отгул) */
                 absent: boolean;
                 absenceKind?: components["schemas"]["AbsenceKind"];
+                /** @description Начальник отметил «не на связи» (такой сотрудник тоже absent) */
+                offline?: boolean;
                 /** @description Открытые задачи (назначена и в работе) */
                 open: number;
                 inProgress: number;
@@ -2191,7 +2830,10 @@ export interface components {
         TaskHistoryItem: {
             /** Format: date-time */
             at: string;
-            /** @description created, assign, take, start, complete, confirm, return, resolve, transfer, cancel, classify, escalate */
+            /**
+             * @description created, assign, take, start, complete, confirm, return, resolve, transfer, cancel, classify, escalate,
+             *     note (промежуточный отчёт; текст — в `GET /tasks/{taskId}/notes`)
+             */
             action: string;
             /** @description Кто сделал; пусто — программа (приём звонка, подъём по сроку) */
             actorId?: components["schemas"]["Id"] | null;
@@ -2207,6 +2849,28 @@ export interface components {
         };
         TaskHistory: {
             items: components["schemas"]["TaskHistoryItem"][];
+        };
+        /**
+         * @description Запись к задаче. `progress` — промежуточный отчёт исполнителя; `complete` — отчёт при отметке
+         *     «выполнено» (каждая попытка отдельно); `return` — причина возврата на доработку.
+         */
+        TaskNote: {
+            id: components["schemas"]["Id"];
+            /** @enum {string} */
+            kind: "progress" | "complete" | "return";
+            text: string;
+            authorId: components["schemas"]["Id"] | null;
+            authorName: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        TaskNoteList: {
+            /** @description Старые сверху */
+            items: components["schemas"]["TaskNote"][];
+        };
+        TaskNoteInput: {
+            /** @description Что сделано или чего ждём (например, «заменил вентиль, жду прокладку») */
+            text: string;
         };
         /** @description Версия задачи, которую видел человек (`Task.version`). Не совпала — 409 `stale_version` */
         ExpectedVersion: number;
@@ -2252,9 +2916,19 @@ export interface components {
             assigneeId: components["schemas"]["Id"];
             expectedVersion?: components["schemas"]["ExpectedVersion"];
         };
+        /** @description Результат электромонтёра — вместе с отметкой «выполнено» */
+        FieldResult: {
+            outcome: components["schemas"]["PowerOutcome"];
+            /** @description Показание счётчика; обязательно при outcome=done */
+            meterReading?: string;
+            /** @description Номер пломбы; обязателен при отключении с outcome=done */
+            sealNumber?: string;
+        };
         TaskComplete: {
-            /** @description Что сделано. Фото — отдельным запросом `POST /tasks/{taskId}/photos` до отметки */
+            /** @description Что сделано. Фото — отдельным запросом `POST /tasks/{taskId}/photos` до отметки. Каждая отметка сохраняется отдельной записью (`GET /tasks/{taskId}/notes`) */
             note?: string;
+            /** @description Для задач по электроэнергии обязателен */
+            fieldResult?: components["schemas"]["FieldResult"];
             expectedVersion?: components["schemas"]["ExpectedVersion"];
         };
         TaskClassify: {
@@ -2389,6 +3063,11 @@ export interface components {
             amount: string;
             /** @description Сколько месяцев долг не гасится, если внешняя система это знает */
             overdueMonths?: number | null;
+            /**
+             * Format: date
+             * @description С какого дня по внешней системе у помещения отключена электроэнергия (за долг)
+             */
+            powerOffSince?: string | null;
         };
         /**
          * @description Снимок долгов на месяц расчёта. Части одного снимка несут одинаковые `period` и `cursor`;
@@ -2610,12 +3289,30 @@ export interface components {
              */
             emergencyWindowMinutes: number;
             secondFactorRoles: components["schemas"]["SecondFactorRoles"];
+            /**
+             * @description Вход сотрудников в приложение через MAX (сотрудник заранее связывает свой MAX в профиле)
+             * @default false
+             */
+            messengerLogin: boolean;
+            /**
+             * @description Подсказки помощника к задачам (вид работ, служба, текст отчёта); человек принимает или отклоняет
+             * @default false
+             */
+            aiSuggestions: boolean;
+            /**
+             * @description Ответ жителю из карточки задачи (только задачам из чата MAX, отправляет бот)
+             * @default false
+             */
+            residentReplies: boolean;
         };
         OrgSettingsUpdate: {
             honorDispatcherClosed?: boolean;
             emergencyThreshold?: number;
             emergencyWindowMinutes?: number;
             secondFactorRoles?: components["schemas"]["SecondFactorRoles"];
+            messengerLogin?: boolean;
+            aiSuggestions?: boolean;
+            residentReplies?: boolean;
         };
         HouseNotice: {
             id: components["schemas"]["Id"];
@@ -2748,6 +3445,140 @@ export interface components {
              * @default false
              */
             retry: boolean;
+        };
+        /** @description Рубли, два знака после запятой */
+        Money: number;
+        Total: {
+            /** @description Сколько лицевых счетов */
+            accounts: number;
+            amount: components["schemas"]["Money"];
+        };
+        MonthsBucket: {
+            /** @description С какого числа месяцев просрочки */
+            fromMonths: number;
+            /** @description По какое включительно; null — и больше */
+            toMonths?: number | null;
+            accounts: number;
+            amount: components["schemas"]["Money"];
+        };
+        ServiceDebt: {
+            /** @description Участок дома; null — дом не закреплён за участком */
+            serviceId: components["schemas"]["Id"] | null;
+            serviceName: string | null;
+            houses: number;
+            accounts: number;
+            amount: components["schemas"]["Money"];
+        };
+        DebtSummary: {
+            /**
+             * @description Месяц снимка (ГГГГ-ММ); null — долгов ещё не присылали
+             * @example 2026-12
+             */
+            period: string | null;
+            /**
+             * Format: date-time
+             * @description Когда снимок прочитан из учётной системы
+             */
+            readAt: string | null;
+            /** @description С какой просрочки считается должник (из запроса) */
+            minMonths: number;
+            /** @description Должники — долг больше нуля и просрочка не меньше minMonths */
+            debtors: components["schemas"]["Total"];
+            /** @description Все счета с долгом больше нуля, включая текущий месяц */
+            allDebt: components["schemas"]["Total"];
+            /** @description Переплата — сумма положительная (сколько жители заплатили вперёд) */
+            overpaid: components["schemas"]["Total"];
+            /** @description Счета с долгом по месяцам просрочки (0, 1, 2, 3–5, 6–11, 12 и больше) */
+            byMonths: components["schemas"]["MonthsBucket"][];
+            /** @description Должники по участкам, по убыванию суммы */
+            byService: components["schemas"]["ServiceDebt"][];
+            /** @description Должники, чей дом не найден в реестре домов */
+            withoutHouse: components["schemas"]["Total"];
+        };
+        HouseDebt: {
+            houseId: components["schemas"]["Id"];
+            address: string;
+            serviceId: components["schemas"]["Id"] | null;
+            serviceName: string | null;
+            /** @description Сколько счетов-должников в доме */
+            debtors: number;
+            amount: components["schemas"]["Money"];
+            /** @description Самая долгая просрочка в доме */
+            maxMonths: number | null;
+            /** @description Из них с просрочкой 12 месяцев и больше */
+            longDebtors: number;
+        };
+        HouseDebtPage: {
+            period: string | null;
+            items: components["schemas"]["HouseDebt"][];
+            /** @description Сколько домов подходит под отбор */
+            total: number;
+        };
+        /** @description Долг одного помещения. Без ФИО и номера лицевого счёта. */
+        PremiseDebt: {
+            houseId: components["schemas"]["Id"] | null;
+            /** @description Адрес дома; пусто — дом не найден в реестре */
+            address: string;
+            /** @description Квартира или помещение */
+            premise: string | null;
+            serviceName: string | null;
+            amount: components["schemas"]["Money"];
+            /** @description Месяцев просрочки */
+            months: number;
+            /**
+             * Format: date
+             * @description Свет отключён с этого дня (по учётной системе)
+             */
+            powerOffSince?: string | null;
+        };
+        PremiseDebtPage: {
+            period: string | null;
+            items: components["schemas"]["PremiseDebt"][];
+            total: number;
+        };
+        /** @description Помещение-кандидат. Без ФИО и номера лицевого счёта; accountId — служебный номер для выдачи задачи. */
+        PowerCandidate: {
+            accountId: components["schemas"]["Id"];
+            houseId: components["schemas"]["Id"] | null;
+            address: string;
+            premise: string | null;
+            serviceName: string | null;
+            amount: number;
+            months: number;
+            /** Format: date */
+            powerOffSince: string | null;
+            /** @description Уже есть открытая задача по этому помещению (номер) — вторую не выдать */
+            openTaskNumber: number | null;
+        };
+        PowerCandidatePage: {
+            kind: components["schemas"]["PowerKind"];
+            items: components["schemas"]["PowerCandidate"][];
+            total: number;
+        };
+        PowerJob: {
+            taskId: components["schemas"]["Id"];
+            number: number;
+            status: string;
+            address: string;
+            serviceName: string | null;
+            assigneeName: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            fieldWork: components["schemas"]["FieldWork"];
+        };
+        PowerJobPage: {
+            items: components["schemas"]["PowerJob"][];
+            total: number;
+        };
+        PowerJobInput: {
+            kind: components["schemas"]["PowerKind"];
+            accountId: components["schemas"]["Id"];
+            /**
+             * Format: date
+             * @description Для отключения обязательно; со дня доставки должно пройти 20 дней (раздел XI Правил 354)
+             */
+            noticeDeliveredOn?: string;
+            noticeMethod?: components["schemas"]["NoticeMethod"];
         };
         /**
          * @description Кнопка под ответом — «Оставить заявку», «Мои заявки», «Главное меню»
@@ -2892,6 +3723,8 @@ export interface components {
          */
         IdempotencyKey: string;
         Limit: number;
+        /** @description С какой просрочки (месяцев) считать должником */
+        MinMonths: number;
     };
     requestBodies: never;
     headers: never;
@@ -3405,6 +4238,332 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listAiSuggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Подсказки */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSuggestionList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    proposeAiSuggestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiSuggestionIntake"];
+            };
+        };
+        responses: {
+            /** @description Принято */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSuggestionIntakeResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    decideAiSuggestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                suggestionId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiSuggestionDecision"];
+            };
+        };
+        responses: {
+            /** @description Решено */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSuggestionDecided"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listTaskAiSuggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Подсказки */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSuggestionList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    replyToResident: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResidentReply"];
+            };
+        };
+        responses: {
+            /** @description Поставлено в очередь бота */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResidentReplyQueued"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listMessengerChannels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Каналы */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessengerChannelList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    startMessengerLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessengerLoginStart"];
+            };
+        };
+        responses: {
+            /** @description Ссылка на бота */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessengerLoginStarted"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["Locked"];
+            default: components["responses"]["Error"];
+        };
+    };
+    pollMessengerLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessengerLoginPoll"];
+            };
+        };
+        responses: {
+            /** @description Вход */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description Ждём */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessengerLoginPending"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["Locked"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listMyMessengers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Привязки */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessengerLinkList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            default: components["responses"]["Error"];
+        };
+    };
+    linkMyMessenger: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ссылка */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessengerLinkCode"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    unlinkMyMessenger: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel: components["schemas"]["MessengerChannel"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Отвязан */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            default: components["responses"]["Error"];
+        };
+    };
+    unlinkPersonMessenger: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: components["parameters"]["PersonId"];
+                channel: components["schemas"]["MessengerChannel"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Отвязан */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
     getAppVersion: {
         parameters: {
             query?: {
@@ -3506,6 +4665,28 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listSpecialties: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Специальности */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpecialtyList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            default: components["responses"]["Error"];
+        };
+    };
     getPerson: {
         parameters: {
             query?: never;
@@ -3557,6 +4738,131 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    setAvailability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AvailabilityInput"];
+            };
+        };
+        responses: {
+            /** @description Сотрудник */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    setSpecialties: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpecialtiesInput"];
+            };
+        };
+        responses: {
+            /** @description Сотрудник */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    reassignTasks: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                personId: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReassignInput"];
+            };
+        };
+        responses: {
+            /** @description Итог */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReassignResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    testPersonPush: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Поставлено в отправку */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushTestResult"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
@@ -4453,6 +5759,69 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listTaskNotes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Записи */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskNoteList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    addTaskNote: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskNoteInput"];
+            };
+        };
+        responses: {
+            /** @description Запись добавлена */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskNote"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
     resolveTask: {
         parameters: {
             query?: never;
@@ -4674,7 +6043,10 @@ export interface operations {
     };
     getTaskPhoto: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `small` — уменьшенная копия JPEG до 480 точек по длинной стороне (для списков и карточки) */
+                size?: "full" | "small";
+            };
             header?: never;
             path: {
                 taskId: components["parameters"]["TaskId"];
@@ -5610,6 +6982,221 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getDebtSummary: {
+        parameters: {
+            query?: {
+                /** @description С какой просрочки (месяцев) считать должником */
+                minMonths?: components["parameters"]["MinMonths"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Сводка */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebtSummary"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listDebtHouses: {
+        parameters: {
+            query?: {
+                /** @description С какой просрочки (месяцев) считать должником */
+                minMonths?: components["parameters"]["MinMonths"];
+                /** @description Только дома участка */
+                serviceId?: components["schemas"]["Id"];
+                /** @description Только дома без участка */
+                noService?: boolean;
+                /** @description Слова адреса */
+                q?: string;
+                sort?: "amount" | "debtors" | "address";
+                limit?: components["parameters"]["Limit"];
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Дома */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseDebtPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listDebtPremises: {
+        parameters: {
+            query?: {
+                /** @description С какой просрочки (месяцев) считать должником */
+                minMonths?: components["parameters"]["MinMonths"];
+                /** @description Только один дом */
+                houseId?: components["schemas"]["Id"];
+                serviceId?: components["schemas"]["Id"];
+                /** @description Слова адреса; номер квартиры через «кв» (`ленина 5 кв 12`) */
+                q?: string;
+                sort?: "amount" | "months" | "address";
+                limit?: components["parameters"]["Limit"];
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Помещения */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PremiseDebtPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listPowerCandidates: {
+        parameters: {
+            query: {
+                kind: components["schemas"]["PowerKind"];
+                serviceId?: components["schemas"]["Id"];
+                limit?: components["parameters"]["Limit"];
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Кандидаты */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PowerCandidatePage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listPowerJobs: {
+        parameters: {
+            query?: {
+                state?: "open" | "reported" | "entered" | "all";
+                limit?: components["parameters"]["Limit"];
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Задачи */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PowerJobPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    createPowerJob: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PowerJobInput"];
+            };
+        };
+        responses: {
+            /** @description Задача */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    markPowerJobEntered: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Задача */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PowerJob"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             default: components["responses"]["Error"];
         };
     };

@@ -11,6 +11,7 @@ import { NoticesScreen } from '../features/notices/NoticesScreen';
 import { ProfileScreen } from '../features/profile/ProfileScreen';
 import { ReferenceScreen } from '../features/reference/ReferenceScreen';
 import { PeopleScreen } from '../features/people/PeopleScreen';
+import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { ServicesScreen } from '../features/services/ServicesScreen';
 import { TasksScreen } from '../features/tasks/TasksScreen';
 import { Icon, Logo } from '../ui/icons';
@@ -54,6 +55,7 @@ function Screen({ at, me, can, onNeed }: { at: RouteKey; me: Me; can: Can; onNee
   if (at === 'notices') return <NoticesScreen />;
   if (at === 'absences') return <AbsencesScreen can={can} />;
   if (at === 'journal') return <JournalScreen />;
+  if (at === 'settings') return <SettingsScreen />;
   if (at === 'calls') return <CallsScreen />;
   if (at === 'reference') return <ReferenceScreen />;
   if (at === 'profile') return <ProfileScreen me={me} />;
