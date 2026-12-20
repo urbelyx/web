@@ -301,6 +301,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/absences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Отсутствия сотрудников за период
+         * @description Охват service — сотрудники своих служб, org — все
+         */
+        get: operations["listAbsences"];
+        put?: never;
+        /**
+         * Отметить отсутствие сотрудника
+         * @description Пока сотрудник отсутствует, ядро не отдаёт ему задачи само (дежурство не действует),
+         *     в нагрузке службы он помечен `absent`. Назначить вручную можно — человек решает сам.
+         *     Охват service — только сотрудникам своих служб.
+         */
+        post: operations["createAbsence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/absences/{absenceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Убрать отметку об отсутствии */
+        delete: operations["deleteAbsence"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/journal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Журнал действий
+         * @description Новые сверху, страницами. Охват org — вся организация; service — записи о задачах своих служб
+         *     и действия сотрудников своих служб.
+         */
+        get: operations["listJournal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/work-types": {
         parameters: {
             query?: never;
@@ -1308,6 +1372,56 @@ export interface components {
         DutyShiftList: {
             items: components["schemas"]["DutyShift"][];
         };
+        /**
+         * @description vacation — отпуск, sick — больничный, business_trip — командировка, day_off — отгул, other — другое
+         * @enum {string}
+         */
+        AbsenceKind: "vacation" | "sick" | "business_trip" | "day_off" | "other";
+        AbsenceCreate: {
+            personId: components["schemas"]["Id"];
+            kind: components["schemas"]["AbsenceKind"];
+            /** Format: date-time */
+            startsAt: string;
+            /**
+             * Format: date-time
+             * @description Не позже чем через 366 дней после начала
+             */
+            endsAt: string;
+            /** @description Пояснение без личных подробностей (не диагноз) */
+            note?: string;
+        };
+        Absence: components["schemas"]["AbsenceCreate"] & {
+            id: components["schemas"]["Id"];
+            personName: string;
+            createdBy?: components["schemas"]["Id"] | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AbsenceList: {
+            items: components["schemas"]["Absence"][];
+        };
+        JournalItem: {
+            id: components["schemas"]["Id"];
+            /** Format: date-time */
+            at: string;
+            /** @description Кто сделал. Пусто — ядро само (подъём по сроку, приём звонков) */
+            actorId?: components["schemas"]["Id"] | null;
+            actorName?: string | null;
+            /** @description Что сделано, например `tasks.assign`, `auth.login`, `duty.created` */
+            action: string;
+            /** @description С чем — task, person, duty_shift, absence и т. п. */
+            objectType: string;
+            objectId?: string | null;
+            /** @description Номер задачи, если запись о задаче */
+            taskNumber?: number | null;
+            details?: {
+                [key: string]: unknown;
+            };
+        };
+        JournalPage: {
+            items: components["schemas"]["JournalItem"][];
+            nextCursor?: string | null;
+        };
         WorkType: {
             id: components["schemas"]["Id"];
             orgId: components["schemas"]["Id"];
@@ -1503,8 +1617,11 @@ export interface components {
                 personId: components["schemas"]["Id"];
                 name: string;
                 position: components["schemas"]["Position"];
-                /** @description На смене по графику сейчас */
+                /** @description На смене по графику сейчас (отсутствующий на смене не считается) */
                 onDuty: boolean;
+                /** @description Сейчас отсутствует (отпуск, больничный, командировка, отгул) */
+                absent: boolean;
+                absenceKind?: components["schemas"]["AbsenceKind"];
                 /** @description Открытые задачи (назначена и в работе) */
                 open: number;
                 inProgress: number;
@@ -2782,6 +2899,129 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listAbsences: {
+        parameters: {
+            query?: {
+                personId?: components["schemas"]["Id"];
+                serviceId?: components["schemas"]["Id"];
+                /** @description Начало периода, по умолчанию сейчас */
+                from?: string;
+                /** @description Конец периода, по умолчанию через 31 день */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Отсутствия, пересекающие период */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbsenceList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    createAbsence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AbsenceCreate"];
+            };
+        };
+        responses: {
+            /** @description Отсутствие записано */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Absence"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteAbsence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                absenceId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Отметка убрана */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listJournal: {
+        parameters: {
+            query?: {
+                /** @description Кто сделал */
+                actorId?: components["schemas"]["Id"];
+                /** @description Действие или раздел целиком (`tasks.assign` или `tasks`) */
+                action?: string;
+                objectType?: string;
+                /** @description Одна запись (например, задача или сотрудник) */
+                objectId?: string;
+                /** @description Задача по короткому номеру */
+                taskNumber?: number;
+                from?: string;
+                to?: string;
+                /** @description Метка продолжения списка из прошлого ответа */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Записи журнала */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             default: components["responses"]["Error"];
         };
     };

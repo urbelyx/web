@@ -1,0 +1,26 @@
+import { api } from './client';
+import type { components } from './schema.d';
+
+// Отсутствия сотрудников и журнал действий (договор 0.12.0).
+type S = components['schemas'];
+export type Absence = S['Absence'];
+export type AbsenceKind = S['AbsenceKind'];
+export type JournalItem = S['JournalItem'];
+export type JournalQuery = { actorId?: string; action?: string; taskNumber?: number; from?: string; to?: string; cursor?: string };
+
+function take<T>(r: { data?: T; error?: unknown }): T {
+  if (r.error !== undefined || r.data === undefined) throw r.error ?? new Error('empty');
+  return r.data;
+}
+
+export const KIND: Record<AbsenceKind, string> = { vacation: 'Отпуск', sick: 'Больничный', business_trip: 'Командировка', day_off: 'Отгул', other: 'Другое' };
+
+export const staff = {
+  absences: async (from: string, to: string): Promise<Absence[]> => take(await api.GET('/absences', { params: { query: { from, to } } })).items,
+  addAbsence: async (body: S['AbsenceCreate']): Promise<void> => { take(await api.POST('/absences', { body })); },
+  removeAbsence: async (absenceId: string): Promise<void> => {
+    const r = await api.DELETE('/absences/{absenceId}', { params: { path: { absenceId } } });
+    if (r.error !== undefined) throw r.error;
+  },
+  journal: async (q: JournalQuery) => take(await api.GET('/journal', { params: { query: { ...q, limit: 100 } } })),
+};

@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { api } from '../api/client';
 import { saveSession } from '../api/session';
 import type { Me } from '../api/types';
+import { AbsencesScreen } from '../features/absences/AbsencesScreen';
+import { JournalScreen } from '../features/journal/JournalScreen';
 import { CallsScreen } from '../features/calls/CallsScreen';
 import { DutyScreen } from '../features/duty/DutyScreen';
 import { HousesScreen } from '../features/houses/HousesScreen';
@@ -50,6 +52,8 @@ function Screen({ at, me, can, onNeed }: { at: RouteKey; me: Me; can: Can; onNee
   if (at === 'services') return <ServicesScreen />;
   if (at === 'houses') return <HousesScreen />;
   if (at === 'notices') return <NoticesScreen />;
+  if (at === 'absences') return <AbsencesScreen can={can} />;
+  if (at === 'journal') return <JournalScreen />;
   if (at === 'calls') return <CallsScreen />;
   if (at === 'reference') return <ReferenceScreen />;
   if (at === 'profile') return <ProfileScreen me={me} />;
