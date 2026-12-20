@@ -7,6 +7,7 @@ import { secondFactor } from '../../api/secondFactor';
 import { sessions } from '../../api/sessions';
 import { LoginList, SessionList } from '../sessions/Sessions';
 import { Login } from './Login';
+import { LoginCode } from './LoginCode';
 import type { PeopleData } from './PeopleScreen';
 import { POSITION, ROLE, ROLES, type PositionKey } from './roles';
 
@@ -105,6 +106,10 @@ export function PersonCard({ person: p, d, can, onClose, onSaved }: Props) {
           </dl>
         )}
         {edit && <Form person={p} d={d} onSaved={onSaved} />}
+        {edit && p && p.active && p.roles.length === 1 && p.roles[0] === 'worker' && <>
+          <h3 className="sh">Вход в приложение по коду</h3>
+          <LoginCode key={p.id} p={p} />
+        </>}
         {edit && p && <Login p={p} onSaved={onSaved} />}
         {edit && p?.hasLogin && <>
           <h3 className="sh">Где сотрудник вошёл</h3>

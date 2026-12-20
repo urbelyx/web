@@ -74,3 +74,8 @@ td small.duty{display:inline-block;margin-left:6px}
 .sessions .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;font-size:13px}
 h3.sh{font-size:14px;margin:16px 0 4px}
 .row2{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}.box.pad .row{display:flex;gap:8px;margin-top:10px}p.gap.small{margin:4px 0 8px}
+.lcode{display:flex;flex-direction:column;gap:10px;margin:4px 0 12px;font-size:14px}.lcode p{margin:0}
+.lcode .qr{display:flex;gap:16px;align-items:center}.lcode .qr img{border:1px solid #e3e8ee;border-radius:8px}
+.lcode .qr>div{display:flex;flex-direction:column;gap:6px}
+.lcode b.big{font:700 30px/1.1 ui-monospace,Menlo,monospace;letter-spacing:2px;font-variant-numeric:tabular-nums;user-select:all}
+.lcode .btn{align-self:flex-start}
