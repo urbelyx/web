@@ -15,8 +15,8 @@ export async function mockAdmin(page: Page, grants: string[]): Promise<AdminMock
   const workTypes = [{ id: 'w1', orgId: 'o', code: 'hot', title: 'Нет горячей воды', dueMinutes: 4320, serviceId: null, notification: false, overHouse: false }];
   const topics = [{ code: 'meter_readings', title: 'Как передать показания', hint: null, answer: null, buttons: [], status: 'draft', updatedAt: '2026-12-01T00:00:00Z' }];
   const links = [{ houseId: 'h1', serviceId: 's1' }, { houseId: 'h9', serviceId: 's1' }];
-  const today = new Date(); today.setHours(8, 0, 0, 0);
-  const shifts = [{ id: 'd1', serviceId: 's1', personId: 'p1', startsAt: today.toISOString(), endsAt: new Date(today.getTime() + 12 * 3600_000).toISOString() }];
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const shifts = [{ id: 'd1', serviceId: 's1', personId: 'p1', startsAt: today.toISOString(), endsAt: new Date(today.getTime() + 24 * 3600_000 - 60_000).toISOString() }];
   await page.addInitScript(() => localStorage.setItem('urbelyx.session', JSON.stringify({ token: 'x', expiresAt: '2999-01-01T00:00:00Z', mustChangePassword: false })));
   await page.route('**/api/**', async (route: Route) => {
     const path = new URL(route.request().url()).pathname.replace(/^\/api/, '');
