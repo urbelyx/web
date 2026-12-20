@@ -96,6 +96,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/device": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Получать уведомления на этот телефон
+         * @description Ключ устройства привязывается к текущему входу. После выхода, смены пароля или окончания входа
+         *     уведомления на это устройство больше не идут. Повтор с тем же ключом безопасен.
+         *     Уведомления только о работе (без адресов, телефонов и текста жителей) и только сотрудникам.
+         */
+        put: operations["registerDevice"];
+        post?: never;
+        /** Больше не получать уведомления на этот телефон */
+        delete: operations["unregisterDevice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Последняя и минимальная версия приложения
+         * @description Открыт без входа — приложение проверяет версию до входа
+         */
+        get: operations["getAppVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rights/catalog": {
         parameters: {
             query?: never;
@@ -474,6 +517,51 @@ export interface paths {
          */
         post: operations["takeTask"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Фото задачи */
+        get: operations["listTaskPhotos"];
+        put?: never;
+        /**
+         * Приложить фото
+         * @description Тело — сам снимок (JPEG или PNG, до 8 МБ), не форма. Приложить может исполнитель задачи
+         *     (или тот, у кого право отмечать выполнение в службе задачи), пока задача назначена или в работе.
+         *     Не больше 10 фото на задачу. Сведения о месте съёмки и устройстве (EXIF) ядро вырезает.
+         *     Телефону лучше уменьшать снимок до 2000 точек по длинной стороне.
+         */
+        post: operations["addTaskPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Сам снимок */
+        get: operations["getTaskPhoto"];
+        put?: never;
+        post?: never;
+        /**
+         * Убрать своё фото
+         * @description Только автор и только пока задача назначена или в работе. Запись в журнале остаётся
+         */
+        delete: operations["deleteTaskPhoto"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1069,6 +1157,41 @@ export interface components {
                 position?: components["schemas"]["Position"];
             }[];
         };
+        AppVersion: {
+            /** @enum {string} */
+            platform: "android";
+            /** @description Номер сборки последней версии (versionCode). 0 — версия не объявлена */
+            latestBuild: number;
+            /** @description Название последней версии для людей («2.1.0») */
+            latestVersion?: string;
+            /** @description Сборки ниже этой ядро не обслуживает (ответ 426). 0 — обязательного обновления нет */
+            minBuild: number;
+            /**
+             * Format: uri
+             * @description Где скачать последнюю версию (только https)
+             */
+            downloadUrl?: string;
+            /** @description Контрольная сумма файла установки — приложение сверяет её после скачивания */
+            sha256?: string;
+            /** @description Что нового */
+            notes?: string;
+        };
+        UpdateRequired: {
+            /** @enum {string} */
+            code: "app_update_required";
+            message: string;
+            requestId?: string;
+            update: components["schemas"]["AppVersion"];
+        };
+        DeviceRegistration: {
+            /**
+             * @description Служба уведомлений. Пока только Firebase (FCM)
+             * @enum {string}
+             */
+            provider: "fcm";
+            /** @description Ключ устройства от службы уведомлений */
+            token: string;
+        };
         Permission: {
             code: string;
             title: string;
@@ -1289,6 +1412,8 @@ export interface components {
              * @default false
              */
             quiet: boolean;
+            /** @description Сколько фото приложено */
+            photoCount?: number;
             /** @description Насколько задача поднялась выше — 0 нет, 1 мастер, 2 начальник участка (службы), 3 директор */
             escalationLevel: number;
             /** Format: date-time */
@@ -1429,12 +1554,28 @@ export interface components {
         TaskVersionCheck: {
             expectedVersion?: components["schemas"]["ExpectedVersion"];
         };
+        TaskPhoto: {
+            id: components["schemas"]["Id"];
+            taskId: components["schemas"]["Id"];
+            authorId: components["schemas"]["Id"];
+            authorName?: string;
+            /** @enum {string} */
+            contentType: "image/jpeg" | "image/png";
+            sizeBytes: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        TaskPhotoList: {
+            items: components["schemas"]["TaskPhoto"][];
+            /** @description Сколько фото можно приложить к одной задаче */
+            limit: number;
+        };
         TaskAssign: {
             assigneeId: components["schemas"]["Id"];
             expectedVersion?: components["schemas"]["ExpectedVersion"];
         };
         TaskComplete: {
-            /** @description Что сделано. Фото — отдельным запросом (позже) */
+            /** @description Что сделано. Фото — отдельным запросом `POST /tasks/{taskId}/photos` до отметки */
             note?: string;
             expectedVersion?: components["schemas"]["ExpectedVersion"];
         };
@@ -2007,6 +2148,33 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
+        /** @description Файл больше допустимого */
+        TooLarge: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Не тот вид файла (нужен JPEG или PNG) */
+        BadMediaType: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Эта сборка приложения больше не обслуживается — нужно обновиться */
+        UpdateRequired: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["UpdateRequired"];
+            };
+        };
         /** @description Не найдено в своей организации */
         NotFound: {
             headers: {
@@ -2023,6 +2191,7 @@ export interface components {
         ShiftId: components["schemas"]["Id"];
         WorkTypeId: components["schemas"]["Id"];
         TaskId: components["schemas"]["Id"];
+        PhotoId: components["schemas"]["Id"];
         /** @description Метка продолжения списка из прошлого ответа */
         Cursor: string;
         /**
@@ -2153,6 +2322,77 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            426: components["responses"]["UpdateRequired"];
+            default: components["responses"]["Error"];
+        };
+    };
+    registerDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceRegistration"];
+            };
+        };
+        responses: {
+            /** @description Устройство записано */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    unregisterDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Устройство убрано */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getAppVersion: {
+        parameters: {
+            query?: {
+                platform?: "android";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Сведения о версиях */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppVersion"];
+                };
+            };
             default: components["responses"]["Error"];
         };
     };
@@ -2972,6 +3212,127 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listTaskPhotos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Фото по порядку съёмки */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskPhotoList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    addTaskPhoto: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+            };
+        };
+        responses: {
+            /** @description Фото сохранено */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskPhoto"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["TooLarge"];
+            415: components["responses"]["BadMediaType"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getTaskPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: components["parameters"]["TaskId"];
+                photoId: components["parameters"]["PhotoId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Снимок; не кэшируется */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteTaskPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: components["parameters"]["TaskId"];
+                photoId: components["parameters"]["PhotoId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Фото убрано */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
