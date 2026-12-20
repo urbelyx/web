@@ -4,7 +4,9 @@
   "private": true,
   "description": "Веб-панель: оболочка, работает с ядром только через договор api",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
@@ -17,7 +19,8 @@
     "words": "node scripts/check-words.mjs",
     "types": "openapi-typescript contract/openapi.json -o src/api/schema.d.ts",
     "contract:sync": "node scripts/sync-contract.mjs",
-    "check": "npm run size && npm run words && npm run lint && npm run typecheck && npm test"
+    "check": "npm run size && npm run words && npm run lint && npm run typecheck && npm test",
+    "live": "playwright test -c playwright.live.config.ts"
   },
   "dependencies": {
     "openapi-fetch": "0.17.0",
