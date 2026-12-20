@@ -8,6 +8,7 @@ import type { TasksState } from '../useTasks';
 import { Actions } from './Actions';
 import { Facts } from './Facts';
 import { History } from './History';
+import { Photos } from './Photos';
 
 interface Props { task: Task | null; st: TasksState; can: Can; open: boolean; onClose: () => void; onDone: (text: string) => void; onReload: () => void }
 
@@ -43,6 +44,7 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone }: Props) {
           <div className={`q ${full ? 'full' : ''}`}>{text}</div>
           {text.length > 220 && !full && <button className="lnk more" onClick={() => setFull(true)}>Показать полностью</button>}
           <Facts t={t} names={st.names} now={st.now} />
+          <Photos t={t} now={st.now} />
           <History t={t} names={st.names} now={st.now} />
         </div>
         <Actions key={`${t.id}:${t.version}`} t={t} st={st} can={can} onDone={(text) => { setSeen(t.version + 1); onDone(text); }} />
