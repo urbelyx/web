@@ -7,6 +7,7 @@ import { useLoad } from '../../app/useLoad';
 import { Icon } from '../../ui/icons';
 import { Toast, useToast } from '../../ui/Toast';
 import { PersonCard } from './PersonCard';
+import { RequiredRoles } from './RequiredRoles';
 import { POSITION, ROLE } from './roles';
 
 async function loadAll() {
@@ -65,6 +66,7 @@ export function PeopleScreen({ can }: { can: Can }) {
               </tbody>
             </table>
           </div>
+          {can('settings.manage') && <RequiredRoles />}
         </div>
         {d && sel && <PersonCard key={`${sel}:${person ? person.id : "new"}`} person={person} d={d} can={can} onClose={() => setSel(null)} onSaved={saved} />}
       </div>

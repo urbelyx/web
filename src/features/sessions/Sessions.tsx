@@ -5,7 +5,7 @@ import { useLoad } from '../../app/useLoad';
 import { useRun } from '../tasks/actions/useRun';
 
 const CLIENT: Record<string, string> = { web: 'Панель в браузере', android: 'Приложение на телефоне' };
-const RESULT: Record<LoginEvent['result'], string> = { success: 'вошёл', wrong_password: 'неверный пароль', locked: 'вход закрыт после ошибок' };
+const RESULT: Record<LoginEvent['result'], string> = { success: 'вошёл', wrong_password: 'неверный пароль', wrong_code: 'неверный код второго шага', locked: 'вход закрыт после ошибок' };
 const when = (iso: string) => new Date(iso).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 function End({ s, end, onDone }: { s: SessionInfo; end: (id: string) => Promise<void>; onDone: () => void }) {

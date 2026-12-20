@@ -1,13 +1,18 @@
 import { useEffect, useState } from 'react';
-import { whenSignedOut } from '../api/client';
+import { whenSecondFactorNeeded, whenSignedOut } from '../api/client';
 import { loadSession, type Stored } from '../api/session';
 import { ChangePassword } from '../features/auth/ChangePassword';
 import { Login } from '../features/auth/Login';
+import { SecondFactorGate } from '../features/auth/SecondFactorGate';
 import { Shell } from './Shell';
 
 export function App() {
   const [session, setSession] = useState<Stored | null>(() => loadSession());
-  useEffect(() => whenSignedOut(() => setSession(null)), []);
+  useEffect(() => {
+    whenSignedOut(() => setSession(null));
+    whenSecondFactorNeeded(() => setSession(loadSession()));
+  }, []);
+  const gate = !!session && !session.mustChangePassword && !!session.mustSetUpSecondFactor;
   return (
     <>
       <div className="phone">
@@ -16,7 +21,8 @@ export function App() {
       </div>
       {!session && <Login onDone={setSession} />}
       {session?.mustChangePassword && <ChangePassword onDone={setSession} session={session} />}
-      {session && !session.mustChangePassword && <Shell onSignOut={() => setSession(null)} />}
+      {gate && <SecondFactorGate session={session} onDone={setSession} onSignOut={() => setSession(null)} />}
+      {session && !session.mustChangePassword && !gate && <Shell onSignOut={() => setSession(null)} />}
     </>
   );
 }

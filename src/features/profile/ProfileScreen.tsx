@@ -5,6 +5,7 @@ import type { Me } from '../../api/types';
 import { sessions } from '../../api/sessions';
 import { ROLE } from '../people/roles';
 import { SessionList } from '../sessions/Sessions';
+import { SecondFactorBox } from './SecondFactorBox';
 
 // Профиль: кто я, мои службы, смена своего пароля. Пароль меняет только сам человек.
 export function ProfileScreen({ me }: { me: Me }) {
@@ -40,6 +41,7 @@ export function ProfileScreen({ me }: { me: Me }) {
             <label>Ещё раз<input type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} required /></label>
             <button className="btn main" disabled={busy}>Сменить пароль</button>
           </form>
+          <SecondFactorBox />
           <div className="box pad">
             <h2>Где выполнен вход</h2>
             <p className="dim small">Не узнаёте вход — завершите его и смените пароль.</p>
