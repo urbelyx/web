@@ -20,3 +20,6 @@
 .twofa input{height:40px;border:1px solid #8494a3;border-radius:8px;padding:0 12px;font:600 18px/1 ui-monospace,Menlo,monospace;letter-spacing:4px}
 .twofa .row{display:flex;gap:8px}
 .login .lnk{align-self:flex-start}
+/* Подтверждение входа на телефоне: число крупно */
+.login .big1{font-size:20px;font-weight:650;color:#1f2d3a}
+.login .num{align-self:center;font:700 64px/1 "Golos Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#0b2545;background:#eef8f9;border:2px solid #0f7c8c;border-radius:16px;padding:14px 28px;letter-spacing:4px}
