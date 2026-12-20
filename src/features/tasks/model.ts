@@ -17,7 +17,7 @@ export const STATUS: Record<TaskStatus, [string, string]> = {
 const REASON: Record<string, string> = {
   unknown_topic: 'Тема не распознана',
   no_one_on_duty: 'Нет дежурного',
-  house_not_in_unit: 'Дом не в списке ЖЭУ',
+  no_area: 'Дом не за участком',
 };
 export const reasonText = (code: string | null | undefined) => (code ? (REASON[code] ?? 'Нужен человек') : 'Нужен человек');
 

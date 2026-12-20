@@ -36,3 +36,5 @@
 .foot .sec{display:flex;gap:8px;flex-wrap:wrap}
 .foot .sec .btn{flex:1 1 auto}
 .hist .who{color:#5b6b7a}
+.opts .duty{font-size:12px;font-weight:600;color:#0b6876;background:#e6f4f5;border-radius:4px;padding:1px 6px}
+.stek.stale::before{background:#c2410c}.stek.stale{color:#9a3412}

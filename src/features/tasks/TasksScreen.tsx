@@ -6,6 +6,7 @@ import { Toast, useToast } from '../../ui/Toast';
 import { TaskCard } from './card/TaskCard';
 import { EmergencyBar } from './list/EmergencyBar';
 import { Filters } from './list/Filters';
+import { Fresh } from './list/Fresh';
 import { Tabs } from './list/Tabs';
 import { TaskTable } from './list/TaskTable';
 import { useTasks } from './useTasks';
@@ -36,7 +37,7 @@ export function TasksScreen({ can, onNeed }: { me: Me; can: Can; onNeed: (n: num
         <label className="search"><Icon name="search" />
           <input id="q" placeholder={can('tasks.assign') ? 'Номер, адрес, телефон или текст' : 'Номер, адрес или текст'} aria-label="Поиск по всем заявкам" value={st.q} onChange={(e) => st.setQ(e.target.value)} />
         </label>
-        <div className="r">{st.tasks.at && <span className="stek" title="Список обновляется сам каждые 20 секунд">Обновлено {new Date(st.tasks.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</span>}</div>
+        <div className="r"><Fresh at={st.tasks.at} /></div>
       </div>
       <div className="content">
         <div className="mainc">
