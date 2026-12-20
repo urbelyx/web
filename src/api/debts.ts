@@ -24,3 +24,5 @@ export const debts = {
 const RUB = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
 export const rub = (n: number) => `${RUB.format(Math.round(n))} ₽`;
 export const months = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? `${n} месяц` : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? `${n} месяца` : `${n} месяцев`);
+export const fromMonths = (n: number) => `от ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'месяца' : 'месяцев'}`;
+export const accounts = (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'счёт' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'счёта' : 'счетов'}`;

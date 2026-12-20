@@ -9,6 +9,7 @@ const ACTION: Record<string, string> = {
   created: 'Создана', assign: 'Отдана', take: 'Взята себе', start: 'Начата работа', complete: 'Выполнена',
   confirm: 'Подтверждена, закрыта', return: 'Возвращена на доработку', resolve: 'Закрыта без выезда',
   transfer: 'Передана в другую службу', cancel: 'Отменена', classify: 'Выбран вид работ', escalate: 'Не взяли вовремя',
+  emergency: 'Возможная авария: много обращений по дому',
 };
 
 function text(h: TaskHistoryItem): string {

@@ -49,7 +49,7 @@ export function Candidates({ kind, serviceId, offset, onGo, onDone }: { kind: Po
       <tbody>{!d ? <tr><td colSpan={5}><div className="empty">Загрузка…</div></td></tr> : !d.items.length ? <tr><td colSpan={5}><div className="empty"><b>Никого нет</b></div></td></tr>
         : d.items.map((c) => (
           <tr key={c.accountId}>
-            <td><b>{c.address || 'дом не найден'}</b>{c.premise && `, ${c.premise}`}{c.powerOffSince && <small>свет отключён с {day(c.powerOffSince)}</small>}</td>
+            <td><b>{c.address || 'дом не найден'}{c.premise ? `, ${c.premise}` : ''}</b>{c.powerOffSince && <small>свет отключён с {day(c.powerOffSince)}</small>}</td>
             <td>{c.serviceName ?? <span className="gap">не за участком</span>}</td><td className="num">{rub(c.amount)}</td><td className="num">{months(c.months)}</td>
             <td><Issue c={c} kind={kind} onDone={done} /></td>
           </tr>))}</tbody>
