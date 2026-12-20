@@ -3,6 +3,7 @@ import { api } from '../../api/client';
 import { errorText } from '../../api/errors';
 import { codeOf, isCode } from '../../api/secondFactor';
 import { saveSession, type Stored } from '../../api/session';
+import { AppDownload } from '../../ui/AppDownload';
 import { Logo } from '../../ui/icons';
 
 export function Login({ onDone }: { onDone: (s: Stored) => void }) {
@@ -48,6 +49,7 @@ export function Login({ onDone }: { onDone: (s: Stored) => void }) {
         <button className="btn main" disabled={busy}>{busy ? 'Входим…' : 'Войти'}</button>
         {step2 && <button type="button" className="lnk" onClick={() => { setStep2(false); setPassword(''); setMsg(''); }}>Войти под другим логином</button>}
       </form>
+      <AppDownload />
     </div>
   );
 }

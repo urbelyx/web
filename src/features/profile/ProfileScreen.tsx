@@ -6,6 +6,7 @@ import { sessions } from '../../api/sessions';
 import { ROLE } from '../people/roles';
 import { SessionList } from '../sessions/Sessions';
 import { SecondFactorBox } from './SecondFactorBox';
+import { AppDownload } from '../../ui/AppDownload';
 
 // Профиль: кто я, мои службы, смена своего пароля. Пароль меняет только сам человек.
 export function ProfileScreen({ me }: { me: Me }) {
@@ -33,6 +34,7 @@ export function ProfileScreen({ me }: { me: Me }) {
             <h2>{me.name}</h2>
             <p className="dim">{me.roles.map((r) => ROLE[r] ?? r).join(', ')}{me.memberships?.length ? ` · ${me.memberships.map((m) => m.serviceName).join(', ')}` : ''}</p>
           </div>
+          <div className="box pad"><AppDownload /></div>
           <form className="box pad form narrowf" onSubmit={(e) => void submit(e)}>
             <h2>Сменить пароль</h2>
             {msg && <div className={msg.ok ? 'okmsg' : 'note'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</div>}
