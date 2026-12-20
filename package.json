@@ -1,0 +1,41 @@
+{
+  "name": "@urbelyx/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Веб-панель: оболочка, работает с ядром только через договор api",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "size": "node scripts/check-size.mjs",
+    "words": "node scripts/check-words.mjs",
+    "types": "openapi-typescript contract/openapi.json -o src/api/schema.d.ts",
+    "contract:sync": "node scripts/sync-contract.mjs",
+    "check": "npm run size && npm run words && npm run lint && npm run typecheck && npm test"
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.63.0",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.76.0",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}

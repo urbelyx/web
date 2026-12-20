@@ -1,0 +1,52 @@
+import { useState } from 'react';
+import { errorText } from '../../../api/errors';
+import { NO_FILTERS, type TasksState } from '../useTasks';
+import { Row } from './Row';
+
+const SKELETON = Array.from({ length: 8 }, (_, i) => (
+  <tr key={i} className="sk"><td className="hide"><div /></td><td><div /><div /></td><td><div /><div /></td><td><div /></td><td><div /></td></tr>
+));
+
+function Empty({ st }: { st: TasksState }) {
+  const filtered = st.q || st.filters.unit || st.filters.service || st.filters.who || st.filters.source;
+  return (
+    <tr><td colSpan={5} style={{ height: 'auto' }}><div className="empty">
+      {filtered ? <><b>По этим условиям заявок нет</b><button className="lnk" onClick={() => { st.setQ(''); st.setFilters(NO_FILTERS); }}>Сбросить поиск и фильтры</button></>
+        : st.tab === 'need' ? <><b>Все заявки разобраны</b>Новые звонки и сообщения появятся здесь сами.</> : <b>Заявок нет</b>}
+    </div></td></tr>
+  );
+}
+
+export function TaskTable({ st, selId, onPick }: { st: TasksState; selId: string | null; onPick: (id: string) => void }) {
+  const [per, setPer] = useState(25);
+  const [page, setPage] = useState(1);
+  const pages = Math.max(1, Math.ceil(st.list.length / per));
+  const p = Math.min(page, pages);
+  const shown = st.list.slice((p - 1) * per, p * per);
+  const first = st.tasks.loading && !st.tasks.data;
+  return (
+    <>
+      {st.tasks.error != null && (
+        <div className="err" role="alert"><span><b>Нет связи с ядром.</b> {st.tasks.data ? 'Показан последний полученный список. ' : ''}{errorText(st.tasks.error, '')} Пробуем снова каждые 20 секунд.</span>
+          <button className="btn sm" onClick={() => void st.tasks.reload()}>Повторить сейчас</button></div>
+      )}
+      <table>
+        <thead><tr><th className="hide" style={{ width: 92 }}>Поступила</th><th>Адрес</th><th>Что сделать</th><th style={{ width: 132 }}>Осталось</th><th style={{ width: 170 }}>Состояние</th></tr></thead>
+        <tbody>
+          {first ? SKELETON : shown.length ? shown.map((t) => <Row key={t.id} t={t} all={st.all} names={st.names} now={st.now} on={t.id === selId} onPick={onPick} />) : <Empty st={st} />}
+        </tbody>
+      </table>
+      {st.list.length > 10 && (
+        <div className="pager">
+          <label>По <select value={per} onChange={(e) => { setPer(+e.target.value); setPage(1); }}>{[10, 25, 50, 100].map((x) => <option key={x}>{x}</option>)}</select></label>
+          <span>{(p - 1) * per + 1}–{Math.min(p * per, st.list.length)} из {st.list.length}</span>
+          <span className="pp">
+            <button disabled={p <= 1} onClick={() => setPage(p - 1)} title="Назад">‹</button>
+            {Array.from({ length: pages }, (_, k) => <button key={k} className={p === k + 1 ? 'on' : ''} onClick={() => setPage(k + 1)}>{k + 1}</button>)}
+            <button disabled={p >= pages} onClick={() => setPage(p + 1)} title="Дальше">›</button>
+          </span>
+        </div>
+      )}
+    </>
+  );
+}

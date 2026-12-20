@@ -1,0 +1,36 @@
+/* Каркас: меню слева, верхняя полоса. Правила вида — DESIGN.md. */
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{font:14px/1.5 "Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;background:#f4f6f8;color:#1f2d3a}
+button{font:inherit;cursor:pointer;color:inherit}
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid #0f7c8c;outline-offset:2px}
+td,.card dd,.pager,.tabs i,.nav a em,.no{font-variant-numeric:tabular-nums}
+
+
+.app{display:flex;align-items:flex-start}
+.side{position:sticky;top:0px;height:100vh;width:232px;flex:none;display:flex;flex-direction:column;padding:14px 12px;background:#0b2545;color:#c9d6e3;overflow-y:auto;transition:width .15s ease-out}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;padding:2px 8px 18px;color:#fff}
+.logo svg{width:26px;height:30px}
+.tog{margin-left:auto;width:30px;height:30px;border-radius:8px;border:0;background:transparent;color:#9fb3c8;display:grid;place-items:center}
+.tog:hover{background:#ffffff14;color:#fff}.tog:focus-visible{outline-color:#2ec4d0}
+.nav a{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:8px;text-decoration:none;margin-bottom:2px;font-weight:500;color:#c9d6e3}
+.nav a:hover{background:#ffffff0f}.nav a:focus-visible{outline-color:#2ec4d0}
+.nav a.on{background:#16457a;color:#fff;box-shadow:inset 3px 0 #2ec4d0}
+.nav a em{margin-left:auto;font-style:normal;font-size:12px;font-weight:600;min-width:22px;height:20px;line-height:20px;text-align:center;border-radius:10px;padding:0 6px;background:#c0262d;color:#fff}
+.nav hr{border:0;border-top:1px solid #ffffff1a;margin:12px 6px}
+.user{margin-top:auto;display:flex;align-items:center;gap:10px;padding:12px 8px 4px;font-size:13px;border-top:1px solid #ffffff1a;color:#9fb3c6}
+.user b{display:block;font-weight:600;color:#fff}
+.ava{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none;background:#2ec4d0;color:#0b2545}
+.app.mini .side{width:84px;padding:14px 8px}
+.app.mini .logo{flex-direction:column;gap:12px;padding:2px 0 14px}
+.app.mini .lb,.app.mini .user div{display:none}
+.app.mini .nav a{flex-direction:column;gap:3px;padding:8px 0;font-size:11px;line-height:1.2;text-align:center;position:relative}
+.app.mini .nav a .lb{display:block}
+.app.mini .nav a em{position:absolute;top:2px;right:8px;min-width:18px;height:18px;line-height:18px;font-size:11px;padding:0 4px}
+.app.mini .user{justify-content:center;padding:12px 0 4px}
+
+.out{display:flex;align-items:center;gap:11px;margin-top:6px;padding:8px 10px;border:0;border-radius:8px;background:none;color:#9fb3c6;font-size:13px}
+.out:hover{background:#ffffff0f;color:#fff}.out:focus-visible{outline-color:#2ec4d0}
+.app.mini .out{justify-content:center;flex-direction:column;gap:2px;font-size:11px}
+.app.mini .out .lb{display:block}

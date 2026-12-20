@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest';
+import { duration, plural } from './format';
+import { inTab, sameHouse, sortTasks, tabsFor } from './model';
+import { min, NOW, task } from './fixtures';
+
+describe('вкладки', () => {
+  it('«Нужен человек» — только открытые с пометкой, тихие не видны нигде', () => {
+    const need = task({ id: 'a', needsAttention: true, attentionReason: 'unknown_topic', workTypeId: null });
+    const quiet = task({ id: 'b', needsAttention: true, quiet: true });
+    const closed = task({ id: 'c', needsAttention: true, status: 'closed' });
+    expect([need, quiet, closed].filter((t) => inTab('need', t, NOW)).map((t) => t.id)).toEqual(['a']);
+    expect(inTab('all', quiet, NOW)).toBe(false);
+  });
+  it('просрочена — срок прошёл и заявка не выполнена', () => {
+    expect(inTab('late', task({ id: 'a', dueAt: min(-5) }), NOW)).toBe(true);
+    expect(inTab('late', task({ id: 'b', dueAt: min(-5), status: 'done' }), NOW)).toBe(false);
+  });
+  it('вкладки по правам', () => {
+    expect(tabsFor((p) => p === 'tasks.assign')[0]).toBe('need');
+    expect(tabsFor((p) => ['tasks.assign', 'tasks.confirm'].includes(p))[0]).toBe('done');
+    expect(tabsFor(() => false)).not.toContain('need');
+  });
+});
+
+describe('порядок', () => {
+  it('авария, просрочка, меньше часа, остальное новые сверху', () => {
+    const list = [
+      task({ id: 'calm-old', receivedAt: min(-50) }),
+      task({ id: 'calm-new', receivedAt: min(-5) }),
+      task({ id: 'soon', dueAt: min(30) }),
+      task({ id: 'late', dueAt: min(-1) }),
+      task({ id: 'emg', emergencyGroup: 'g1' }),
+    ];
+    expect(sortTasks(list, NOW).map((t) => t.id)).toEqual(['emg', 'late', 'soon', 'calm-new', 'calm-old']);
+  });
+});
+
+describe('ещё по дому', () => {
+  it('тот же дом и вид работ в пределах часа', () => {
+    const a = task({ id: 'a' });
+    const b = task({ id: 'b', receivedAt: min(-40) });
+    const far = task({ id: 'c', receivedAt: min(-200) });
+    const other = task({ id: 'd', workTypeId: 'wt-light' });
+    expect(sameHouse(a, [a, b, far, other])).toBe(1);
+  });
+});
+
+describe('текст', () => {
+  it('длительность и числа', () => {
+    expect(duration(474)).toBe('7 ч 54 мин');
+    expect(duration(-70)).toBe('1 ч 10 мин');
+    expect(duration(45)).toBe('45 мин');
+    expect(plural(3, 'заявка', 'заявки', 'заявок')).toBe('заявки');
+    expect(plural(11, 'заявка', 'заявки', 'заявок')).toBe('заявок');
+    expect(plural(21, 'заявка', 'заявки', 'заявок')).toBe('заявка');
+  });
+});
