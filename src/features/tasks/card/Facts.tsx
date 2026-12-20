@@ -21,7 +21,7 @@ export function Facts({ t, names, now }: { t: Task; names: Names; now: number })
       {t.cancelReason && t.status === 'cancelled' && <><dt>Почему отменена</dt><dd>{t.cancelReason}</dd></>}
       {t.returnReason && <><dt>Вернули</dt><dd>{t.returnReason}</dd></>}
       {t.transferReason && <><dt>Передали</dt><dd>{t.transferReason}</dd></>}
-      <dt>Источник</dt><dd>{SOURCE[t.source.kind]}{t.source.externalId ? `, № ${t.source.externalId}` : ''}</dd>
+      <dt>Источник</dt><dd>{SOURCE[t.source.kind]}{t.source.externalId ? `, № ${t.source.externalId.split(':').pop()}` : ''}</dd>
     </dl>
   );
 }
