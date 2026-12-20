@@ -21,7 +21,7 @@ function Row({ p, d, on, onPick }: { p: Person; d: PeopleData; on: boolean; onPi
   const where = p.memberships.map((m) => `${d.services.find((s) => s.id === m.serviceId)?.title ?? '—'}, ${POSITION[m.position] ?? m.position}`).join('; ');
   return (
     <tr className={`${on ? 'on' : ''} ${p.active ? '' : 'off'}`} onClick={onPick} tabIndex={-1}>
-      <td><b>{p.name}</b><small>{p.roles.map((r) => ROLE[r] ?? r).join(', ') || 'без роли'}</small></td>
+      <td><b>{p.name}</b>{p.availability === 'offline' && <span className="badge b-need"> не на связи</span>}<small>{p.roles.map((r) => ROLE[r] ?? r).join(', ') || 'без роли'}</small></td>
       <td>{where || <span className="dim">без службы</span>}</td>
       <td style={{ width: 170 }}>{p.phone ?? <span className="dim">—</span>}</td>
       <td style={{ width: 150 }}>{!p.active ? <span className="badge">Отключён</span> : p.hasLogin ? <span className="badge b-ok">Может войти</span> : <span className="badge b-need">Нет входа</span>}</td>
