@@ -166,3 +166,22 @@ test('новая заявка: дом из справочника, вид раб
     address: { text: 'ул. Учебная, 12', houseId: 'h12', premise: 'кв. 7' } });
   expect(c?.key).toMatch(/^[0-9a-f-]{36}$/);
 });
+
+test('уточнение и ЖЭУ видны в строке и карточке; отбор «нужно уточнить»', async ({ page }) => {
+  await mockCore(page);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await page.getByRole('tab', { name: /Все/ }).click();
+  const row6 = page.locator('tr[data-id="t6"]');
+  await expect(row6).toContainText('Засор канализации: засор унитаза');
+  await expect(row6).toContainText('дом ЖЭУ № 1');
+  await expect(page.locator('tr[data-id="t5"]')).toContainText('без уточнения');
+  await page.getByRole('button', { name: /Нужно уточнить/ }).click();
+  await expect(row6).toHaveCount(0);
+  await expect(page.locator('tr[data-id="t5"]')).toBeVisible();
+  await page.getByRole('button', { name: /Нужно уточнить/ }).click();
+  await row6.click();
+  const card = page.getByLabel('Карточка заявки');
+  await expect(card.locator('dd').nth(1)).toHaveText('засор унитаза');
+  await expect(card.locator('dd').nth(2)).toHaveText('ЖЭУ № 1');
+});

@@ -1,6 +1,6 @@
 import type { Task } from '../../../api/types';
 import { duration, when } from '../format';
-import { isActive, isEmergency, minutesLeft, needsPerson, reasonText, sameHouse, SOURCE, STATUS, UP, UP_SHORT, type Names } from '../model';
+import { clarification, gaps, isActive, isEmergency, minutesLeft, needsPerson, reasonText, sameHouse, SOURCE, STATUS, UP, UP_SHORT, type Names } from '../model';
 
 export function StateBadge({ t }: { t: Task }) {
   if (isEmergency(t)) return <span className="badge b-emg">Возможная авария</span>;
@@ -29,17 +29,19 @@ export function Row({ t, all, names, now, on, onPick }: Props) {
   const unit = names.unitOfHouse(t.address.houseId);
   const svc = names.service(t.serviceId) || t.serviceName;
   const who = names.person(t.assigneeId) || t.assigneeName;
-  const wt = names.workType(t.workTypeId) || t.workTypeTitle;
+  const wt = names.workType(t.workTypeId) || t.workTypeTitle || '';
+  const clar = clarification(t, wt);
+  const gap = gaps(t, names);
   const n = sameHouse(t, all);
   const full = [t.address.text, t.address.premise].filter(Boolean).join(', ');
   const addr = [shortAddress(t.address.text), t.address.premise].filter(Boolean).join(', ');
   return (
     <tr tabIndex={-1} data-id={t.id} className={`${on ? 'on' : ''} ${isEmergency(t) ? 'emg' : ''}`} onClick={() => onPick(t.id)}>
       <td className="hide" style={{ width: 124 }} title={SOURCE[t.source.kind]}><b>{when(t.receivedAt, now)}</b><small>№{t.number}</small></td>
-      <td><b title={full}>{addr}</b><small>{unit ?? 'дом не в списке ЖЭУ'}{n ? ` · ещё ${n} по дому` : ''}</small></td>
-      <td>
-        {wt ? <b className="wt" title={t.title}>{wt}</b> : <b className="need" title={t.title}>Нужно выбрать вид работ</b>}
-        <small>{svc && svc !== unit ? `${svc} · ` : ''}{who || (t.status === 'new' ? 'не назначен' : '')}</small>
+      <td><b title={full}>{addr}</b><small>{unit ? `дом ${unit}` : <span className={gap.includes('unit') ? 'gap' : ''}>дом не за ЖЭУ</span>}{n ? ` · ещё ${n} по дому` : ''}</small></td>
+      <td title={t.description ? `Текст оператора: ${t.description}` : t.title}>
+        {wt ? <b className="wt">{wt}{clar && <span className="clar">: {clar}</span>}</b> : <b className="need">Нужно выбрать вид работ</b>}
+        <small>{gap.includes('clar') && <><span className="gap">без уточнения</span>{' · '}</>}<span className="svc">{svc}</span>{` · ${who || (t.status === 'new' ? 'не назначен' : '—')}`}</small>
       </td>
       <td style={{ width: 132 }}><Left t={t} now={now} /></td>
       <td style={{ width: 170 }}><StateBadge t={t} /></td>

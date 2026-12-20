@@ -20,7 +20,7 @@ export const TASKS = [
     description: 'В подвале что-то шумит и капает второй день, запах сырости. Просим прислать кого-нибудь посмотреть до вечера.' }),
   t(4, { needsAttention: true, attentionReason: 'no_one_on_duty', serviceId: S.avar, workTypeId: 'w3', title: 'Течь' }),
   t(5, { status: 'assigned', assigneeId: 'p1', dueAt: at(-70), escalationLevel: 2 }),
-  t(6, { status: 'in_progress', assigneeId: 'p2', serviceId: S.jeu2, workTypeId: 'w2', dueAt: at(45) }),
+  t(6, { status: 'in_progress', assigneeId: 'p2', serviceId: S.jeu2, workTypeId: 'w2', title: 'Засор канализации: засор унитаза', dueAt: at(45) }),
   t(7, { status: 'done', assigneeId: 'p1' }),
   ...Array.from({ length: 14 }, (_, k) => t(10 + k, { status: 'assigned', assigneeId: k % 2 ? 'p1' : 'p2', workTypeId: k % 2 ? 'w2' : 'w1' })),
   t(40, { quiet: true, needsAttention: true, attentionReason: 'unknown_topic', workTypeId: null }),
