@@ -28,7 +28,7 @@ export const admin = {
     done(api.POST('/services/{serviceId}/duty', { params: { path: { serviceId } }, body: { personId, startsAt, endsAt } })),
   removeShift: (serviceId: string, shiftId: string) =>
     done(api.DELETE('/services/{serviceId}/duty/{shiftId}', { params: { path: { serviceId, shiftId } } })),
-  updateService: (id: string, body: Partial<Pick<Service, 'title' | 'deliveryMode' | 'escalation'>>) =>
+  updateService: (id: string, body: Partial<Pick<Service, 'title' | 'deliveryMode' | 'escalation' | 'phone'>>) =>
     done(api.PATCH('/services/{serviceId}', { params: { path: { serviceId: id } }, body })),
   updateWorkType: (id: string, body: { title?: string; dueMinutes?: number; serviceId?: string | null }) =>
     done(api.PATCH('/work-types/{workTypeId}', { params: { path: { workTypeId: id } }, body })),

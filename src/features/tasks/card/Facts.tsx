@@ -2,6 +2,9 @@ import type { Task } from '../../../api/types';
 import { duration, when } from '../format';
 import { clarification, isActive, minutesLeft, SOURCE, UP, type Names } from '../model';
 
+// Телефон службы («Позвонить в ЖЭУ»). В договоре 0.25.0 поле описано только у TaskCreate — читаем осторожно.
+const phoneOf = (t: Task): string => (t as { servicePhone?: string | null }).servicePhone ?? '';
+
 export function Facts({ t, names, now }: { t: Task; names: Names; now: number }) {
   const m = minutesLeft(t, now);
   const ext = t.externalDueAt ? when(t.externalDueAt, now) : null;
@@ -14,7 +17,7 @@ export function Facts({ t, names, now }: { t: Task; names: Names; now: number })
       <dt>Вид работ</dt><dd>{wt || <span className="gap">не выбран</span>}</dd>
       <dt>Уточнение</dt><dd>{clar ?? (open ? <span className="gap">нет — уточните у жителя</span> : '—')}</dd>
       <dt>ЖЭУ дома</dt><dd>{unit ?? <span className={open ? 'gap' : ''}>{t.address.houseId ? 'дом не в списке ЖЭУ (274 дома)' : 'дом не определён по адресу'}</span>}</dd>
-      <dt>Служба</dt><dd>{names.service(t.serviceId) || t.serviceName || 'не выбрана'}</dd>
+      <dt>Служба</dt><dd>{names.service(t.serviceId) || t.serviceName || 'не выбрана'}{phoneOf(t) && <> · <a href={`tel:${phoneOf(t).replace(/[^\d+]/g, '')}`}>{phoneOf(t)}</a></>}</dd>
       <dt>Исполнитель</dt><dd>{names.person(t.assigneeId) || t.assigneeName || 'не назначен'}</dd>
       <dt>Срок</dt>
       <dd>

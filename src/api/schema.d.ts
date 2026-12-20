@@ -539,6 +539,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/people/{personId}/messenger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Привязанные мессенджеры сотрудника */
+        get: operations["listPersonMessengers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/people/{personId}/messenger/{channel}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Проверить MAX сотрудника
+         * @description Бот пишет сотруднику проверочное сообщение в его MAX. Не привязан — 404; бота нет — сообщение ждёт в очереди.
+         */
+        post: operations["testPersonMessenger"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/people/{personId}/messenger/{channel}": {
         parameters: {
             query?: never;
@@ -2071,8 +2108,16 @@ export interface components {
             userId: components["schemas"]["Id"];
             orgId: components["schemas"]["Id"];
             name: string;
+            /** @description Логин для входа (показывать людям вместо внутреннего номера); null — входа по паролю нет */
+            login?: string | null;
             roles: string[];
             grants: components["schemas"]["Grant"][];
+            /** @description Включённые функции организации (галочки настроек) — чтобы показывать кнопки без права менять настройки */
+            features?: {
+                messengerLogin: boolean;
+                aiSuggestions: boolean;
+                residentReplies: boolean;
+            };
             /** @description Свои службы и должность в каждой (для отборов «моя служба») */
             memberships?: {
                 serviceId: components["schemas"]["Id"];
@@ -2094,6 +2139,8 @@ export interface components {
              * @description Где скачать последнюю версию (только https)
              */
             downloadUrl?: string;
+            /** @description Размер файла установки в байтах — приложение показывает его и проверяет скачанный файл */
+            sizeBytes?: number;
             /** @description Контрольная сумма файла установки — приложение сверяет её после скачивания */
             sha256?: string;
             /** @description Что нового */
@@ -2305,6 +2352,8 @@ export interface components {
             start: string;
             /** @description Готовая ссылка на бота */
             link: string;
+            /** @description Число, которое приложение показывает; в боте сотрудник нажимает это же число из трёх (защита от чужой ссылки) */
+            matchCode: string;
             /** Format: date-time */
             expiresAt: string;
         };
@@ -2328,6 +2377,15 @@ export interface components {
             link: string;
             /** Format: date-time */
             expiresAt: string;
+        };
+        PersonMessengerList: {
+            items: {
+                channel: components["schemas"]["MessengerChannel"];
+                /** Format: date-time */
+                linkedAt: string;
+                /** Format: date-time */
+                lastTestAt?: string | null;
+            }[];
         };
         Permission: {
             code: string;
@@ -2477,6 +2535,8 @@ export interface components {
             title: string;
             deliveryMode: components["schemas"]["DeliveryMode"];
             isDefault: boolean;
+            /** @description Телефон службы для исполнителей («Позвонить в ЖЭУ») */
+            phone?: string | null;
             /** Format: date-time */
             createdAt: string;
         };
@@ -2489,12 +2549,16 @@ export interface components {
             /** @description Служба по умолчанию для задач без службы. В организации одна */
             isDefault?: boolean;
             escalation?: components["schemas"]["Escalation"];
+            /** @description Телефон службы для исполнителей («Позвонить в ЖЭУ») */
+            phone?: string | null;
         };
         ServiceUpdate: {
             title?: string;
             deliveryMode?: components["schemas"]["DeliveryMode"];
             isDefault?: boolean;
             escalation?: components["schemas"]["Escalation"];
+            /** @description Телефон службы для исполнителей («Позвонить в ЖЭУ») */
+            phone?: string | null;
         };
         DutyShiftCreate: {
             personId: components["schemas"]["Id"];
@@ -2790,6 +2854,8 @@ export interface components {
             address: components["schemas"]["TaskAddress"];
             /** @description Видят только те, кому нужен для связи */
             applicantPhone?: string;
+            /** @description Телефон службы задачи («Позвонить в ЖЭУ») */
+            servicePhone?: string | null;
             serviceId?: components["schemas"]["Id"];
         };
         /** @description Счётчики вкладок по своим правам, без «тихих» задач */
@@ -2825,6 +2891,15 @@ export interface components {
                 /** @description Открытые задачи (назначена и в работе) */
                 open: number;
                 inProgress: number;
+                /** @description Открытые задачи сотрудника с прошедшим сроком */
+                overdue?: number;
+                /** @description Выполненные, ждут проверки начальником */
+                review?: number;
+                /**
+                 * Format: date-time
+                 * @description До какого времени отсутствует (null — не отсутствует или «не на связи» без срока)
+                 */
+                absentUntil?: string | null;
             }[];
         };
         TaskHistoryItem: {
@@ -2904,6 +2979,13 @@ export interface components {
             /** @enum {string} */
             contentType: "image/jpeg" | "image/png";
             sizeBytes: number;
+            width?: number | null;
+            height?: number | null;
+            /**
+             * Format: uuid
+             * @description Отчёт о выполнении, к которому относится фото (фото без отчёта — null). Уменьшенная копия есть у каждого фото (?size=small)
+             */
+            noteId?: string | null;
             /** Format: date-time */
             createdAt: string;
         };
@@ -4536,6 +4618,59 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listPersonMessengers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Привязки */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonMessengerList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    testPersonMessenger: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: components["parameters"]["PersonId"];
+                channel: components["schemas"]["MessengerChannel"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Поставлено в очередь бота */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResidentReplyQueued"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             default: components["responses"]["Error"];
         };
     };

@@ -3,13 +3,15 @@ import { mockAdmin } from './mockAdmin';
 
 test('сотрудник: не на связи, специальности, передать все заявки, проверка уведомлений, отвязать MAX', async ({ page }) => {
   const m = await mockAdmin(page, ['self.view', 'tasks.view', 'people.view', 'people.manage']);
-  await page.route(/\/api\/people\/(specialties|p1\/(availability|specialties|tasks\/reassign|push-test|messenger\/max))$/, (route) => {
+  await page.route(/\/api\/people\/(specialties|p1\/(availability|specialties|tasks\/reassign|push-test|messenger|messenger\/max|messenger\/max\/test))$/, (route) => {
     const r = route.request();
     const path = new URL(r.url()).pathname.replace(/^\/api/, '');
     m.calls.push({ method: r.method(), path, body: r.postDataJSON?.() ?? null });
     if (path === '/people/specialties') return route.fulfill({ json: { items: [{ code: 'plumber', title: 'Сантехник' }, { code: 'electrician', title: 'Электрик' }] } });
     if (path.endsWith('/reassign')) return route.fulfill({ json: { moved: [{ taskId: 't1', number: 41 }], skipped: [{ taskId: 't2', number: 42, reason: 'получатель не в службе заявки' }] } });
     if (path.endsWith('/push-test')) return route.fulfill({ status: 202, json: { devices: 1 } });
+    if (path.endsWith('/messenger')) return route.fulfill({ json: { items: [{ channel: 'max', linkedAt: '2026-12-10T00:00:00Z', lastTestAt: null }] } });
+    if (path.endsWith('/test')) return route.fulfill({ status: 202, json: { queued: true } });
     if (r.method() === 'DELETE') return route.fulfill({ status: 204 });
     return route.fulfill({ json: {} });
   });
@@ -30,6 +32,9 @@ test('сотрудник: не на связи, специальности, пе
   expect(m.calls.find((c) => c.path === '/people/p1/tasks/reassign')?.body).toEqual({ targetId: 'p2' });
   await card.getByRole('button', { name: 'Проверить уведомления на телефоне' }).click();
   await expect(card.getByText(/Спросите, пришло ли/)).toBeVisible();
+  await expect(card.getByText('MAX связан с 10.12.2026.')).toBeVisible();
+  await card.getByRole('button', { name: 'Проверить MAX' }).click();
+  await expect.poll(() => m.calls.some((c) => c.path === '/people/p1/messenger/max/test')).toBe(true);
   await card.getByRole('button', { name: 'Отвязать MAX' }).click();
   await card.getByRole('button', { name: 'Да, отвязать' }).click();
   await expect.poll(() => m.calls.some((c) => c.method === 'DELETE' && c.path === '/people/p1/messenger/max')).toBe(true);

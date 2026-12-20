@@ -22,13 +22,15 @@ function ServiceRow({ s, onSaved }: { s: Service; onSaved: (t: string) => void }
   const [mode, setMode] = useState(s.deliveryMode);
   const [taken, setTaken] = useState(s.escalation.notTakenMinutes == null ? '' : String(s.escalation.notTakenMinutes));
   const [dir, setDir] = useState(hours(s.escalation.directorAfterMinutes));
+  const [phone, setPhone] = useState(s.phone ?? '');
   const r = useRun();
   const dirMin = dir.trim() === '' ? null : Math.max(1, Math.round(Number(dir) * 60));
-  const dirty = mode !== s.deliveryMode || num(taken) !== s.escalation.notTakenMinutes || dirMin !== s.escalation.directorAfterMinutes;
-  const save = () => r.run(() => admin.updateService(s.id, { deliveryMode: mode, escalation: { notTakenMinutes: num(taken), directorAfterMinutes: dirMin } }), () => onSaved(`Сохранено: ${s.title}`));
+  const dirty = phone.trim() !== (s.phone ?? '') || mode !== s.deliveryMode || num(taken) !== s.escalation.notTakenMinutes || dirMin !== s.escalation.directorAfterMinutes;
+  const save = () => r.run(() => admin.updateService(s.id, { phone: phone.trim() || null, deliveryMode: mode, escalation: { notTakenMinutes: num(taken), directorAfterMinutes: dirMin } }), () => onSaved(`Сохранено: ${s.title}`));
   return (
     <tr>
       <td><b>{s.title}</b>{s.isDefault && <small>сюда попадает всё, что программа не разобрала</small>}{r.error && <small className="t-late">{r.error}</small>}</td>
+      <td style={{ width: 170 }}><input aria-label="Телефон службы" inputMode="tel" maxLength={32} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="нет" /></td>
       <td><select aria-label="Как доходит заявка" value={mode} onChange={(e) => setMode(e.target.value as Service['deliveryMode'])}>{Object.entries(DELIVERY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
       <td style={{ width: 150 }}><input className="n" aria-label="Не взяли за, минут" inputMode="numeric" value={taken} onChange={(e) => setTaken(e.target.value)} placeholder="выкл." /> мин</td>
       <td style={{ width: 150 }}><input className="n" aria-label="Директору после просрочки, часов" inputMode="decimal" value={dir} onChange={(e) => setDir(e.target.value)} placeholder="выкл." /> ч</td>
@@ -69,7 +71,7 @@ export function ServicesScreen() {
             <h1 className="h">Службы</h1>
             <p className="hint">Не взяли за N минут — заявка поднимается к мастеру; срок прошёл — к начальнику; просрочка дольше N часов — к директору. Пусто — шаг выключен.</p>
             <table>
-              <thead><tr><th>Служба</th><th>Как доходит заявка</th><th style={{ width: 150 }}>Не взяли за</th><th style={{ width: 150 }}>Директору после</th><th style={{ width: 120 }} /></tr></thead>
+              <thead><tr><th>Служба</th><th style={{ width: 170 }}>Телефон</th><th>Как доходит заявка</th><th style={{ width: 150 }}>Не взяли за</th><th style={{ width: 150 }}>Директору после</th><th style={{ width: 120 }} /></tr></thead>
               <tbody>{d?.services.map((s) => <ServiceRow key={`${s.id}:${s.deliveryMode}:${JSON.stringify(s.escalation)}`} s={s} onSaved={saved} />)}</tbody>
             </table>
           </div>

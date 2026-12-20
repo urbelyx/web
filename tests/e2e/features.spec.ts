@@ -44,7 +44,8 @@ test('подсказка помощника в заявке: «да» уходи
   const m = await mockCore(page);
   Object.assign(m.tasks.find((x) => x.id === 't3')!, { source: { kind: 'messenger', externalId: null } });
   const sent: unknown[] = [];
-  await page.route('**/api/settings', (route) => route.fulfill({ json: { residentReplies: true, aiSuggestions: true, messengerLogin: false } }));
+  await page.route('**/api/me', (route) => route.fulfill({ json: { userId: 'u', orgId: 'o', name: 'Иванова Елена', roles: ['dispatcher'], features: { residentReplies: true, aiSuggestions: true, messengerLogin: false },
+    grants: ['tasks.view', 'tasks.assign', 'tasks.resolve'].map((permission) => ({ permission, scope: 'org' })) } }));
   await page.route('**/api/tasks/t3/ai-suggestions', (route) => route.fulfill({ json: { items: [{ id: 'g1', taskId: 't3', taskNumber: 3, kind: 'work_type', title: 'Вид работ', text: 'Сменить вид работ на «Течь»?', reason: 'В тексте «течёт с потолка»', acceptLabel: 'Да, сменить', rejectLabel: 'Нет', createdAt: new Date().toISOString() }] } }));
   await page.route('**/api/ai/suggestions/g1/decision', (route) => { sent.push(route.request().postDataJSON()); return route.fulfill({ json: { status: 'accepted' } }); });
   await page.route('**/api/tasks/t3/resident-reply', (route) => { sent.push(route.request().postDataJSON()); return route.fulfill({ status: 202, json: { queued: true } }); });
