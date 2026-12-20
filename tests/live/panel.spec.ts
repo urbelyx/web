@@ -6,12 +6,20 @@ import { expect, test, type Page } from '@playwright/test';
 declare const process: { env: Record<string, string | undefined> };
 const login = process.env.LIVE_LOGIN ?? '';
 const password = process.env.LIVE_PASSWORD ?? '';
+const liveToken = process.env.LIVE_TOKEN ?? '';
 const shots = process.env.LIVE_SHOTS ?? 'test-results/live';
-test.skip(!process.env.LIVE_URL || !login || !password, 'нет LIVE_URL, LIVE_LOGIN, LIVE_PASSWORD');
+// Вместо пароля можно дать готовый ключ входа (LIVE_TOKEN): его выдаёт команда ядра people session.
+test.skip(!process.env.LIVE_URL || (!liveToken && (!login || !password)), 'нет LIVE_URL и LIVE_TOKEN или LIVE_LOGIN с LIVE_PASSWORD');
 
 const TITLE = 'ПРОВЕРКА ПАНЕЛИ — не выполнять';
 
 async function signIn(page: Page) {
+  if (liveToken) {
+    await page.addInitScript((t) => localStorage.setItem('urbelyx.session', JSON.stringify({ token: t, expiresAt: '2999-01-01T00:00:00Z', mustChangePassword: false })), liveToken);
+    await page.goto('/');
+    await expect(page.getByRole('tab', { name: /Нужен человек/ })).toBeVisible();
+    return;
+  }
   await page.goto('/');
   await page.getByLabel('Логин').fill(login);
   await page.getByLabel('Пароль').fill(password);
