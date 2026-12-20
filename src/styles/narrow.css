@@ -1,0 +1,10 @@
+/* Узкие окна: карточка выезжает справа; уже 720 — только ссылка на приложение. */
+@media(max-width:1279px){
+ .card{position:fixed;right:0;top:0px;height:100vh;max-height:none;width:min(400px,92vw);border-radius:0;z-index:30;box-shadow:-8px 0 24px #0b254526;transform:translateX(105%);transition:transform .2s cubic-bezier(.23,1,.32,1);border:0}
+ .card.open{transform:none}
+ .x{display:grid;place-items:center;position:absolute;right:12px;top:12px;width:34px;height:34px;border-radius:8px;border:1px solid #c3ccd5;background:#fff;font-size:20px;line-height:1;color:#5b6b7a}
+ .card .no{padding-right:40px}
+ .shade.open{display:block;position:fixed;inset:0px 0 0 0;background:#0b25451f;z-index:29}
+}
+@media(max-width:1100px){td.hide,th.hide{display:none}.content{padding:16px}.top{padding:0 16px}}
+@media(max-width:719px){.app,.login{display:none}.phone{display:block;padding:40px 24px;text-align:center}.phone b{display:block;font-size:18px;margin-bottom:8px}.phone a{display:inline-flex;margin-top:16px}}

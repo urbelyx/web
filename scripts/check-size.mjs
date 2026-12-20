@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const LIMIT = 300;
 // .claude/skills — чужие скиллы без изменений, предел к ним не применяем.
 // docs/design/maket — макеты одним файлом (не код панели).
-const SKIP = [/^\.claude\/skills\//, /^docs\/design\/maket\//, /package-lock\.json$/, /\.png$/, /\.jpg$/, /\.webp$/, /\.jar$/, /^dist\//];
+const SKIP = [/^\.claude\/skills\//, /^docs\/design\/maket\//, /package-lock\.json$/, /\.png$/, /\.jpg$/, /\.webp$/, /\.jar$/, /^dist\//, /^contract\//, /^src\/api\/schema\.d\.ts$/, /\.woff2$/];
 
 const files = execSync('git ls-files', { encoding: 'utf8' }).split('\n').filter(Boolean);
 const tooBig = files

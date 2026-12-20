@@ -1,0 +1,43 @@
+import { useState } from 'react';
+import type { Task } from '../../../api/types';
+import type { Can } from '../../../app/rights';
+import { when } from '../format';
+import { isEmergency, SOURCE, STATUS } from '../model';
+import { StateBadge } from '../list/Row';
+import type { TasksState } from '../useTasks';
+import { Actions } from './Actions';
+import { Facts, Times } from './Facts';
+
+interface Props { task: Task | null; st: TasksState; can: Can; open: boolean; onClose: () => void; onDone: (text: string) => void; onReload: () => void }
+
+function Phone({ phone }: { phone: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => void navigator.clipboard?.writeText(phone).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); });
+  return <div className="ph"><a href={`tel:${phone.replace(/[^\d+]/g, '')}`}>{phone}</a><button className="lnk" onClick={copy}>{copied ? 'Скопировано' : 'Скопировать'}</button></div>;
+}
+
+export function TaskCard({ task: t, st, can, open, onClose, onDone }: Props) {
+  const [full, setFull] = useState(false);
+  if (!t) return <aside className="card"><div className="in"><div className="empty"><b>Заявка не выбрана</b>Выберите строку в списке.</div></div></aside>;
+  const addr = [t.address.text, t.address.premise, t.address.entrance ? `подъезд ${t.address.entrance}` : ''].filter(Boolean).join(', ');
+  const text = t.description || t.title;
+  return (
+    <>
+      <div className={`shade ${open ? 'open' : ''}`} onClick={onClose} />
+      <aside className={`card ${open ? 'open' : ''}`} aria-label="Карточка заявки" key={t.id}>
+        <button className="x" onClick={onClose} title="Закрыть">×</button>
+        <div className="in">
+          <div className="no">{SOURCE[t.source.kind]}, {when(t.receivedAt, st.now)}</div>
+          <h2>{addr}</h2>
+          {t.applicantPhone && <Phone phone={t.applicantPhone} />}
+          <StateBadge t={t} />{isEmergency(t) && <> <span className={`badge ${STATUS[t.status][1]}`}>{STATUS[t.status][0]}</span></>}
+          <div className={`q ${full ? 'full' : ''}`}>{text}</div>
+          {text.length > 220 && !full && <button className="lnk more" onClick={() => setFull(true)}>Показать полностью</button>}
+          <Facts t={t} names={st.names} now={st.now} />
+          <Times t={t} names={st.names} now={st.now} />
+        </div>
+        <Actions key={t.id} t={t} st={st} can={can} onDone={onDone} />
+      </aside>
+    </>
+  );
+}

@@ -1,0 +1,41 @@
+import type { Task } from '../../../api/types';
+import { duration, when } from '../format';
+import { isActive, isEmergency, minutesLeft, needsPerson, reasonText, sameHouse, SOURCE, STATUS, UP, UP_SHORT, type Names } from '../model';
+
+export function StateBadge({ t }: { t: Task }) {
+  if (isEmergency(t)) return <span className="badge b-emg">Возможная авария</span>;
+  if (needsPerson(t)) return <span className="badge b-need">{reasonText(t.attentionReason)}</span>;
+  const [text, cls] = STATUS[t.status];
+  return <span className={`badge ${cls}`}>{text}</span>;
+}
+
+export function Left({ t, now }: { t: Task; now: number }) {
+  if (!isActive(t)) return <span className="dim">—</span>;
+  const m = minutesLeft(t, now);
+  const up = t.escalationLevel ? <span className="up" title={UP[t.escalationLevel]}>{UP_SHORT[t.escalationLevel]}</span> : null;
+  if (m < 0) return <><span className="t-late">−{duration(m)}</span>{up}</>;
+  return <><span className={m < 60 ? 't-soon' : ''}>{duration(m)}</span>{up}</>;
+}
+
+interface Props { t: Task; all: Task[]; names: Names; now: number; on: boolean; onPick: (id: string) => void }
+
+export function Row({ t, all, names, now, on, onPick }: Props) {
+  const unit = names.unitOfHouse(t.address.houseId);
+  const svc = names.service(t.serviceId);
+  const who = names.person(t.assigneeId);
+  const wt = names.workType(t.workTypeId);
+  const n = sameHouse(t, all);
+  const addr = [t.address.text, t.address.premise].filter(Boolean).join(', ');
+  return (
+    <tr tabIndex={-1} data-id={t.id} className={`${on ? 'on' : ''} ${isEmergency(t) ? 'emg' : ''}`} onClick={() => onPick(t.id)}>
+      <td className="hide" style={{ width: 92 }}><b>{when(t.receivedAt, now)}</b><small>{SOURCE[t.source.kind]}</small></td>
+      <td><b title={addr}>{addr}</b><small>{unit ?? 'дом не в списке ЖЭУ'}{n ? ` · ещё ${n} по дому` : ''}</small></td>
+      <td>
+        {wt ? <b className="wt" title={t.title}>{wt}</b> : <b className="need" title={t.title}>Нужно выбрать вид работ</b>}
+        <small>{svc && svc !== unit ? `${svc} · ` : ''}{who || (t.status === 'new' ? 'не назначен' : '')}</small>
+      </td>
+      <td style={{ width: 132 }}><Left t={t} now={now} /></td>
+      <td style={{ width: 170 }}><StateBadge t={t} /></td>
+    </tr>
+  );
+}

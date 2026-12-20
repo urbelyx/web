@@ -1,0 +1,100 @@
+import type { Directory } from '../../api/load';
+import type { Task, TaskStatus } from '../../api/types';
+
+export const OPEN: TaskStatus[] = ['new', 'assigned', 'in_progress', 'done'];
+export const isOpen = (t: Task) => OPEN.includes(t.status);
+export const isActive = (t: Task) => t.status === 'new' || t.status === 'assigned' || t.status === 'in_progress';
+
+export const STATUS: Record<TaskStatus, [string, string]> = {
+  new: ['Новая', 'b-new'],
+  assigned: ['Назначена', 'b-asg'],
+  in_progress: ['В работе', 'b-work'],
+  done: ['Ждёт подтверждения', 'b-done'],
+  closed: ['Закрыта', 'b-closed'],
+  cancelled: ['Отменена', 'b-canc'],
+};
+
+const REASON: Record<string, string> = {
+  unknown_topic: 'Тема не распознана',
+  no_one_on_duty: 'Нет дежурного',
+  house_not_in_unit: 'Дом не в списке ЖЭУ',
+};
+export const reasonText = (code: string | null | undefined) => (code ? (REASON[code] ?? 'Нужен человек') : 'Нужен человек');
+
+export const SOURCE: Record<string, string> = { call: 'Звонок', messenger: 'MAX', manual: 'Вручную' };
+export const UP = ['', 'поднята к мастеру', 'поднята к начальнику', 'поднята к директору'];
+export const UP_SHORT = ['', '↑ мастеру', '↑ начальнику', '↑ директору'];
+
+export interface Names {
+  service: (id: string | null | undefined) => string;
+  person: (id: string | null | undefined) => string;
+  workType: (id: string | null | undefined) => string;
+  unitOfHouse: (houseId: string | null | undefined) => string | null;
+}
+
+export function makeNames(d: Directory | null): Names {
+  const svc = new Map(d?.services.map((s) => [s.id, s.title]));
+  const ppl = new Map(d?.people.map((p) => [p.id, p.name]));
+  const wt = new Map(d?.workTypes.map((w) => [w.id, w.title]));
+  const unit = new Map(d?.houseService.map((h) => [h.houseId, h.serviceId]));
+  return {
+    service: (id) => (id ? (svc.get(id) ?? 'служба') : ''),
+    person: (id) => (id ? (ppl.get(id) ?? 'сотрудник') : ''),
+    workType: (id) => (id ? (wt.get(id) ?? '') : ''),
+    unitOfHouse: (h) => {
+      const s = h ? unit.get(h) : undefined;
+      return s ? (svc.get(s) ?? null) : null;
+    },
+  };
+}
+
+/** Сколько минут осталось до срока (меньше нуля — просрочено). */
+export const minutesLeft = (t: Task, now: number) => Math.round((Date.parse(t.dueAt) - now) / 60000);
+export const isLate = (t: Task, now: number) => isActive(t) && minutesLeft(t, now) < 0;
+export const isEmergency = (t: Task) => isOpen(t) && !!t.emergencyGroup && !t.quiet;
+export const needsPerson = (t: Task) => isOpen(t) && t.needsAttention;
+
+export type TabKey = 'need' | 'emg' | 'free' | 'late' | 'work' | 'done' | 'all';
+export const TAB_TITLE: Record<TabKey, string> = {
+  need: 'Нужен человек', emg: 'Аварии', free: 'Не назначены', late: 'Просрочены', work: 'В работе', done: 'Ждут подтверждения', all: 'Все',
+};
+
+export function inTab(k: TabKey, t: Task, now: number): boolean {
+  if (t.quiet) return false;
+  switch (k) {
+    case 'need': return needsPerson(t);
+    case 'emg': return isEmergency(t);
+    case 'free': return t.status === 'new' && !t.assigneeId && !t.needsAttention;
+    case 'late': return isLate(t, now);
+    case 'work': return t.status === 'assigned' || t.status === 'in_progress';
+    case 'done': return t.status === 'done';
+    case 'all': return true;
+  }
+}
+
+/** Вкладки по правам: кто разбирает — первая «Нужен человек», кто подтверждает — «Ждут подтверждения». */
+export function tabsFor(can: (p: string) => boolean): TabKey[] {
+  if (can('tasks.assign') && !can('tasks.confirm')) return ['need', 'emg', 'free', 'late', 'work', 'all'];
+  if (can('tasks.assign') && can('tasks.confirm')) return ['done', 'need', 'emg', 'late', 'work', 'all'];
+  return ['emg', 'late', 'work', 'done', 'all'];
+}
+
+/** Порядок: авария, просрочено, меньше часа, остальное — новые сверху. */
+export function rank(t: Task, now: number): number {
+  if (isEmergency(t)) return 0;
+  if (isLate(t, now)) return 1;
+  if (isActive(t) && minutesLeft(t, now) < 60) return 2;
+  return 3;
+}
+
+export function sortTasks(list: Task[], now: number): Task[] {
+  return [...list].sort((a, b) => rank(a, now) - rank(b, now) || Date.parse(b.receivedAt) - Date.parse(a.receivedAt));
+}
+
+/** Ещё обращения по тому же дому и виду работ за час — подсказка, не склейка. */
+export function sameHouse(t: Task, all: Task[]): number {
+  if (!isOpen(t) || !t.workTypeId || !t.address.houseId) return 0;
+  const at = Date.parse(t.receivedAt);
+  return all.filter((x) => x.id !== t.id && isOpen(x) && !x.quiet && x.address.houseId === t.address.houseId
+    && x.workTypeId === t.workTypeId && Math.abs(Date.parse(x.receivedAt) - at) <= 3600_000).length;
+}
