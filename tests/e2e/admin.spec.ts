@@ -56,7 +56,12 @@ test('службы и сроки: срок вида работ в часах у�
   await page.goto('/#/services');
   await page.getByLabel('Срок, часов').fill('24');
   await page.getByRole('button', { name: 'Сохранить' }).click();
-  await expect.poll(() => m.calls.find((c) => c.method === 'PATCH' && c.path === '/work-types/w1')?.body).toEqual({ dueMinutes: 1440, serviceId: null });
+  await expect.poll(() => m.calls.find((c) => c.method === 'PATCH' && c.path === '/work-types/w1')?.body).toEqual({ dueMinutes: 1440, serviceId: null, overHouse: false });
+  await page.getByLabel('Служба', { exact: true }).last().selectOption({ label: 'Аварийная' });
+  await expect(page.getByText('В эту службу, только если дом не закреплён за ЖЭУ.')).toBeVisible();
+  await page.getByLabel('Важнее участка дома').check();
+  await page.getByRole('button', { name: 'Сохранить' }).click();
+  await expect.poll(() => m.calls.filter((c) => c.method === 'PATCH' && c.path === '/work-types/w1').at(-1)?.body).toEqual({ dueMinutes: 1440, serviceId: 's2', overHouse: true });
   await page.screenshot({ path: 'test-results/shots/sluzhby-1366.png' });
 });
 
