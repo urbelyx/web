@@ -32,6 +32,7 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload }: 
   const [full, setFull] = useState(false);
   const [seen, setSeen] = useState(t?.version ?? 0);
   const f = useFeatures();
+  const [notes, setNotes] = useState(0);
   if (!t) return <aside className="card"><div className="in"><div className="empty"><b>Заявка не выбрана</b>Выберите строку в списке.</div></div></aside>;
   const addr = [t.address.text, t.address.premise, t.address.entrance ? `подъезд ${t.address.entrance}` : ''].filter(Boolean).join(', ');
   const text = t.description || t.title;
@@ -51,8 +52,8 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload }: 
           <Facts t={t} names={st.names} now={st.now} />
           {can('tasks.assign') && <Helper t={t} onDone={onReload} />}
           <Photos t={t} now={st.now} />
-          <Notes t={t} now={st.now} canAdd={(can('tasks.complete') || can('tasks.confirm')) && !['done', 'closed', 'cancelled'].includes(t.status)} />
-          <History t={t} names={st.names} now={st.now} />
+          <Notes t={t} now={st.now} onAdded={() => setNotes((n) => n + 1)} canAdd={(can('tasks.complete') || can('tasks.confirm')) && !['done', 'closed', 'cancelled'].includes(t.status)} />
+          <History key={notes} t={t} names={st.names} now={st.now} />
           {f.residentReplies && (can('tasks.assign') || can('tasks.resolve')) && <Reply key={t.id} t={t} onDone={onReload} />}
         </div>
         <Actions key={`${t.id}:${t.version}`} t={t} st={st} can={can} onDone={(text) => { setSeen(t.version + 1); onDone(text); }} />

@@ -31,7 +31,7 @@ function Add({ taskId, onAdded }: { taskId: string; onAdded: () => void }) {
 }
 
 // Ход работы: исполнитель или мастер пишет, что сделано и чего ждём. Статус заявки не меняется.
-export function Notes({ t, now, canAdd }: { t: Task; now: number; canAdd: boolean }) {
+export function Notes({ t, now, canAdd, onAdded }: { t: Task; now: number; canAdd: boolean; onAdded?: () => void }) {
   const [items, setItems] = useState<Note[] | null>(null);
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -46,7 +46,7 @@ export function Notes({ t, now, canAdd }: { t: Task; now: number; canAdd: boolea
       {items.map((n) => (
         <div key={n.id}><span>{when(n.createdAt, now)}</span><span>{KIND[n.kind] ? `${KIND[n.kind]}: ` : ''}{n.text} <span className="who">· {n.authorName ?? 'программа'}</span></span></div>
       ))}
-      {canAdd && <Add taskId={t.id} onAdded={() => setTick((x) => x + 1)} />}
+      {canAdd && <Add taskId={t.id} onAdded={() => { setTick((x) => x + 1); onAdded?.(); }} />}
     </div>
   );
 }
