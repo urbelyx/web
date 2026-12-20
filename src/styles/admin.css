@@ -65,3 +65,11 @@ p.t-late{color:#a4262c;margin:6px 0}
 tr.today td{background:#f7fbfc}
 td small.duty{display:inline-block;margin-left:6px}
 .away{font-size:12px;font-weight:600;color:#9a4b00;background:#fdf1e4;border-radius:4px;padding:1px 6px;margin-left:6px}
+/* Входы и попытки входа */
+.sessions{display:flex;flex-direction:column;gap:2px;margin:4px 0 12px}
+.srow{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #eef1f4;font-size:14px}
+.srow>span{flex:1;display:flex;flex-direction:column;gap:2px}.srow>span>b{display:inline}
+.srow small{color:#5b6b7a;font-size:12.5px}
+.srow .duty{margin-left:6px;align-self:flex-start}
+.sessions .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;font-size:13px}
+h3.sh{font-size:14px;margin:16px 0 4px}

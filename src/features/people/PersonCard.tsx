@@ -3,6 +3,8 @@ import { admin } from '../../api/admin';
 import type { Person } from '../../api/types';
 import type { Can } from '../../app/rights';
 import { useRun } from '../tasks/actions/useRun';
+import { sessions } from '../../api/sessions';
+import { LoginList, SessionList } from '../sessions/Sessions';
 import { Login } from './Login';
 import type { PeopleData } from './PeopleScreen';
 import { POSITION, ROLE, ROLES, type PositionKey } from './roles';
@@ -88,6 +90,12 @@ export function PersonCard({ person: p, d, can, onClose, onSaved }: Props) {
         )}
         {edit && <Form person={p} d={d} onSaved={onSaved} />}
         {edit && p && <Login p={p} onSaved={onSaved} />}
+        {edit && p?.hasLogin && <>
+          <h3 className="sh">Где выполнен вход</h3>
+          <SessionList load={() => sessions.of(p.id)} end={(sid) => sessions.end(p.id, sid)} endAll={() => sessions.endAll(p.id)} />
+          <h3 className="sh">Попытки входа за 30 дней</h3>
+          <LoginList personId={p.id} />
+        </>}
       </div>
       {edit && p && <div className="foot"><Active p={p} onSaved={onSaved} /></div>}
     </aside>

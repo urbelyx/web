@@ -14,6 +14,7 @@ const BY_CODE: Record<string, string> = {
   bad_request: 'Ядро не приняло данные. Проверьте, что всё заполнено.',
   locked: 'Вход временно закрыт после неверных попыток. Попробуйте позже.',
   unauthorized: 'Неверный логин или пароль.',
+  too_many_requests: 'Слишком много запросов подряд. Подождите минуту и повторите.',
 };
 
 export function errorText(e: unknown, fallback = 'Не получилось. Попробуйте ещё раз.'): string {

@@ -96,6 +96,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Мои входы (устройства) */
+        get: operations["listMySessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/sessions/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Завершить свой вход на другом устройстве */
+        delete: operations["endMySession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/device": {
         parameters: {
             query?: never;
@@ -190,6 +224,64 @@ export interface paths {
         head?: never;
         /** Изменить сотрудника: роли, службы, активность */
         patch: operations["updatePerson"];
+        trace?: never;
+    };
+    "/people/{personId}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Входы сотрудника (устройства) */
+        get: operations["listPersonSessions"];
+        put?: never;
+        post?: never;
+        /**
+         * Завершить все входы сотрудника (потерян телефон)
+         * @description Пароль не меняется. Если пароль мог узнать посторонний — ещё и выдать временный пароль
+         */
+        delete: operations["endPersonSessions"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/people/{personId}/sessions/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Завершить один вход сотрудника */
+        delete: operations["endPersonSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/people/{personId}/logins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Попытки входа сотрудника за 30 дней
+         * @description Чтобы заметить подбор пароля. Попытки с несуществующим логином не записываются (не к кому)
+         */
+        get: operations["listPersonLogins"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/people/{personId}/credentials": {
@@ -1247,6 +1339,27 @@ export interface components {
             requestId?: string;
             update: components["schemas"]["AppVersion"];
         };
+        SessionInfo: {
+            id: components["schemas"]["Id"];
+            /** @enum {string} */
+            client: "web" | "android";
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /**
+             * Format: date-time
+             * @description Последний запрос (с точностью до 5 минут)
+             */
+            lastSeenAt?: string | null;
+            /** @description Адрес последнего запроса (первого, если запросов не было); через 30 дней стирается */
+            ip?: string | null;
+            /** @description Это вход, с которого сделан запрос */
+            current: boolean;
+        };
+        SessionList: {
+            items: components["schemas"]["SessionInfo"][];
+        };
         DeviceRegistration: {
             /**
              * @description Служба уведомлений. Пока только Firebase (FCM)
@@ -1304,6 +1417,20 @@ export interface components {
             roles?: string[];
             memberships?: components["schemas"]["Membership"][];
             active?: boolean;
+        };
+        LoginEvent: {
+            /** Format: date-time */
+            at: string;
+            /**
+             * @description success — вошёл; wrong_password — неверный пароль; locked — вход закрыт после ошибок
+             * @enum {string}
+             */
+            result: "success" | "wrong_password" | "locked";
+            client?: string | null;
+            ip?: string | null;
+        };
+        LoginEventList: {
+            items: components["schemas"]["LoginEvent"][];
         };
         Credentials: {
             /** @description Логин, один на всю платформу. Строчные латинские буквы, цифры, точка, дефис, подчёркивание */
@@ -2220,24 +2347,6 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description Нет входа или ключ просрочен */
-        Unauthorized: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Error"];
-            };
-        };
-        /** @description Нет права на действие */
-        Forbidden: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Error"];
-            };
-        };
         /** @description Неверные данные запроса */
         BadRequest: {
             headers: {
@@ -2247,8 +2356,8 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description Действие нельзя выполнить в текущем состоянии записи */
-        Conflict: {
+        /** @description Нет входа или ключ просрочен */
+        Unauthorized: {
             headers: {
                 [name: string]: unknown;
             };
@@ -2256,7 +2365,10 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description Вход по этому логину временно закрыт после неверных попыток */
+        /**
+         * @description Вход временно закрыт: после неверных попыток по логину (`locked`) или слишком часто
+         *     с этого адреса (`too_many_requests`, заголовок Retry-After)
+         */
         Locked: {
             headers: {
                 [name: string]: unknown;
@@ -2265,17 +2377,8 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description Файл больше допустимого */
-        TooLarge: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Error"];
-            };
-        };
-        /** @description Не тот вид файла (нужен JPEG или PNG) */
-        BadMediaType: {
+        /** @description Нет права на действие */
+        Forbidden: {
             headers: {
                 [name: string]: unknown;
             };
@@ -2301,6 +2404,33 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
+        /** @description Действие нельзя выполнить в текущем состоянии записи */
+        Conflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Файл больше допустимого */
+        TooLarge: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Не тот вид файла (нужен JPEG или PNG) */
+        BadMediaType: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
     };
     parameters: {
         PersonId: components["schemas"]["Id"];
@@ -2308,6 +2438,7 @@ export interface components {
         ShiftId: components["schemas"]["Id"];
         WorkTypeId: components["schemas"]["Id"];
         TaskId: components["schemas"]["Id"];
+        SessionId: components["schemas"]["Id"];
         PhotoId: components["schemas"]["Id"];
         /** @description Метка продолжения списка из прошлого ответа */
         Cursor: string;
@@ -2440,6 +2571,51 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             426: components["responses"]["UpdateRequired"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listMySessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Действующие входы, новые сверху */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            default: components["responses"]["Error"];
+        };
+    };
+    endMySession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionId: components["parameters"]["SessionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Вход завершён, уведомления на то устройство больше не идут */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
             default: components["responses"]["Error"];
         };
     };
@@ -2642,6 +2818,109 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listPersonSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Действующие входы, новые сверху */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    endPersonSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Все входы завершены */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    endPersonSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: components["parameters"]["PersonId"];
+                sessionId: components["parameters"]["SessionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Вход завершён */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listPersonLogins: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                personId: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Попытки, новые сверху */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginEventList"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
