@@ -34,12 +34,12 @@ test('отдать исполнителю и отменить с причино�
   await page.locator('tr[data-id="t1"]').click();
   await page.getByRole('button', { name: 'Отдать исполнителю' }).click();
   await page.getByRole('button', { name: 'Отдать', exact: true }).click();
-  expect(m.calls.find((c) => c.path === '/tasks/t1/assign')?.body).toEqual({ assigneeId: 'p2', expectedVersion: 1 });
+  await expect.poll(() => m.calls.find((c) => c.path === '/tasks/t1/assign')?.body).toEqual({ assigneeId: 'p2', expectedVersion: 1 });
   await page.locator('tr[data-id="t2"]').click();
   await page.getByRole('button', { name: 'Отменить', exact: true }).click();
   await page.getByLabel('Ошибка при вводе').check();
   await page.getByRole('button', { name: 'Отменить заявку' }).click();
-  expect(m.calls.find((c) => c.path === '/tasks/t2/cancel')?.body).toEqual({ reason: 'Ошибка при вводе', expectedVersion: 1 });
+  await expect.poll(() => m.calls.find((c) => c.path === '/tasks/t2/cancel')?.body).toEqual({ reason: 'Ошибка при вводе', expectedVersion: 1 });
 });
 
 test('тихие заявки не видны, о них одна строка', async ({ page }) => {
@@ -76,7 +76,7 @@ test('без выезда, другая служба, номер и истори
   await page.getByLabel('Аварийная').check();
   await page.getByLabel('Почему передать').fill('Передано аварийной устно');
   await page.getByRole('button', { name: 'Передать', exact: true }).click();
-  expect(m.calls.find((c) => c.path === '/tasks/t6/transfer')?.body).toEqual({ serviceId: 's3', reason: 'Передано аварийной устно', expectedVersion: 1 });
+  await expect.poll(() => m.calls.find((c) => c.path === '/tasks/t6/transfer')?.body).toEqual({ serviceId: 's3', reason: 'Передано аварийной устно', expectedVersion: 1 });
   const keys = m.calls.filter((c) => /resolve|transfer/.test(c.path));
   expect(keys.length).toBe(2);
   expect(keys[0]?.key).toMatch(/^[0-9a-f-]{36}$/);
