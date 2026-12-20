@@ -35,7 +35,7 @@ export function Row({ t, all, names, now, on, onPick }: Props) {
   const addr = [shortAddress(t.address.text), t.address.premise].filter(Boolean).join(', ');
   return (
     <tr tabIndex={-1} data-id={t.id} className={`${on ? 'on' : ''} ${isEmergency(t) ? 'emg' : ''}`} onClick={() => onPick(t.id)}>
-      <td className="hide" style={{ width: 124 }}><b>{when(t.receivedAt, now)}</b><small>№{t.number} · {SOURCE[t.source.kind]}</small></td>
+      <td className="hide" style={{ width: 124 }} title={SOURCE[t.source.kind]}><b>{when(t.receivedAt, now)}</b><small>№{t.number}</small></td>
       <td><b title={full}>{addr}</b><small>{unit ?? 'дом не в списке ЖЭУ'}{n ? ` · ещё ${n} по дому` : ''}</small></td>
       <td>
         {wt ? <b className="wt" title={t.title}>{wt}</b> : <b className="need" title={t.title}>Нужно выбрать вид работ</b>}

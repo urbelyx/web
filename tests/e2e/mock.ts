@@ -48,11 +48,18 @@ function fixedRoute(path: string, opts: { stekDown?: boolean }): unknown {
       { personId: 'p1', name: 'Петров А. С.', position: 'worker', onDuty: false, open: 8, inProgress: 0 }] });
   if (path === '/integration/status') return ({ items: [{ connector: 'accounting', lastHeartbeatAt: at(-40), sourceReachable: !opts.stekDown,
       stale: !!opts.stekDown, streams: [] }] });
+  if (path === '/houses') return ({ items: [{ id: 'h12', addressText: 'ул. Учебная, 12', active: true }] });
   if (path === '/houses/services') return ({ items: DIR.houseService });
   return undefined;
 }
 
 export interface Mock { calls: { method: string; path: string; body: unknown; key: string | undefined }[]; tasks: typeof TASKS }
+
+function addTask(m: Mock, b: Record<string, unknown>) {
+  const x = { ...TASKS[0]!, ...b, id: 't99', number: 1499, status: 'new', emergencyGroup: null, escalationLevel: 0, version: 1, receivedAt: new Date().toISOString() };
+  m.tasks.push(x as (typeof TASKS)[number]);
+  return x;
+}
 
 export async function mockCore(page: Page, opts: { signedIn?: boolean; fail?: boolean; stale?: boolean; stekDown?: boolean } = {}): Promise<Mock> {
   const m: Mock = { calls: [], tasks: structuredClone(TASKS) };
@@ -69,6 +76,7 @@ export async function mockCore(page: Page, opts: { signedIn?: boolean; fail?: bo
     if (path === '/auth/login') return json({ token: 'x', expiresAt: '2999-01-01T00:00:00Z', mustChangePassword: false });
     const fixed = fixedRoute(path, opts);
     if (fixed !== undefined) return json(fixed);
+    if (path === '/tasks' && method === 'POST') return json(addTask(m, route.request().postDataJSON()), 201);
     if (path === '/tasks' && method === 'GET') {
       const st = url.searchParams.getAll('status');
       const quiet = url.searchParams.get('quiet') === 'true';
