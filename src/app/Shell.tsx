@@ -6,6 +6,7 @@ import { AbsencesScreen } from '../features/absences/AbsencesScreen';
 import { JournalScreen } from '../features/journal/JournalScreen';
 import { CallsScreen } from '../features/calls/CallsScreen';
 import { DebtsScreen } from '../features/debts/DebtsScreen';
+import { PowerScreen } from '../features/power/PowerScreen';
 import { DutyScreen } from '../features/duty/DutyScreen';
 import { HousesScreen } from '../features/houses/HousesScreen';
 import { NoticesScreen } from '../features/notices/NoticesScreen';
@@ -58,6 +59,7 @@ function Screen({ at, me, can, onNeed }: { at: RouteKey; me: Me; can: Can; onNee
   if (at === 'journal') return <JournalScreen />;
   if (at === 'settings') return <SettingsScreen />;
   if (at === 'debts') return <DebtsScreen />;
+  if (at === 'power') return <PowerScreen />;
   if (at === 'calls') return <CallsScreen />;
   if (at === 'reference') return <ReferenceScreen />;
   if (at === 'profile') return <ProfileScreen me={me} />;

@@ -60,3 +60,6 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 tr.click{cursor:pointer}tr.click:hover td{background:#f4f7fa}
 .top .lab{display:flex;align-items:center;gap:8px;font-size:13px;color:#5b6b7a}
 .tabs .chip{margin-left:auto;align-self:center;font-size:13px}
+.issue{display:flex;flex-direction:column;gap:6px}.issue label{display:flex;flex-direction:column;gap:3px;font-size:13px}
+.issue input,.issue select{height:34px;border:1px solid #8494a3;border-radius:8px;padding:0 10px;font:inherit}
+.pad0{padding:10px 14px;margin:0}
