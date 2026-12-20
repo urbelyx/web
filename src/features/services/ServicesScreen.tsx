@@ -83,7 +83,7 @@ export function ServicesScreen() {
             <p className="hint">Срок считается от поступления обращения. Изменение действует на новые заявки.</p>
             <table>
               <thead><tr><th>Вид работ</th><th style={{ width: 150 }}>Срок</th><th>Служба</th><th style={{ width: 120 }} /></tr></thead>
-              <tbody>{d?.workTypes.map((w) => <TypeRow key={`${w.id}:${w.dueMinutes}:${w.serviceId}`} w={w} services={d.services} onSaved={saved} />)}</tbody>
+              <tbody>{d?.workTypes.map((w) => <TypeRow key={`${w.id}:${w.dueMinutes}:${w.serviceId}:${String(w.overHouse)}`} w={w} services={d.services} onSaved={saved} />)}</tbody>
             </table>
           </div>
         </div>

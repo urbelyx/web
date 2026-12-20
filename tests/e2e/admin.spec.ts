@@ -57,6 +57,7 @@ test('службы и сроки: срок вида работ в часах у�
   await page.getByLabel('Срок, часов').fill('24');
   await page.getByRole('button', { name: 'Сохранить' }).click();
   await expect.poll(() => m.calls.find((c) => c.method === 'PATCH' && c.path === '/work-types/w1')?.body).toEqual({ dueMinutes: 1440, serviceId: null, overHouse: false });
+  await expect(page.getByRole('button', { name: 'Сохранить' })).toHaveCount(0);
   await page.getByLabel('Служба', { exact: true }).last().selectOption({ label: 'Аварийная' });
   await expect(page.getByText('В эту службу, только если дом не закреплён за ЖЭУ.')).toBeVisible();
   await page.getByLabel('Важнее участка дома').check();
