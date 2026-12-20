@@ -2637,6 +2637,8 @@ export interface components {
             serviceId?: components["schemas"]["Id"] | null;
             /** @description Оповещение жителям — обращение становится черновиком оповещения по дому, не задачей */
             notification: boolean;
+            /** @description Служба вида работ важнее участка дома */
+            overHouse: boolean;
         };
         WorkTypeList: {
             items: components["schemas"]["WorkType"][];
@@ -2655,12 +2657,20 @@ export interface components {
              * @default false
              */
             notification: boolean;
+            /**
+             * @description Служба вида работ важнее участка дома (например, «Запах газа» → Аварийная, даже если дом за ЖЭУ).
+             *     Без галочки дом с участком уходит в свой участок. Явная служба запроса и приоритетная передача
+             *     внешней системы всё равно важнее.
+             * @default false
+             */
+            overHouse: boolean;
         };
         WorkTypeUpdate: {
             title?: string;
             dueMinutes?: number;
             serviceId?: components["schemas"]["Id"] | null;
             notification?: boolean;
+            overHouse?: boolean;
         };
         /**
          * @description new — в очереди службы, assigned — назначена, in_progress — в работе,
@@ -3311,7 +3321,7 @@ export interface components {
             serviceId: components["schemas"]["Id"];
             /**
              * @description Передача важнее участка дома: например, явная передача Аварийной или Электрослужбе.
-             *     Служба задачи из обращения — такая передача, иначе участок дома, иначе обычная передача, иначе служба по умолчанию.
+             *     Служба задачи из обращения — такая передача, иначе служба вида работ с галочкой overHouse, иначе участок дома, иначе обычная передача, иначе служба по умолчанию.
              * @default false
              */
             priority: boolean;

@@ -42,15 +42,18 @@ function ServiceRow({ s, onSaved }: { s: Service; onSaved: (t: string) => void }
 function TypeRow({ w, services, onSaved }: { w: WorkType; services: Service[]; onSaved: (t: string) => void }) {
   const [due, setDue] = useState(hours(w.dueMinutes));
   const [svc, setSvc] = useState(w.serviceId ?? '');
+  const [over, setOver] = useState(w.overHouse);
   const r = useRun();
   const dueMin = Math.max(1, Math.round(Number(due) * 60));
-  const dirty = dueMin !== w.dueMinutes || (svc || null) !== (w.serviceId ?? null);
-  const save = () => r.run(() => admin.updateWorkType(w.id, { dueMinutes: dueMin, serviceId: svc || null }), () => onSaved(`Сохранено: ${w.title}`));
+  const dirty = dueMin !== w.dueMinutes || (svc || null) !== (w.serviceId ?? null) || (!!svc && over) !== w.overHouse;
+  const save = () => r.run(() => admin.updateWorkType(w.id, { dueMinutes: dueMin, serviceId: svc || null, overHouse: !!svc && over }), () => onSaved(`Сохранено: ${w.title}`));
   return (
     <tr>
       <td><b>{w.title}</b>{w.notification ? <small>оповещение жителям, не заявка</small> : null}{r.error && <small className="t-late">{r.error}</small>}</td>
       <td style={{ width: 150 }}><input className="n" aria-label="Срок, часов" inputMode="decimal" value={due} onChange={(e) => setDue(e.target.value)} /> ч</td>
-      <td><select aria-label="Служба" value={svc} onChange={(e) => setSvc(e.target.value)}><option value="">по дому (ЖЭУ участка)</option>{services.filter((s) => !s.isDefault).map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</select></td>
+      <td><select aria-label="Служба" value={svc} onChange={(e) => setSvc(e.target.value)}><option value="">по дому (ЖЭУ участка)</option>{services.filter((s) => !s.isDefault).map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</select>
+        {svc && <label className="chk"><input type="checkbox" checked={over} onChange={(e) => setOver(e.target.checked)} /> Важнее участка дома</label>}
+        {svc && <small>{over ? 'Всегда в эту службу, даже если дом за ЖЭУ (например, запах газа).' : 'В эту службу, только если дом не закреплён за ЖЭУ.'}</small>}</td>
       <td style={{ width: 120 }}>{dirty && Number(due) > 0 && <button className="btn sm main" disabled={r.busy} onClick={() => void save()}>Сохранить</button>}</td>
     </tr>
   );
@@ -80,7 +83,7 @@ export function ServicesScreen() {
             <p className="hint">Срок считается от поступления обращения. Изменение действует на новые заявки.</p>
             <table>
               <thead><tr><th>Вид работ</th><th style={{ width: 150 }}>Срок</th><th>Служба</th><th style={{ width: 120 }} /></tr></thead>
-              <tbody>{d?.workTypes.map((w) => <TypeRow key={`${w.id}:${w.dueMinutes}:${w.serviceId}`} w={w} services={d.services} onSaved={saved} />)}</tbody>
+              <tbody>{d?.workTypes.map((w) => <TypeRow key={`${w.id}:${w.dueMinutes}:${w.serviceId}:${String(w.overHouse)}`} w={w} services={d.services} onSaved={saved} />)}</tbody>
             </table>
           </div>
         </div>
