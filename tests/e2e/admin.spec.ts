@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { mockAdmin } from './mockAdmin';
 
-const ALL = ['tasks.view', 'people.view', 'people.manage', 'services.view', 'duty.manage', 'settings.manage'];
+const ALL = ['self.view', 'tasks.view', 'people.view', 'people.manage', 'services.view', 'duty.manage', 'settings.manage'];
 
 test('меню только по правам', async ({ page }) => {
   await mockAdmin(page, ['tasks.view', 'services.view']);
@@ -22,12 +22,13 @@ test('сотрудники: добавить и выдать вход, паро�
   await page.getByLabel('Фамилия, имя, отчество').fill('Новикова О. П.');
   await page.getByLabel('Добавить службу').selectOption({ label: 'ЖЭУ № 1' });
   await page.getByRole('button', { name: 'Добавить', exact: true }).click();
-  expect(m.calls.find((c) => c.method === 'POST' && c.path === '/people')?.body)
+  await expect.poll(() => m.calls.find((c) => c.method === 'POST' && c.path === '/people')?.body)
     .toEqual({ name: 'Новикова О. П.', roles: ['worker'], memberships: [{ serviceId: 's1', position: 'worker' }] });
   await expect(page.getByLabel('Фамилия, имя, отчество')).toHaveValue('Новикова О. П.');
   await page.getByLabel(/Логин/).fill('novikova.o');
   await page.getByRole('button', { name: 'Выдать вход' }).click();
   await expect(page.getByText('Передайте сотруднику')).toBeVisible();
+  await expect.poll(() => m.calls.some((c) => c.method === 'PUT')).toBe(true);
   const put = m.calls.find((c) => c.method === 'PUT')?.body as { login: string; temporaryPassword: string };
   expect(put.login).toBe('novikova.o');
   expect(put.temporaryPassword).toMatch(/^[a-z2-9]{12}$/);
@@ -43,6 +44,7 @@ test('дежурства: смена на сегодня видна, добав�
   await page.getByLabel('До', { exact: true }).fill('08:00');
   await expect(page.getByText('Смена закончится на следующий день')).toBeVisible();
   await page.getByRole('button', { name: 'Добавить', exact: true }).click();
+  await expect.poll(() => m.calls.some((c) => c.method === 'POST')).toBe(true);
   const b = m.calls.find((c) => c.method === 'POST')?.body as { startsAt: string; endsAt: string };
   expect(Date.parse(b.endsAt) - Date.parse(b.startsAt)).toBe(12 * 3600_000);
   await page.screenshot({ path: 'test-results/shots/dezhurstva-1366.png' });
@@ -54,7 +56,7 @@ test('службы и сроки: срок вида работ в часах у�
   await page.goto('/#/services');
   await page.getByLabel('Срок, часов').fill('24');
   await page.getByRole('button', { name: 'Сохранить' }).click();
-  expect(m.calls.find((c) => c.method === 'PATCH' && c.path === '/work-types/w1')?.body).toEqual({ dueMinutes: 1440, serviceId: null });
+  await expect.poll(() => m.calls.find((c) => c.method === 'PATCH' && c.path === '/work-types/w1')?.body).toEqual({ dueMinutes: 1440, serviceId: null });
   await page.screenshot({ path: 'test-results/shots/sluzhby-1366.png' });
 });
 
@@ -64,6 +66,7 @@ test('дома и участки: участок дома меняется, ос
   await page.goto('/#/houses');
   await page.getByLabel('Участок').nth(1).selectOption({ label: 'Аварийная' });
   await page.getByRole('button', { name: 'Сохранить' }).click();
+  await expect.poll(() => m.calls.some((c) => c.method === 'PUT')).toBe(true);
   const put = m.calls.find((c) => c.method === 'PUT' && c.path === '/houses/services')?.body as { items: unknown[] };
   expect(put.items).toEqual([{ houseId: 'h1', serviceId: 's1' }, { houseId: 'h9', serviceId: 's1' }, { houseId: 'h2', serviceId: 's2' }]);
 });
@@ -73,4 +76,32 @@ test('оповещения: черновик виден, жителям ниче
   await page.goto('/#/notices');
   await expect(page.getByText('Плановое отключение ГВС')).toBeVisible();
   await expect(page.getByText('Жителям пока ничего не отправляется')).toBeVisible();
+});
+
+test('профиль: смена своего пароля, ошибка текущего пароля понятна', async ({ page }) => {
+  await mockAdmin(page, ALL);
+  await page.goto('/');
+  await page.getByRole('link', { name: /Профиль: Проверка Админ/ }).click();
+  await page.getByLabel('Текущий пароль').fill('не-тот');
+  await page.getByLabel(/Новый пароль/).fill('новый-пароль-1');
+  await page.getByLabel('Ещё раз').fill('новый-пароль-1');
+  await page.getByRole('button', { name: 'Сменить пароль' }).click();
+  await expect(page.getByRole('alert')).toContainText('Текущий пароль указан неверно');
+  await page.getByLabel('Текущий пароль').fill('старый-пароль');
+  await page.getByRole('button', { name: 'Сменить пароль' }).click();
+  await expect(page.getByRole('status')).toContainText('Пароль изменён');
+});
+
+test('справка бота: без ответа согласовать нельзя, с ответом — можно', async ({ page }) => {
+  const m = await mockAdmin(page, ALL);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/#/reference');
+  await page.getByText('Как передать показания').click();
+  await expect(page.locator('option[value="agreed"]')).toHaveAttribute('disabled', '');
+  await page.getByLabel('Ответ жителю').fill('Показания принимаются с 20 по 25 число.');
+  await page.getByLabel('Оставить заявку').check();
+  await page.getByLabel('Состояние').selectOption('agreed');
+  await page.getByRole('button', { name: 'Сохранить' }).click();
+  await expect.poll(() => m.calls.find((c) => c.method === 'PUT')?.body).toEqual({ title: 'Как передать показания', hint: null,
+    answer: 'Показания принимаются с 20 по 25 число.', buttons: ['new_request'], status: 'agreed' });
 });

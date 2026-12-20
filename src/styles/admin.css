@@ -38,3 +38,6 @@ input.n{width:70px;height:32px;padding:0 8px;font:inherit;font-size:14px;text-al
 .opts .opt:hover{border-color:#0f7c8c;background:#eef8f9}
 .form textarea{font:inherit;font-size:14px;padding:8px 10px;border:1px solid #cfd8e1;border-radius:8px;resize:vertical;color:#1f2d3a}
 .card .form h2{margin:0}
+a.user{text-decoration:none;border-radius:8px}a.user:hover{background:#ffffff0f}a.user.on{background:#16457a}a.user:focus-visible{outline-color:#2ec4d0}
+.form.narrowf{max-width:460px}
+.okmsg{padding:8px 12px;border-radius:8px;background:#e3f4e8;color:#166534;font-weight:600}
