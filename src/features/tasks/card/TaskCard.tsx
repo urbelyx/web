@@ -51,7 +51,7 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload }: 
           <Facts t={t} names={st.names} now={st.now} />
           {can('tasks.assign') && <Helper t={t} onDone={onReload} />}
           <Photos t={t} now={st.now} />
-          <Notes t={t} now={st.now} canAdd={can('tasks.complete') && !['done', 'closed', 'cancelled'].includes(t.status)} />
+          <Notes t={t} now={st.now} canAdd={(can('tasks.complete') || can('tasks.confirm')) && !['done', 'closed', 'cancelled'].includes(t.status)} />
           <History t={t} names={st.names} now={st.now} />
           {f.residentReplies && (can('tasks.assign') || can('tasks.resolve')) && <Reply key={t.id} t={t} onDone={onReload} />}
         </div>
