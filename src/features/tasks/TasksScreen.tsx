@@ -11,12 +11,14 @@ import { Tabs } from './list/Tabs';
 import { TaskTable } from './list/TaskTable';
 import { useTasks } from './useTasks';
 import { useKeys } from './useKeys';
+import { NewTask } from './NewTask';
 
 export function TasksScreen({ can, onNeed }: { me: Me; can: Can; onNeed: (n: number) => void }) {
   const st = useTasks(can);
   const toast = useToast();
   const [selId, setSelId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
   const sel = st.pool.find((t) => t.id === selId) ?? st.all.find((t) => t.id === selId) ?? st.list[0] ?? null;
   const need = st.count('need');
   useEffect(() => {
@@ -37,7 +39,7 @@ export function TasksScreen({ can, onNeed }: { me: Me; can: Can; onNeed: (n: num
         <label className="search"><Icon name="search" />
           <input id="q" placeholder={can('tasks.assign') ? 'Номер, адрес, телефон или текст' : 'Номер, адрес или текст'} aria-label="Поиск по всем заявкам" value={st.q} onChange={(e) => st.setQ(e.target.value)} />
         </label>
-        <div className="r"><Fresh at={st.tasks.at} /></div>
+        <div className="r"><Fresh at={st.tasks.at} />{can('tasks.create') && <button className="btn main sm" onClick={() => setAdding(true)}>Новая заявка</button>}</div>
       </div>
       <div className="content">
         <div className="mainc">
@@ -50,7 +52,8 @@ export function TasksScreen({ can, onNeed }: { me: Me; can: Can; onNeed: (n: num
           </div>
           {st.quiet > 0 && <p className="quiet">Старые заявки из СТЭК до запуска разбора ({st.quiet}) в списках не показаны.</p>}
         </div>
-        <TaskCard key={sel?.id ?? "none"} task={sel} st={st} can={can} open={open} onClose={() => setOpen(false)} onDone={afterAction} onReload={() => void st.tasks.reload()} />
+        {adding ? <NewTask st={st} onClose={() => setAdding(false)} onDone={(text, id) => { setAdding(false); toast.say(text, id); void st.tasks.reload(); }} />
+          : <TaskCard key={sel?.id ?? "none"} task={sel} st={st} can={can} open={open} onClose={() => setOpen(false)} onDone={afterAction} onReload={() => void st.tasks.reload()} />}
       </div>
       <Toast t={toast} onOpen={(id) => choose(id)} />
     </div>

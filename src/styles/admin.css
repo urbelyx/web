@@ -32,3 +32,9 @@ tr.off td{color:#5b6b7a}
 .duty{font-size:12px;font-weight:600;color:#0b6876;background:#e6f4f5;border-radius:4px;padding:1px 6px}
 input.n{width:70px;height:32px;padding:0 8px;font:inherit;font-size:14px;text-align:right;font-variant-numeric:tabular-nums;border:1px solid #cfd8e1;border-radius:8px}
 .box td small.t-late{color:#a4262c}
+.picked{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #0f7c8c;border-radius:8px;background:#eef8f9}
+.picked .lnk{margin-left:auto}
+.opts .opt{text-align:left;padding:7px 10px;border:1px solid #e3e8ee;border-radius:8px;background:#fff}
+.opts .opt:hover{border-color:#0f7c8c;background:#eef8f9}
+.form textarea{font:inherit;font-size:14px;padding:8px 10px;border:1px solid #cfd8e1;border-radius:8px;resize:vertical;color:#1f2d3a}
+.card .form h2{margin:0}

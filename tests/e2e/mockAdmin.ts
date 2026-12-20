@@ -13,6 +13,7 @@ export async function mockAdmin(page: Page, grants: string[]): Promise<AdminMock
   const services = [svc('s0', 'Диспетчерская', true), svc('s1', 'ЖЭУ № 1'), svc('s2', 'Аварийная')];
   const people = [person('p1', 'Петров А. С.', 's1'), person('p2', 'Хасанов Т. М.', 's1', false)];
   const workTypes = [{ id: 'w1', orgId: 'o', code: 'hot', title: 'Нет горячей воды', dueMinutes: 4320, serviceId: null, notification: false }];
+  const links = [{ houseId: 'h1', serviceId: 's1' }, { houseId: 'h9', serviceId: 's1' }];
   const today = new Date(); today.setHours(8, 0, 0, 0);
   const shifts = [{ id: 'd1', serviceId: 's1', personId: 'p1', startsAt: today.toISOString(), endsAt: new Date(today.getTime() + 12 * 3600_000).toISOString() }];
   await page.addInitScript(() => localStorage.setItem('urbelyx.session', JSON.stringify({ token: 'x', expiresAt: '2999-01-01T00:00:00Z', mustChangePassword: false })));
@@ -36,6 +37,10 @@ export async function mockAdmin(page: Page, grants: string[]): Promise<AdminMock
     if (/^\/services\/s\d+\/duty\/d\d+$/.test(path)) { shifts.splice(shifts.findIndex((s) => path.endsWith(s.id)), 1); return route.fulfill({ status: 204 }); }
     if (/^\/services\/s\d+$/.test(path)) { Object.assign(services.find((s) => path.endsWith(s.id))!, body); return json({}); }
     if (/^\/work-types\/w\d+$/.test(path)) { Object.assign(workTypes.find((w) => path.endsWith(w.id))!, body); return json({}); }
+    if (path === '/houses') return json({ items: [{ id: 'h1', addressText: 'ул. Учебная, 1', active: true, entrances: 4, floors: 5 }, { id: 'h2', addressText: 'ул. Учебная, 2', active: true }] });
+    if (path === '/houses/services' && method === 'GET') return json({ items: links });
+    if (path === '/houses/services') { links.splice(0, links.length, ...body.items); return route.fulfill({ status: 204 }); }
+    if (path === '/notices') return json({ items: [{ id: 'n1', houseId: 'h1', addressText: 'ул. Учебная, 1', title: 'Плановое отключение ГВС', text: 'Промывка с 9 до 17', status: 'draft', source: { kind: 'call', externalId: null }, receivedAt: new Date().toISOString(), untilAt: null, createdAt: new Date().toISOString() }] });
     return json({ items: [], total: 0 });
   });
   return m;

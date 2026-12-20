@@ -57,3 +57,20 @@ test('службы и сроки: срок вида работ в часах у�
   expect(m.calls.find((c) => c.method === 'PATCH' && c.path === '/work-types/w1')?.body).toEqual({ dueMinutes: 1440, serviceId: null });
   await page.screenshot({ path: 'test-results/shots/sluzhby-1366.png' });
 });
+
+test('дома и участки: участок дома меняется, остальные остаются', async ({ page }) => {
+  const m = await mockAdmin(page, ALL);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/#/houses');
+  await page.getByLabel('Участок').nth(1).selectOption({ label: 'Аварийная' });
+  await page.getByRole('button', { name: 'Сохранить' }).click();
+  const put = m.calls.find((c) => c.method === 'PUT' && c.path === '/houses/services')?.body as { items: unknown[] };
+  expect(put.items).toEqual([{ houseId: 'h1', serviceId: 's1' }, { houseId: 'h9', serviceId: 's1' }, { houseId: 'h2', serviceId: 's2' }]);
+});
+
+test('оповещения: черновик виден, жителям ничего не уходит', async ({ page }) => {
+  await mockAdmin(page, ALL);
+  await page.goto('/#/notices');
+  await expect(page.getByText('Плановое отключение ГВС')).toBeVisible();
+  await expect(page.getByText('Жителям пока ничего не отправляется')).toBeVisible();
+});

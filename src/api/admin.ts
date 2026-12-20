@@ -33,3 +33,19 @@ export const admin = {
   updateWorkType: (id: string, body: { title?: string; dueMinutes?: number; serviceId?: string | null }) =>
     done(api.PATCH('/work-types/{workTypeId}', { params: { path: { workTypeId: id } }, body })),
 };
+
+export type HouseRef = { id: string; addressText: string; active: boolean; serviceId?: string | null; entrances?: number | null; floors?: number | null };
+
+export const houses = {
+  find: async (q: string): Promise<HouseRef[]> => take(await api.GET('/houses', { params: { query: { q, limit: 50 } } })).items,
+  links: async () => take(await api.GET('/houses/services')).items,
+  setLinks: (items: { houseId: string; serviceId: string }[]) => done(api.PUT('/houses/services', { body: { items } })),
+  notices: async () => take(await api.GET('/notices')).items,
+};
+
+export type NewTask = { title: string; workTypeId: string; description?: string; applicantPhone?: string;
+  address: { text: string; houseId?: string | null; premise?: string | null; entrance?: string | null } };
+
+export async function createTask(body: NewTask, key: string): Promise<{ id: string; number: number }> {
+  return take(await api.POST('/tasks', { params: { header: { 'Idempotency-Key': key } }, body }));
+}

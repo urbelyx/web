@@ -3,6 +3,8 @@ import { api } from '../api/client';
 import { saveSession } from '../api/session';
 import type { Me } from '../api/types';
 import { DutyScreen } from '../features/duty/DutyScreen';
+import { HousesScreen } from '../features/houses/HousesScreen';
+import { NoticesScreen } from '../features/notices/NoticesScreen';
 import { PeopleScreen } from '../features/people/PeopleScreen';
 import { ServicesScreen } from '../features/services/ServicesScreen';
 import { TasksScreen } from '../features/tasks/TasksScreen';
@@ -43,6 +45,8 @@ function Screen({ at, me, can, onNeed }: { at: RouteKey; me: Me; can: Can; onNee
   if (at === 'duty') return <DutyScreen can={can} />;
   if (at === 'people') return <PeopleScreen can={can} />;
   if (at === 'services') return <ServicesScreen />;
+  if (at === 'houses') return <HousesScreen />;
+  if (at === 'notices') return <NoticesScreen />;
   return <TasksScreen me={me} can={can} onNeed={onNeed} />;
 }
 

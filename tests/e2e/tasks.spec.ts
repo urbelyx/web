@@ -147,3 +147,22 @@ test('заявку разобрал другой, пока она открыта
   await page.locator('tr[data-id="t3"]').click();
   await expect(page.getByText('Заявку только что изменил другой сотрудник')).toBeVisible({ timeout: 25_000 });
 });
+
+test('новая заявка: дом из справочника, вид работ, ключ операции', async ({ page }) => {
+  const m = await mockCore(page);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Новая заявка' }).click();
+  await page.getByLabel('Адрес').fill('Учебная 12');
+  await page.getByRole('button', { name: 'ул. Учебная, 12' }).click();
+  await page.getByLabel('Квартира').fill('кв. 7');
+  await page.getByLabel('Что случилось').fill('Течёт стояк в ванной');
+  await page.getByLabel('Карточка заявки').or(page.getByLabel('Новая заявка')).getByRole('button', { name: 'Течь в квартире' }).click();
+  await page.screenshot({ path: 'test-results/shots/novaya-1366.png' });
+  await page.getByRole('button', { name: 'Создать заявку' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Заявка №1499 создана' })).toBeVisible();
+  const c = m.calls.find((x) => x.method === 'POST' && x.path === '/tasks');
+  expect(c?.body).toEqual({ title: 'Течь в квартире', workTypeId: 'w3', description: 'Течёт стояк в ванной',
+    address: { text: 'ул. Учебная, 12', houseId: 'h12', premise: 'кв. 7' } });
+  expect(c?.key).toMatch(/^[0-9a-f-]{36}$/);
+});
