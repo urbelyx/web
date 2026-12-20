@@ -13,6 +13,7 @@ export async function mockAdmin(page: Page, grants: string[]): Promise<AdminMock
   const services = [svc('s0', 'Диспетчерская', true), svc('s1', 'ЖЭУ № 1'), svc('s2', 'Аварийная')];
   const people = [person('p1', 'Петров А. С.', 's1'), person('p2', 'Хасанов Т. М.', 's1', false)];
   const workTypes = [{ id: 'w1', orgId: 'o', code: 'hot', title: 'Нет горячей воды', dueMinutes: 4320, serviceId: null, notification: false }];
+  const topics = [{ code: 'meter_readings', title: 'Как передать показания', hint: null, answer: null, buttons: [], status: 'draft', updatedAt: '2026-12-01T00:00:00Z' }];
   const links = [{ houseId: 'h1', serviceId: 's1' }, { houseId: 'h9', serviceId: 's1' }];
   const today = new Date(); today.setHours(8, 0, 0, 0);
   const shifts = [{ id: 'd1', serviceId: 's1', personId: 'p1', startsAt: today.toISOString(), endsAt: new Date(today.getTime() + 12 * 3600_000).toISOString() }];
@@ -41,6 +42,9 @@ export async function mockAdmin(page: Page, grants: string[]): Promise<AdminMock
     if (path === '/houses/services' && method === 'GET') return json({ items: links });
     if (path === '/houses/services') { links.splice(0, links.length, ...body.items); return route.fulfill({ status: 204 }); }
     if (path === '/notices') return json({ items: [{ id: 'n1', houseId: 'h1', addressText: 'ул. Учебная, 1', title: 'Плановое отключение ГВС', text: 'Промывка с 9 до 17', status: 'draft', source: { kind: 'call', externalId: null }, receivedAt: new Date().toISOString(), untilAt: null, createdAt: new Date().toISOString() }] });
+    if (path === '/auth/password') return body.currentPassword === 'старый-пароль' ? route.fulfill({ status: 204 }) : json({ code: 'wrong_password', message: 'Текущий пароль указан неверно' }, 400);
+    if (path === '/reference/topics') return json({ items: topics });
+    if (path.startsWith('/reference/topics/')) { Object.assign(topics[0]!, body, { updatedAt: new Date().toISOString() }); return json(topics[0]); }
     return json({ items: [], total: 0 });
   });
   return m;

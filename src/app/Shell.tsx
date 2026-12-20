@@ -5,6 +5,8 @@ import type { Me } from '../api/types';
 import { DutyScreen } from '../features/duty/DutyScreen';
 import { HousesScreen } from '../features/houses/HousesScreen';
 import { NoticesScreen } from '../features/notices/NoticesScreen';
+import { ProfileScreen } from '../features/profile/ProfileScreen';
+import { ReferenceScreen } from '../features/reference/ReferenceScreen';
 import { PeopleScreen } from '../features/people/PeopleScreen';
 import { ServicesScreen } from '../features/services/ServicesScreen';
 import { TasksScreen } from '../features/tasks/TasksScreen';
@@ -47,6 +49,8 @@ function Screen({ at, me, can, onNeed }: { at: RouteKey; me: Me; can: Can; onNee
   if (at === 'services') return <ServicesScreen />;
   if (at === 'houses') return <HousesScreen />;
   if (at === 'notices') return <NoticesScreen />;
+  if (at === 'reference') return <ReferenceScreen />;
+  if (at === 'profile') return <ProfileScreen me={me} />;
   return <TasksScreen me={me} can={can} onNeed={onNeed} />;
 }
 
@@ -71,11 +75,11 @@ export function Shell({ onSignOut }: { onSignOut: () => void }) {
         <div className="logo"><Logo /><span className="lb">Urbelyx</span>
           <button className="tog" onClick={() => setMini(!isMini)} title={isMini ? 'Развернуть меню' : 'Свернуть меню'}>{isMini ? '»' : '«'}</button>
         </div>
-        <Nav routes={routes} at={at} go={go} need={need} />
-        <div className="user">
-          <span className="ava" title={m ? `${m.name}, ${role}` : ''}>{m ? initials(m.name) : ''}</span>
+        <Nav routes={routes.filter((r) => r.group !== 'me')} at={at} go={go} need={need} />
+        <a className={`user ${at === 'profile' ? 'on' : ''}`} href="#/profile" title="Профиль и пароль" aria-label={`Профиль: ${m?.name ?? ""}`} onClick={(e) => { e.preventDefault(); go('profile'); }}>
+          <span className="ava">{m ? initials(m.name) : ''}</span>
           <div><b>{m?.name ?? '…'}</b>{role}</div>
-        </div>
+        </a>
         <button className="out" onClick={() => void signOut()} title="Выйти"><Icon name="out" /><span className="lb">Выйти</span></button>
       </aside>
       {m ? <Screen at={at} me={m} can={can} onNeed={setNeed} />

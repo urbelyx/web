@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { mockAdmin } from './mockAdmin';
 
-const ALL = ['tasks.view', 'people.view', 'people.manage', 'services.view', 'duty.manage', 'settings.manage'];
+const ALL = ['self.view', 'tasks.view', 'people.view', 'people.manage', 'services.view', 'duty.manage', 'settings.manage'];
 
 test('меню только по правам', async ({ page }) => {
   await mockAdmin(page, ['tasks.view', 'services.view']);
@@ -73,4 +73,32 @@ test('оповещения: черновик виден, жителям ниче
   await page.goto('/#/notices');
   await expect(page.getByText('Плановое отключение ГВС')).toBeVisible();
   await expect(page.getByText('Жителям пока ничего не отправляется')).toBeVisible();
+});
+
+test('профиль: смена своего пароля, ошибка текущего пароля понятна', async ({ page }) => {
+  await mockAdmin(page, ALL);
+  await page.goto('/');
+  await page.getByRole('link', { name: /Профиль: Проверка Админ/ }).click();
+  await page.getByLabel('Текущий пароль').fill('не-тот');
+  await page.getByLabel(/Новый пароль/).fill('новый-пароль-1');
+  await page.getByLabel('Ещё раз').fill('новый-пароль-1');
+  await page.getByRole('button', { name: 'Сменить пароль' }).click();
+  await expect(page.getByRole('alert')).toContainText('Текущий пароль указан неверно');
+  await page.getByLabel('Текущий пароль').fill('старый-пароль');
+  await page.getByRole('button', { name: 'Сменить пароль' }).click();
+  await expect(page.getByRole('status')).toContainText('Пароль изменён');
+});
+
+test('справка бота: без ответа согласовать нельзя, с ответом — можно', async ({ page }) => {
+  const m = await mockAdmin(page, ALL);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/#/reference');
+  await page.getByText('Как передать показания').click();
+  await expect(page.locator('option[value="agreed"]')).toHaveAttribute('disabled', '');
+  await page.getByLabel('Ответ жителю').fill('Показания принимаются с 20 по 25 число.');
+  await page.getByLabel('Оставить заявку').check();
+  await page.getByLabel('Состояние').selectOption('agreed');
+  await page.getByRole('button', { name: 'Сохранить' }).click();
+  expect(m.calls.find((c) => c.method === 'PUT')?.body).toEqual({ title: 'Как передать показания', hint: null,
+    answer: 'Показания принимаются с 20 по 25 число.', buttons: ['new_request'], status: 'agreed' });
 });
