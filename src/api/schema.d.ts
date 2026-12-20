@@ -567,7 +567,8 @@ export interface paths {
         put?: never;
         /**
          * Проверить MAX сотрудника
-         * @description Бот пишет сотруднику проверочное сообщение в его MAX. Не привязан — 404; бота нет — сообщение ждёт в очереди.
+         * @description Бот пишет сотруднику проверочное сообщение в его MAX. Не привязан — 404; связан до 0.25 (чат неизвестен) —
+         *     409 `messenger_relink_required` (сотрудник связывает MAX заново); бота нет — сообщение ждёт в очереди.
          */
         post: operations["testPersonMessenger"];
         delete?: never;
@@ -1239,8 +1240,8 @@ export interface paths {
         put?: never;
         /**
          * Промежуточный отчёт
-         * @description Исполнитель (или мастер службы) пишет, как идёт работа, не меняя статус задачи и её версию.
-         *     Только у задачи в работе: назначенной или начатой. Попадает в историю как `note`.
+         * @description Исполнитель (tasks.complete) или проверяющий — мастер, начальник участка (tasks.confirm) — пишет, как идёт работа,
+         *     не меняя статус задачи и её версию. Только у задачи в работе: назначенной или начатой. Попадает в историю как `note`.
          */
         post: operations["addTaskNote"];
         delete?: never;
@@ -4671,6 +4672,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             default: components["responses"]["Error"];
         };
     };
