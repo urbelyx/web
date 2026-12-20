@@ -73,3 +73,4 @@ td small.duty{display:inline-block;margin-left:6px}
 .srow .duty{margin-left:6px;align-self:flex-start}
 .sessions .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;font-size:13px}
 h3.sh{font-size:14px;margin:16px 0 4px}
+.row2{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}.box.pad .row{display:flex;gap:8px;margin-top:10px}p.gap.small{margin:4px 0 8px}

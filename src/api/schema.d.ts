@@ -33,7 +33,8 @@ export interface paths {
         /**
          * Войти по логину и паролю
          * @description Неверный логин и неверный пароль дают одинаковый ответ.
-         *     После 5 неверных паролей подряд вход по этому логину закрыт на 15 минут.
+         *     После 5 неверных паролей (или кодов второго шага) подряд вход по этому логину закрыт на 15 минут.
+         *     Если подключён второй шаг: без `code` — 401 `second_factor_required`, с неверным — 401 `invalid_code`.
          */
         post: operations["login"];
         delete?: never;
@@ -90,6 +91,68 @@ export interface paths {
         get: operations["getMe"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/second-factor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Подключён ли у меня второй шаг и обязателен ли он */
+        get: operations["getSecondFactor"];
+        put?: never;
+        post?: never;
+        /**
+         * Отключить свой второй шаг (если он не обязателен для роли)
+         * @description Нужен текущий код. Обязателен для роли — 409.
+         */
+        delete: operations["disableSecondFactor"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/second-factor/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Начать подключение второго шага: получить секрет
+         * @description Выдаёт новый секрет (прежний неподтверждённый теряется). Второй шаг включается только
+         *     после `POST /auth/second-factor/confirm` с верным кодом. Если уже подключён — 409.
+         */
+        post: operations["startSecondFactorSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/second-factor/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Подтвердить подключение второго шага кодом
+         * @description Неверный код — 400 `invalid_code`. Без начатого подключения — 409.
+         */
+        post: operations["confirmSecondFactorSetup"];
         delete?: never;
         options?: never;
         head?: never;
@@ -279,6 +342,27 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/people/{personId}/second-factor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Сбросить второй шаг сотрудника (потерян телефон)
+         * @description Секрет стирается. Если для роли второй шаг обязателен, при следующем запросе сотрудник
+         *     подключит его заново. Запись в журнал.
+         */
+        delete: operations["resetPersonSecondFactor"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1260,10 +1344,13 @@ export interface components {
          * @enum {string}
          */
         Client: "web" | "android";
+        /** @description Шесть цифр из приложения-аутентификатора */
+        Code: string;
         LoginRequest: {
             login: string;
             password: string;
             client: components["schemas"]["Client"];
+            code?: components["schemas"]["Code"];
         };
         Session: {
             /** @description Ключ входа для заголовка Authorization: Bearer. Показывается один раз */
@@ -1272,6 +1359,8 @@ export interface components {
             expiresAt: string;
             /** @description Пароль временный — до смены доступны только смена пароля, выход и «кто я» */
             mustChangePassword: boolean;
+            /** @description Для роли обязателен второй шаг, а он не подключён — до подключения доступны только «кто я», выход, смена пароля и /auth/second-factor/* */
+            mustSetUpSecondFactor: boolean;
         };
         /** @description Не короче 8 знаков */
         NewPassword: string;
@@ -1338,6 +1427,21 @@ export interface components {
             message: string;
             requestId?: string;
             update: components["schemas"]["AppVersion"];
+        };
+        SecondFactorState: {
+            /** @description Второй шаг подключён */
+            enabled: boolean;
+            /** @description Для роли человека второй шаг обязателен (настройка организации secondFactorRoles) */
+            required: boolean;
+        };
+        SecondFactorCode: {
+            code: components["schemas"]["Code"];
+        };
+        SecondFactorSetup: {
+            /** @description Секрет в base32 — для ручного ввода в приложение-аутентификатор. Показывается один раз */
+            secret: string;
+            /** @description Адрес otpauth:// для QR-кода (тот же секрет) */
+            uri: string;
         };
         SessionInfo: {
             id: components["schemas"]["Id"];
@@ -1422,10 +1526,10 @@ export interface components {
             /** Format: date-time */
             at: string;
             /**
-             * @description success — вошёл; wrong_password — неверный пароль; locked — вход закрыт после ошибок
+             * @description success — вошёл; wrong_password — неверный пароль; wrong_code — неверный код второго шага; locked — вход закрыт после ошибок
              * @enum {string}
              */
-            result: "success" | "wrong_password" | "locked";
+            result: "success" | "wrong_password" | "wrong_code" | "locked";
             client?: string | null;
             ip?: string | null;
         };
@@ -2154,6 +2258,11 @@ export interface components {
                 label: string | null;
             }[];
         };
+        /**
+         * @description Роли, для которых второй шаг входа обязателен (например dispatcher, chief, director, admin).
+         *     Пустой список — второй шаг по желанию самого сотрудника.
+         */
+        SecondFactorRoles: ("worker" | "master" | "chief" | "dispatcher" | "director" | "admin")[];
         OrgSettings: {
             /**
              * @description Учитывать отметку «закрыто диспетчером» из учётной системы: задача из такого обращения создаётся
@@ -2170,11 +2279,13 @@ export interface components {
              * @default 60
              */
             emergencyWindowMinutes: number;
+            secondFactorRoles: components["schemas"]["SecondFactorRoles"];
         };
         OrgSettingsUpdate: {
             honorDispatcherClosed?: boolean;
             emergencyThreshold?: number;
             emergencyWindowMinutes?: number;
+            secondFactorRoles?: components["schemas"]["SecondFactorRoles"];
         };
         HouseNotice: {
             id: components["schemas"]["Id"];
@@ -2395,8 +2506,8 @@ export interface components {
                 "application/json": components["schemas"]["UpdateRequired"];
             };
         };
-        /** @description Не найдено в своей организации */
-        NotFound: {
+        /** @description Действие нельзя выполнить в текущем состоянии записи */
+        Conflict: {
             headers: {
                 [name: string]: unknown;
             };
@@ -2404,8 +2515,8 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description Действие нельзя выполнить в текущем состоянии записи */
-        Conflict: {
+        /** @description Не найдено в своей организации */
+        NotFound: {
             headers: {
                 [name: string]: unknown;
             };
@@ -2571,6 +2682,106 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             426: components["responses"]["UpdateRequired"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getSecondFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Состояние */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondFactorState"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            default: components["responses"]["Error"];
+        };
+    };
+    disableSecondFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecondFactorCode"];
+            };
+        };
+        responses: {
+            /** @description Второй шаг отключён */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    startSecondFactorSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Секрет для приложения-аутентификатора */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondFactorSetup"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    confirmSecondFactorSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecondFactorCode"];
+            };
+        };
+        responses: {
+            /** @description Второй шаг включён; дальше вход — с кодом */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
             default: components["responses"]["Error"];
         };
     };
@@ -2920,6 +3131,30 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["LoginEventList"];
                 };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    resetPersonSecondFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Второй шаг сброшен */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];

@@ -7,6 +7,8 @@ export interface Stored {
   token: string;
   expiresAt: string;
   mustChangePassword: boolean;
+  /** Для роли обязателен второй шаг, а он не подключён: до подключения ядро пускает только туда. */
+  mustSetUpSecondFactor?: boolean;
 }
 
 export function loadSession(): Stored | null {

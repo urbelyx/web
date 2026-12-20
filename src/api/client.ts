@@ -9,6 +9,11 @@ let onSignedOut: () => void = () => {};
 export function whenSignedOut(fn: () => void): void {
   onSignedOut = fn;
 }
+// Ядро требует подключить второй шаг (обязательность включили, пока человек был в панели).
+let onSetupNeeded: () => void = () => {};
+export function whenSecondFactorNeeded(fn: () => void): void {
+  onSetupNeeded = fn;
+}
 
 const auth: Middleware = {
   onRequest({ request }) {
@@ -16,7 +21,15 @@ const auth: Middleware = {
     if (s) request.headers.set('Authorization', `Bearer ${s.token}`);
     return request;
   },
-  onResponse({ response, request }) {
+  async onResponse({ response, request }) {
+    if (response.status === 403) {
+      const body = await response.clone().json().catch(() => null) as { code?: string } | null;
+      if (body?.code === 'second_factor_setup_required') {
+        const s = loadSession();
+        if (s) saveSession({ ...s, mustSetUpSecondFactor: true });
+        onSetupNeeded();
+      }
+    }
     if (response.status === 401 && !request.url.endsWith('/auth/login')) {
       saveSession(null);
       onSignedOut();

@@ -3,6 +3,7 @@ import { admin } from '../../api/admin';
 import type { Person } from '../../api/types';
 import type { Can } from '../../app/rights';
 import { useRun } from '../tasks/actions/useRun';
+import { secondFactor } from '../../api/secondFactor';
 import { sessions } from '../../api/sessions';
 import { LoginList, SessionList } from '../sessions/Sessions';
 import { Login } from './Login';
@@ -61,6 +62,21 @@ function Form({ person: p, d, onSaved }: { person: Person | null; d: PeopleData;
   );
 }
 
+// Потерял телефон с приложением-аутентификатором: сброс, при следующем входе подключит заново.
+function ResetSecondFactor({ p, onSaved }: { p: Person; onSaved: Props['onSaved'] }) {
+  const [sure, setSure] = useState(false);
+  const r = useRun();
+  if (!sure) return <button className="btn sm" onClick={() => setSure(true)}>Сбросить второй шаг</button>;
+  return (
+    <div className="row2">
+      <span>Сотрудник войдёт по паролю и подключит второй шаг заново. Делайте, только если он сам попросил (потерял или сменил телефон).</span>
+      {r.error && <div className="note" role="alert">{r.error}</div>}
+      <button className="btn sm warn" disabled={r.busy} onClick={() => void r.run(() => secondFactor.reset(p.id), () => { setSure(false); onSaved('Второй шаг сброшен'); })}>Да, сбросить</button>
+      <button className="btn sm" onClick={() => setSure(false)}>Нет</button>
+    </div>
+  );
+}
+
 function Active({ p, onSaved }: { p: Person; onSaved: Props['onSaved'] }) {
   const r = useRun();
   return (
@@ -93,6 +109,8 @@ export function PersonCard({ person: p, d, can, onClose, onSaved }: Props) {
         {edit && p?.hasLogin && <>
           <h3 className="sh">Где выполнен вход</h3>
           <SessionList load={() => sessions.of(p.id)} end={(sid) => sessions.end(p.id, sid)} endAll={() => sessions.endAll(p.id)} />
+          <h3 className="sh">Второй шаг входа</h3>
+          <ResetSecondFactor p={p} onSaved={onSaved} />
           <h3 className="sh">Попытки входа за 30 дней</h3>
           <LoginList personId={p.id} />
         </>}
