@@ -1,5 +1,5 @@
 import { api } from './client';
-import type { HouseService, Person, Service, Task, TaskStatus, WorkType } from './types';
+import type { HouseService, Person, Service, Task, TaskHistoryItem, TaskStatus, WorkType } from './types';
 
 // Ответ openapi-fetch: данные или ошибка ядра. Ошибку пробрасываем как есть (код и текст).
 function take<T>(r: { data?: T; error?: unknown }): T {
@@ -8,13 +8,15 @@ function take<T>(r: { data?: T; error?: unknown }): T {
 }
 
 const OPEN: TaskStatus[] = ['new', 'assigned', 'in_progress', 'done'];
+const FINISHED: TaskStatus[] = ['closed', 'cancelled'];
 const MAX_PAGES = 10;
 
-async function tasksByStatus(status: TaskStatus, pages: number): Promise<Task[]> {
+// «Тихие» заявки из прошлого ядро само не отдаёт (quiet=false по умолчанию).
+async function tasksByStatus(status: TaskStatus[], pages: number, q?: string): Promise<Task[]> {
   const out: Task[] = [];
   let cursor: string | undefined;
   for (let i = 0; i < pages; i++) {
-    const page = take(await api.GET('/tasks', { params: { query: { status, limit: 200, cursor } } }));
+    const page = take(await api.GET('/tasks', { params: { query: { status, limit: 200, cursor, q } } }));
     out.push(...page.items);
     if (!page.nextCursor) break;
     cursor = page.nextCursor;
@@ -22,11 +24,15 @@ async function tasksByStatus(status: TaskStatus, pages: number): Promise<Task[]>
   return out;
 }
 
-// Открытые заявки целиком и последние закрытые/отменённые (первая страница).
+// Открытые заявки целиком и последние 200 закрытых и отменённых.
 export async function loadTasks(): Promise<Task[]> {
-  const open = await Promise.all(OPEN.map((s) => tasksByStatus(s, MAX_PAGES)));
-  const finished = await Promise.all((['closed', 'cancelled'] as TaskStatus[]).map((s) => tasksByStatus(s, 1)));
-  return [...open.flat(), ...finished.flat()];
+  const [open, finished] = await Promise.all([tasksByStatus(OPEN, MAX_PAGES), tasksByStatus(FINISHED, 1)]);
+  return [...open, ...finished];
+}
+
+// Поиск в ядре по всем заявкам, в том числе старым закрытым: номер, адрес, телефон, текст.
+export async function searchTasks(q: string): Promise<Task[]> {
+  return tasksByStatus([...OPEN, ...FINISHED], 1, q);
 }
 
 export interface Directory {
@@ -46,4 +52,14 @@ export async function loadDirectory(can: (p: string) => boolean): Promise<Direct
     can('services.view') ? api.GET('/houses/services').then(take) : empty,
   ]);
   return { services: services.items, people: people.items, workTypes: workTypes.items, houseService: houseService.items };
+}
+
+// История заявки: кто, что и когда сделал. Пустой actorName — программа.
+export async function loadHistory(taskId: string): Promise<TaskHistoryItem[]> {
+  return take(await api.GET('/tasks/{taskId}/history', { params: { path: { taskId } } })).items;
+}
+
+// Сколько «тихих» заявок из прошлого скрыто (только число).
+export async function loadQuietTotal(): Promise<number> {
+  return take(await api.GET('/tasks', { params: { query: { quiet: true, limit: 1 } } })).total ?? 0;
 }

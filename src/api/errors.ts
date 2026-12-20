@@ -5,6 +5,12 @@ const BY_CODE: Record<string, string> = {
   forbidden: 'Нет прав на это действие.',
   not_found: 'Заявка не найдена. Возможно, её уже убрали из списка.',
   conflict: 'Заявку уже изменили. Обновите карточку и посмотрите, что изменилось.',
+  stale_version: 'Заявку только что изменил другой сотрудник. Карточка обновлена — посмотрите и повторите.',
+  bad_status: 'Сейчас это действие недоступно: у заявки другое состояние.',
+  already_taken: 'Заявку уже взял другой сотрудник.',
+  quiet_task: 'Это старая заявка из прошлого, её можно только отменить.',
+  not_in_service: 'Этот сотрудник не работает в службе заявки.',
+  same_service: 'Заявка уже в этой службе.',
   bad_request: 'Ядро не приняло данные. Проверьте, что всё заполнено.',
   locked: 'Вход временно закрыт после неверных попыток. Попробуйте позже.',
   unauthorized: 'Неверный логин или пароль.',
@@ -14,6 +20,7 @@ export function errorText(e: unknown, fallback = 'Не получилось. П�
   if (e && typeof e === 'object' && 'code' in e) {
     const err = e as ApiError;
     const known = BY_CODE[err.code];
+    if (err.code === 'stale_version' && known) return known;
     if (err.message && /[а-яё]/i.test(err.message) && !/[a-z]{3,} [a-z]{3,}/.test(err.message)) return err.message;
     return known ?? fallback;
   }

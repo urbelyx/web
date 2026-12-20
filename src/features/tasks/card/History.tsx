@@ -1,0 +1,40 @@
+import { useEffect, useState } from 'react';
+import { loadHistory } from '../../../api/load';
+import type { Task, TaskHistoryItem } from '../../../api/types';
+import { when } from '../format';
+import { UP, type Names } from '../model';
+import { Times } from './Facts';
+
+const ACTION: Record<string, string> = {
+  created: 'Создана', assign: 'Отдана', take: 'Взята себе', start: 'Начата работа', complete: 'Выполнена',
+  confirm: 'Подтверждена, закрыта', return: 'Возвращена на доработку', resolve: 'Закрыта без выезда',
+  transfer: 'Передана в другую службу', cancel: 'Отменена', classify: 'Выбран вид работ', escalate: 'Не взяли вовремя',
+};
+
+function text(h: TaskHistoryItem): string {
+  if (h.action === 'escalate') return h.level && UP[h.level] ? `Не взяли вовремя, ${UP[h.level]}` : ACTION.escalate!;
+  const base = ACTION[h.action] ?? h.action;
+  const to = h.action === 'assign' || h.action === 'take' ? h.assigneeName : h.action === 'transfer' || h.action === 'classify' ? h.serviceName : null;
+  return to ? `${base}: ${to}` : base;
+}
+
+// История из ядра. Если ядро её не отдало — отметки времени из самой заявки.
+export function History({ t, names, now }: { t: Task; names: Names; now: number }) {
+  const [items, setItems] = useState<TaskHistoryItem[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    loadHistory(t.id).then((x) => { if (live) setItems(x); }, () => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, [t.id, t.version]);
+  if (failed) return <Times t={t} names={names} now={now} />;
+  return (
+    <div className="hist">
+      <h3>История</h3>
+      {!items ? <div className="dim">Загружается…</div> : items.map((h, i) => (
+        <div key={i}><span>{when(h.at, now)}</span><span>{text(h)} <span className="who">· {h.actorName ?? 'программа'}</span></span></div>
+      ))}
+      {t.resultNote && <div><span /><span>Отчёт: {t.resultNote}</span></div>}
+    </div>
+  );
+}

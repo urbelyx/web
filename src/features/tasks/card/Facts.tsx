@@ -7,22 +7,26 @@ export function Facts({ t, names, now }: { t: Task; names: Names; now: number })
   const ext = t.externalDueAt ? when(t.externalDueAt, now) : null;
   return (
     <dl>
-      <dt>Что сделать</dt><dd>{names.workType(t.workTypeId) || 'не выбрано'}</dd>
+      <dt>Что сделать</dt><dd>{names.workType(t.workTypeId) || t.workTypeTitle || 'не выбрано'}</dd>
       <dt>ЖЭУ дома</dt><dd>{names.unitOfHouse(t.address.houseId) ?? (t.address.houseId ? 'дом не в списке ЖЭУ' : 'дом не определён')}</dd>
-      <dt>Служба</dt><dd>{names.service(t.serviceId) || 'не выбрана'}</dd>
-      <dt>Исполнитель</dt><dd>{names.person(t.assigneeId) || 'не назначен'}</dd>
+      <dt>Служба</dt><dd>{names.service(t.serviceId) || t.serviceName || 'не выбрана'}</dd>
+      <dt>Исполнитель</dt><dd>{names.person(t.assigneeId) || t.assigneeName || 'не назначен'}</dd>
       <dt>Срок</dt>
       <dd>
         {!isActive(t) ? when(t.dueAt, now) : m < 0 ? <span className="t-late">просрочена на {duration(m)}</span> : `осталось ${duration(m)}`}
         {t.escalationLevel > 0 && isActive(t) && <><br /><span className="dim">{UP[t.escalationLevel]}{t.escalatedAt ? ` в ${when(t.escalatedAt, now)}` : ''}</span></>}
         {ext && <><br /><span className="dim">в СТЭК: {ext}</span></>}
       </dd>
+      {t.resolution && <><dt>Без выезда</dt><dd>{t.resolution === 'consultation' ? 'консультация' : 'решено по телефону'}</dd></>}
+      {t.cancelReason && t.status === 'cancelled' && <><dt>Почему отменена</dt><dd>{t.cancelReason}</dd></>}
+      {t.returnReason && <><dt>Вернули</dt><dd>{t.returnReason}</dd></>}
+      {t.transferReason && <><dt>Передали</dt><dd>{t.transferReason}</dd></>}
       <dt>Источник</dt><dd>{SOURCE[t.source.kind]}{t.source.externalId ? `, № ${t.source.externalId}` : ''}</dd>
     </dl>
   );
 }
 
-// Пока в договоре нет истории заявки, показываем отметки времени из самой заявки.
+// Запасной вид, если история из ядра недоступна: отметки времени из самой заявки.
 export function Times({ t, names, now }: { t: Task; names: Names; now: number }) {
   const rows: [string, string][] = [[t.receivedAt, t.source.kind === 'call' ? 'Звонок в СТЭК' : t.source.kind === 'messenger' ? 'Сообщение в MAX' : 'Создана вручную']];
   if (t.escalatedAt) rows.push([t.escalatedAt, UP[t.escalationLevel] ? `Не взяли вовремя, ${UP[t.escalationLevel]}` : 'Поднята']);

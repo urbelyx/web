@@ -11,7 +11,8 @@ export function task(over: Partial<Task> & { id: string }): Task {
     applicantPhone: '+7 900 000-00-01', serviceId: 's-jeu1', status: 'new', source: { kind: 'call', externalId: null },
     assigneeId: null, needsAttention: false, attentionReason: null, quiet: false, escalationLevel: 0, escalatedAt: null,
     startedAt: null, dueAt: min(600), externalDueAt: null, receivedAt: min(-10), emergencyGroup: null, externalState: null,
-    resultNote: null, createdAt: min(-10), closedAt: null, ...over,
+    resultNote: null, createdAt: min(-10), closedAt: null, number: 1, version: 1, resolution: null,
+    cancelReason: null, returnReason: null, transferReason: null, ...over,
   } as Task;
 }
 export { min };

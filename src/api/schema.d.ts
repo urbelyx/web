@@ -300,7 +300,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Задачи, видимые по правам */
+        /**
+         * Задачи, видимые по правам
+         * @description Метка продолжения (`nextCursor`) действует только с теми же отборами и тем же порядком.
+         *     `total` — сколько всего задач по этим отборам.
+         */
         get: operations["listTasks"];
         put?: never;
         /**
@@ -309,6 +313,26 @@ export interface paths {
          *     Срок: из вида работ. Доставка исполнителю: по порядку службы (deliveryMode).
          */
         post: operations["createTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Счётчики вкладок списка задач
+         * @description Числа по своим правам, без «тихих» задач. Отбор serviceId — только по одной службе.
+         */
+        get: operations["countTasks"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -326,6 +350,109 @@ export interface paths {
         get: operations["getTask"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * История задачи: кто, что и когда сделал
+         * @description Из журнала действий, старые сверху. Текстов обращения и телефонов в истории нет.
+         */
+        get: operations["getTaskHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Закрыть без выезда
+         * @description Когда работа не нужна: консультация или решено по телефону. Из статусов new и assigned.
+         *     Повтор или ошибка — это отмена (`cancel`), устная передача аварийной — передача (`transfer`).
+         */
+        post: operations["resolveTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Передать в другую службу
+         * @description Из new, assigned, in_progress. Исполнитель снимается, задача доставляется по порядку новой службы.
+         *     Право tasks.assign нужно над прежней и над новой службой. Срок прежний, если вид работ не меняется.
+         */
+        post: operations["transferTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Вернуть на доработку
+         * @description Из done обратно тому же исполнителю (статус assigned) с причиной. Срок не продлевается.
+         */
+        post: operations["returnTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/take": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Взять задачу себе
+         * @description Новая задача без исполнителя из очереди службы, в которой состоит сотрудник. Становится назначенной ему.
+         *     Если её уже взял или назначили другому — 409.
+         */
+        post: operations["takeTask"];
         delete?: never;
         options?: never;
         head?: never;
@@ -883,12 +1010,23 @@ export interface components {
             permission: string;
             scope: components["schemas"]["Scope"];
         };
+        /**
+         * @description Место в службе — worker (исполнитель), master (мастер), chief (начальник участка ЖЭУ или начальник службы)
+         * @enum {string}
+         */
+        Position: "worker" | "master" | "chief";
         Me: {
             userId: components["schemas"]["Id"];
             orgId: components["schemas"]["Id"];
             name: string;
             roles: string[];
             grants: components["schemas"]["Grant"][];
+            /** @description Свои службы и должность в каждой (для отборов «моя служба») */
+            memberships?: {
+                serviceId: components["schemas"]["Id"];
+                serviceName: string;
+                position?: components["schemas"]["Position"];
+            }[];
         };
         Permission: {
             code: string;
@@ -904,11 +1042,6 @@ export interface components {
             permissions: components["schemas"]["Permission"][];
             roles: components["schemas"]["Role"][];
         };
-        /**
-         * @description Место в службе — worker (исполнитель), master (мастер), chief (начальник участка ЖЭУ или начальник службы)
-         * @enum {string}
-         */
-        Position: "worker" | "master" | "chief";
         Membership: {
             serviceId: components["schemas"]["Id"];
             position: components["schemas"]["Position"];
@@ -1070,8 +1203,27 @@ export interface components {
             /** @description Номер исходной записи во внешней системе */
             externalId?: string | null;
         };
+        /**
+         * @description consultation — консультация, работа не нужна; solved_by_phone — решено по телефону.
+         *     Передано аварийной или электрикам устно — это не закрытие, а передача (`transfer`)
+         * @enum {string}
+         */
+        TaskResolutionKind: "consultation" | "solved_by_phone";
         Task: {
             id: components["schemas"]["Id"];
+            /** @description Короткий номер для людей, по порядку в организации («№1495») */
+            number: number;
+            /**
+             * @description Растёт при каждом изменении задачи. Передайте его в действии как `expectedVersion` —
+             *     если задачу уже изменил другой, ядро ответит 409 `stale_version`, ничего не меняя
+             */
+            version: number;
+            /** @description Название вида работ */
+            workTypeTitle?: string | null;
+            /** @description Название службы */
+            serviceName?: string;
+            /** @description Имя исполнителя */
+            assigneeName?: string | null;
             orgId: components["schemas"]["Id"];
             /** @description Пусто, если тема обращения не распознана (needsAttention, причина unknown_topic) */
             workTypeId: components["schemas"]["Id"] | null;
@@ -1128,7 +1280,16 @@ export interface components {
              *     только для показа рядом: задачу по нему ядро не закрывает
              */
             externalState?: string | null;
+            /** @description Что сделано (при выполнении или при закрытии без выезда) */
             resultNote?: string | null;
+            /** @description Как закрыта без выезда (`POST /tasks/{id}/resolve`); пусто — обычным порядком */
+            resolution?: components["schemas"]["TaskResolutionKind"] | null;
+            /** @description Причина отмены */
+            cancelReason?: string | null;
+            /** @description Почему последний раз вернули на доработку */
+            returnReason?: string | null;
+            /** @description Почему последний раз передали в другую службу */
+            transferReason?: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -1137,6 +1298,8 @@ export interface components {
         TaskPage: {
             items: components["schemas"]["Task"][];
             nextCursor?: string | null;
+            /** @description Сколько всего задач по этим отборам */
+            total?: number;
         };
         TaskCreate: {
             workTypeId: components["schemas"]["Id"];
@@ -1148,20 +1311,86 @@ export interface components {
             applicantPhone?: string;
             serviceId?: components["schemas"]["Id"];
         };
+        /** @description Счётчики вкладок по своим правам, без «тихих» задач */
+        TaskCounts: {
+            /** @description Открытые (new, assigned, in_progress) */
+            open: number;
+            /** @description Нужен человек (программа не смогла решить) */
+            needsAttention: number;
+            /** @description Новые без исполнителя */
+            unassigned: number;
+            /** @description Открытые с прошедшим сроком */
+            overdue: number;
+            inProgress: number;
+            /** @description Выполнены, ждут подтверждения */
+            awaitingConfirm: number;
+            /** @description Открытые с пометкой «возможная авария» */
+            emergency: number;
+            /** @description Открытые, назначенные мне */
+            mine: number;
+        };
+        TaskHistoryItem: {
+            /** Format: date-time */
+            at: string;
+            /** @description created, assign, take, start, complete, confirm, return, resolve, transfer, cancel, classify, escalate */
+            action: string;
+            /** @description Кто сделал; пусто — программа (приём звонка, подъём по сроку) */
+            actorId?: components["schemas"]["Id"] | null;
+            actorName?: string | null;
+            fromStatus?: components["schemas"]["TaskStatus"] | null;
+            toStatus?: components["schemas"]["TaskStatus"] | null;
+            /** @description Кому назначена после действия */
+            assigneeName?: string | null;
+            /** @description Служба после передачи или указания вида работ */
+            serviceName?: string | null;
+            /** @description Уровень подъёма (для escalate) */
+            level?: number | null;
+        };
+        TaskHistory: {
+            items: components["schemas"]["TaskHistoryItem"][];
+        };
+        /** @description Версия задачи, которую видел человек (`Task.version`). Не совпала — 409 `stale_version` */
+        ExpectedVersion: number;
+        TaskResolve: {
+            kind: components["schemas"]["TaskResolutionKind"];
+            /** @description Что ответили или что сделано */
+            note: string;
+            expectedVersion?: components["schemas"]["ExpectedVersion"];
+        };
+        TaskTransfer: {
+            /** @description Новая служба (другой ЖЭУ, Аварийная, Электрослужба) */
+            serviceId: components["schemas"]["Id"];
+            /** @description Новый вид работ, если тема другая. Срок тогда считается заново от поступления */
+            workTypeId?: components["schemas"]["Id"];
+            reason: string;
+            expectedVersion?: components["schemas"]["ExpectedVersion"];
+        };
+        TaskReturn: {
+            /** @description Что не так — увидит исполнитель */
+            reason: string;
+            expectedVersion?: components["schemas"]["ExpectedVersion"];
+        };
+        TaskVersionCheck: {
+            expectedVersion?: components["schemas"]["ExpectedVersion"];
+        };
         TaskAssign: {
             assigneeId: components["schemas"]["Id"];
+            expectedVersion?: components["schemas"]["ExpectedVersion"];
         };
         TaskComplete: {
             /** @description Что сделано. Фото — отдельным запросом (позже) */
             note?: string;
+            expectedVersion?: components["schemas"]["ExpectedVersion"];
         };
         TaskClassify: {
             workTypeId: components["schemas"]["Id"];
             /** @description Если не указана — служба вида работ, иначе служба по умолчанию */
             serviceId?: components["schemas"]["Id"];
+            expectedVersion?: components["schemas"]["ExpectedVersion"];
         };
         TaskCancel: {
             reason: string;
+            expectedVersion?: components["schemas"]["ExpectedVersion"];
         };
         /**
          * @description Код подключения, например `accounting` — учётная система организации
@@ -1726,6 +1955,11 @@ export interface components {
         TaskId: components["schemas"]["Id"];
         /** @description Метка продолжения списка из прошлого ответа */
         Cursor: string;
+        /**
+         * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+         *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+         */
+        IdempotencyKey: string;
         Limit: number;
     };
     requestBodies: never;
@@ -2330,7 +2564,33 @@ export interface operations {
                 /** @description Метка продолжения списка из прошлого ответа */
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
-                status?: components["schemas"]["TaskStatus"];
+                /** @description Один или несколько статусов (`status=new&status=assigned`) */
+                status?: components["schemas"]["TaskStatus"][];
+                /** @description Поиск: короткий номер (`1495` или `№1495`), часть адреса, телефона (последние цифры), заголовка или текста обращения */
+                q?: string;
+                /** @description Только задачи этой службы (ЖЭУ, Аварийная, Электрослужба и т. п.) */
+                serviceId?: components["schemas"]["Id"];
+                /** @description Только задачи этого исполнителя («мои» — свой userId из `GET /me`) */
+                assigneeId?: components["schemas"]["Id"];
+                /** @description Только задачи без исполнителя */
+                unassigned?: boolean;
+                houseId?: components["schemas"]["Id"];
+                source?: "manual" | "call" | "messenger";
+                /** @description Обращение поступило не раньше (receivedAt) */
+                from?: string;
+                /** @description Обращение поступило раньше этого времени (receivedAt) */
+                to?: string;
+                /** @description Только открытые задачи с прошедшим сроком */
+                overdue?: boolean;
+                /** @description «Тихие» задачи из прошлого (только учёт). По умолчанию false — их в списке нет; true — только они */
+                quiet?: boolean;
+                /**
+                 * @description Очередь своих служб, которую можно взять себе (`POST /tasks/{id}/take`): новые без исполнителя.
+                 *     Для работника с правом tasks.complete — даже если он видит только свои задачи
+                 */
+                available?: boolean;
+                /** @description created — новые сверху (по умолчанию). due — срочные сверху: «возможная авария», затем по сроку */
+                sort?: "created" | "due";
                 /** @description Только задачи, где программа не уверена */
                 needsAttention?: boolean;
                 /** @description Только задачи, поднятые выше (просрочены или не взяты вовремя) */
@@ -2361,7 +2621,13 @@ export interface operations {
     createTask: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -2384,6 +2650,32 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    countTasks: {
+        parameters: {
+            query?: {
+                serviceId?: components["schemas"]["Id"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ответ */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskCounts"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             default: components["responses"]["Error"];
         };
     };
@@ -2413,10 +2705,194 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
-    assignTask: {
+    getTaskHistory: {
         parameters: {
             query?: never;
             header?: never;
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ответ */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskHistory"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    resolveTask: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskResolve"];
+            };
+        };
+        responses: {
+            /** @description Задача закрыта без выезда */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    transferTask: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskTransfer"];
+            };
+        };
+        responses: {
+            /** @description Задача передана */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    returnTask: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskReturn"];
+            };
+        };
+        responses: {
+            /** @description Задача возвращена исполнителю */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    takeTask: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TaskVersionCheck"];
+            };
+        };
+        responses: {
+            /** @description Задача назначена мне */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    assignTask: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
             path: {
                 taskId: components["parameters"]["TaskId"];
             };
@@ -2448,13 +2924,23 @@ export interface operations {
     startTask: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
             path: {
                 taskId: components["parameters"]["TaskId"];
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TaskVersionCheck"];
+            };
+        };
         responses: {
             /** @description Задача в работе */
             200: {
@@ -2475,7 +2961,13 @@ export interface operations {
     completeTask: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
             path: {
                 taskId: components["parameters"]["TaskId"];
             };
@@ -2507,13 +2999,23 @@ export interface operations {
     confirmTask: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
             path: {
                 taskId: components["parameters"]["TaskId"];
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TaskVersionCheck"];
+            };
+        };
         responses: {
             /** @description Задача закрыта */
             200: {
@@ -2534,7 +3036,13 @@ export interface operations {
     classifyTask: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
             path: {
                 taskId: components["parameters"]["TaskId"];
             };
@@ -2566,7 +3074,13 @@ export interface operations {
     cancelTask: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
             path: {
                 taskId: components["parameters"]["TaskId"];
             };

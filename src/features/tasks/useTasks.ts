@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { loadDirectory, loadTasks } from '../../api/load';
+import { loadDirectory, loadQuietTotal, loadTasks, searchTasks } from '../../api/load';
 import type { Task } from '../../api/types';
 import type { Can } from '../../app/rights';
 import { useLoad } from '../../app/useLoad';
@@ -27,8 +27,26 @@ function closedOk(t: Task, f: Filters, now: number): boolean {
   return at >= (f.closed === 'today' ? start.getTime() : now - 7 * 86400000);
 }
 
+// Поиск идёт в ядре по всем заявкам (и по старым закрытым): номер, адрес, телефон, текст.
+// Пока ответа нет, показываем совпадения среди загруженных.
+function useSearch(q: string) {
+  const [found, setFound] = useState<{ q: string; items: Task[] } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const want = q.trim();
+  useEffect(() => {
+    if (want.length < 2) return;
+    let live = true;
+    const id = setTimeout(() => {
+      searchTasks(want).then((items) => { if (live) { setFound({ q: want, items }); setFailed(false); } }, () => { if (live) setFailed(true); });
+    }, 350);
+    return () => { live = false; clearTimeout(id); };
+  }, [want]);
+  return { items: want.length >= 2 && found?.q === want ? found.items : null, failed: want.length >= 2 && failed };
+}
+
 export function useTasks(can: Can) {
   const tasks = useLoad(loadTasks, 20_000);
+  const quietTotal = useLoad(loadQuietTotal);
   const dir = useLoad(() => loadDirectory(can));
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -41,14 +59,18 @@ export function useTasks(can: Can) {
   const [q, setQ] = useState('');
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const all = useMemo(() => tasks.data ?? [], [tasks.data]);
-  const pass = (t: Task) => matches(t, q, names.unitOfHouse(t.address.houseId)) && closedOk(t, filters, now)
+  const search = useSearch(q);
+  const pool = search.items ?? all;
+  const pass = (t: Task) => (search.items ? true : matches(t, q, names.unitOfHouse(t.address.houseId)) && closedOk(t, filters, now))
     && (!filters.unit || names.unitOfHouse(t.address.houseId) === filters.unit)
     && (!filters.service || t.serviceId === filters.service)
     && (!filters.who || t.assigneeId === filters.who)
     && (!filters.source || t.source.kind === filters.source);
-  const list = sortTasks(all.filter((t) => inTab(tab, t, now) && pass(t)), now);
+  // При поиске вкладка не важна: показываем все найденные.
+  const list = sortTasks(pool.filter((t) => (search.items ? true : inTab(tab, t, now)) && pass(t)), now);
   const count = (k: TabKey) => all.filter((t) => inTab(k, t, now) && closedOk(t, NO_FILTERS, now)).length;
-  const quiet = all.filter((t) => t.quiet).length;
-  return { tasks, dir, names, now, tabs, tab, setTab, q, setQ, filters, setFilters, all, list, count, quiet };
+  const quiet = quietTotal.data ?? 0;
+  const searching = search.items !== null;
+  return { tasks, dir, names, now, tabs, tab, setTab, q, setQ, filters, setFilters, all, pool, list, count, quiet, searching, searchFailed: search.failed };
 }
 export type TasksState = ReturnType<typeof useTasks>;

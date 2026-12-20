@@ -6,9 +6,10 @@ const at = (m: number) => new Date(now + m * 60000).toISOString();
 const S = { jeu1: 's1', jeu2: 's2', avar: 's3', disp: 's0' };
 const base = { orgId: 'o', description: null, source: { kind: 'call', externalId: null }, assigneeId: null, needsAttention: false,
   attentionReason: null, quiet: false, escalationLevel: 0, escalatedAt: null, startedAt: null, externalDueAt: null,
-  emergencyGroup: null, externalState: null, resultNote: null, closedAt: null };
+  emergencyGroup: null, externalState: null, resultNote: null, closedAt: null, resolution: null, cancelReason: null,
+  returnReason: null, transferReason: null, version: 1 };
 function t(i: number, over: Record<string, unknown>) {
-  return { ...base, id: `t${i}`, workTypeId: 'w1', title: 'Нет горячей воды', serviceId: S.jeu1, status: 'new', dueAt: at(400 - i * 7),
+  return { ...base, id: `t${i}`, number: 1400 + i, workTypeId: 'w1', title: 'Нет горячей воды', serviceId: S.jeu1, status: 'new', dueAt: at(400 - i * 7),
     address: { text: `ул. Учебная, ${i % 9 + 1}`, houseId: `h${i % 9}`, premise: `кв. ${i * 3}`, entrance: null },
     applicantPhone: `+7 900 000-00-${String(i).padStart(2, '0')}`, receivedAt: at(-i * 9), createdAt: at(-i * 9), ...over };
 }
@@ -34,11 +35,11 @@ const DIR = {
   houseService: Array.from({ length: 13 }, (_, i) => ({ houseId: `h${i}`, serviceId: i % 2 ? S.jeu2 : S.jeu1 })),
 };
 const ME = { userId: 'u', orgId: 'o', name: 'Иванова Елена', roles: ['dispatcher'],
-  grants: ['tasks.view', 'tasks.create', 'tasks.assign', 'tasks.cancel', 'people.view', 'services.view'].map((p) => ({ permission: p, scope: 'org' })) };
+  grants: ['tasks.view', 'tasks.create', 'tasks.assign', 'tasks.cancel', 'tasks.resolve', 'people.view', 'services.view'].map((p) => ({ permission: p, scope: 'org' })) };
 
-export interface Mock { calls: { method: string; path: string; body: unknown }[]; tasks: typeof TASKS }
+export interface Mock { calls: { method: string; path: string; body: unknown; key: string | undefined }[]; tasks: typeof TASKS }
 
-export async function mockCore(page: Page, opts: { signedIn?: boolean; fail?: boolean } = {}): Promise<Mock> {
+export async function mockCore(page: Page, opts: { signedIn?: boolean; fail?: boolean; stale?: boolean } = {}): Promise<Mock> {
   const m: Mock = { calls: [], tasks: structuredClone(TASKS) };
   if (opts.signedIn !== false) {
     await page.addInitScript(() => localStorage.setItem('urbelyx.session', JSON.stringify({ token: 'x', expiresAt: '2999-01-01T00:00:00Z', mustChangePassword: false })));
@@ -47,7 +48,7 @@ export async function mockCore(page: Page, opts: { signedIn?: boolean; fail?: bo
     const url = new URL(route.request().url());
     const path = url.pathname.replace(/^\/api/, '');
     const method = route.request().method();
-    m.calls.push({ method, path, body: route.request().postDataJSON?.() ?? null });
+    m.calls.push({ method, path, body: route.request().postDataJSON?.() ?? null, key: route.request().headers()['idempotency-key'] });
     if (opts.fail) return route.fulfill({ status: 503, json: { code: 'unavailable', message: 'Ядро недоступно' } });
     const json = (body: unknown, status = 200) => route.fulfill({ status, json: body });
     if (path === '/auth/login') return json({ token: 'x', expiresAt: '2999-01-01T00:00:00Z', mustChangePassword: false });
@@ -56,14 +57,30 @@ export async function mockCore(page: Page, opts: { signedIn?: boolean; fail?: bo
     if (path === '/people') return json({ items: DIR.people });
     if (path === '/work-types') return json({ items: DIR.workTypes });
     if (path === '/houses/services') return json({ items: DIR.houseService });
-    if (path === '/tasks' && method === 'GET') return json({ items: m.tasks.filter((x) => x.status === url.searchParams.get('status')), nextCursor: null });
-    const act = /^\/tasks\/(t\d+)\/(classify|assign|cancel|confirm)$/.exec(path);
+    if (path === '/tasks' && method === 'GET') {
+      const st = url.searchParams.getAll('status');
+      const quiet = url.searchParams.get('quiet') === 'true';
+      const q = (url.searchParams.get('q') ?? '').replace(/^№/, '');
+      const items = m.tasks.filter((x) => (!st.length || st.includes(x.status)) && x.quiet === quiet
+        && (!q || String(x.number) === q || x.address.text.includes(q) || x.title.toLowerCase().includes(q.toLowerCase())));
+      return json({ items: items.slice(0, Number(url.searchParams.get('limit') ?? 50)), nextCursor: null, total: items.length });
+    }
+    const hist = /^\/tasks\/(t\d+)\/history$/.exec(path);
+    if (hist) return json({ items: [{ at: at(-30), action: 'created', actorId: null, actorName: null }, { at: at(-5), action: 'assign', actorId: 'u', actorName: 'Иванова Елена', assigneeName: 'Петров А. С.' }] });
+    const act = /^\/tasks\/(t\d+)\/(classify|assign|cancel|confirm|resolve|transfer|return)$/.exec(path);
     if (act) {
       const x = m.tasks.find((y) => y.id === act[1])!;
       const body = route.request().postDataJSON?.() ?? {};
+      if (opts.stale || body.expectedVersion !== x.version) return json({ code: 'stale_version', message: 'Задачу уже изменили' }, 409);
+      x.version += 1;
+      const closed = { closedAt: new Date().toISOString() };
       if (act[2] === 'classify') Object.assign(x, { workTypeId: body.workTypeId, serviceId: body.serviceId ?? S.jeu1, needsAttention: false, attentionReason: null });
       if (act[2] === 'assign') Object.assign(x, { assigneeId: body.assigneeId, status: 'assigned' });
-      if (act[2] === 'cancel') Object.assign(x, { status: 'cancelled', closedAt: new Date().toISOString() });
+      if (act[2] === 'cancel') Object.assign(x, { status: 'cancelled', cancelReason: body.reason, ...closed });
+      if (act[2] === 'resolve') Object.assign(x, { status: 'closed', resolution: body.kind, resultNote: body.note, ...closed });
+      if (act[2] === 'transfer') Object.assign(x, { serviceId: body.serviceId, assigneeId: null, status: 'new', transferReason: body.reason });
+      if (act[2] === 'return') Object.assign(x, { status: 'in_progress', returnReason: body.reason });
+      if (act[2] === 'confirm') Object.assign(x, { status: 'closed', ...closed });
       return json(x);
     }
     return json({ code: 'not_found', message: 'Нет такого запроса' }, 404);

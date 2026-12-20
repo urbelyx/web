@@ -16,7 +16,7 @@ export function TasksScreen({ can, onNeed }: { me: Me; can: Can; onNeed: (n: num
   const toast = useToast();
   const [selId, setSelId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  const sel = st.all.find((t) => t.id === selId) ?? st.list[0] ?? null;
+  const sel = st.pool.find((t) => t.id === selId) ?? st.all.find((t) => t.id === selId) ?? st.list[0] ?? null;
   const need = st.count('need');
   useEffect(() => {
     onNeed(can('tasks.assign') ? need : 0);
@@ -34,7 +34,7 @@ export function TasksScreen({ can, onNeed }: { me: Me; can: Can; onNeed: (n: num
     <div className="body">
       <div className="top">
         <label className="search"><Icon name="search" />
-          <input id="q" placeholder={can('tasks.assign') ? 'Адрес, телефон или текст' : 'Адрес или текст'} value={st.q} onChange={(e) => st.setQ(e.target.value)} />
+          <input id="q" placeholder={can('tasks.assign') ? 'Номер, адрес, телефон или текст' : 'Номер, адрес или текст'} aria-label="Поиск по всем заявкам" value={st.q} onChange={(e) => st.setQ(e.target.value)} />
         </label>
         <div className="r">{st.tasks.at && <span className="stek" title="Список обновляется сам каждые 20 секунд">Обновлено {new Date(st.tasks.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</span>}</div>
       </div>
@@ -42,7 +42,8 @@ export function TasksScreen({ can, onNeed }: { me: Me; can: Can; onNeed: (n: num
         <div className="mainc">
           <EmergencyBar st={st} onShow={() => st.setTab('emg')} />
           <div className="box">
-            <Tabs st={st} />
+            {st.searching ? <div className="found">Поиск по всем заявкам: найдено {st.list.length}{st.list.length === 200 ? ' (показаны первые 200)' : ''}. <button className="lnk" onClick={() => st.setQ('')}>Очистить</button></div> : <Tabs st={st} />}
+            {st.searchFailed && <div className="err" role="status"><span>Поиск в ядре не ответил. Показаны совпадения среди загруженных заявок.</span></div>}
             <Filters st={st} can={can} />
             <TaskTable st={st} selId={sel?.id ?? null} onPick={choose} />
           </div>
