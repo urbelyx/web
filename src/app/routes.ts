@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import type { Can } from './rights';
 
 // Разделы панели. Пункт меню виден только тому, у кого есть право (из GET /me); проверяет всё равно ядро.
-export type RouteKey = 'tasks' | 'duty' | 'notices' | 'people' | 'services' | 'houses' | 'reference' | 'calls' | 'absences' | 'journal' | 'settings' | 'debts' | 'power' | 'profile';
+export type RouteKey = 'tasks' | 'duty' | 'notices' | 'people' | 'services' | 'houses' | 'reference' | 'calls' | 'absences' | 'journal' | 'settings' | 'debts' | 'power' | 'accounts' | 'profile';
 export interface Route { key: RouteKey; title: string; icon: string; right: string; group: 'work' | 'org' | 'me' }
 
 export const ROUTES: Route[] = [
   { key: 'tasks', title: 'Заявки', icon: 'tasks', right: 'tasks.view', group: 'work' },
   { key: 'duty', title: 'Дежурства', icon: 'duty', right: 'services.view', group: 'work' },
   { key: 'absences', title: 'Отсутствия', icon: 'away', right: 'services.view', group: 'work' },
+  { key: 'accounts', title: 'Жители', icon: 'user', right: 'accounts.view', group: 'work' },
   { key: 'debts', title: 'Должники', icon: 'rub', right: 'debts.view', group: 'work' },
   { key: 'power', title: 'Свет должникам', icon: 'bolt', right: 'power.manage', group: 'work' },
   { key: 'notices', title: 'Оповещения', icon: 'notices', right: 'tasks.view', group: 'work' },

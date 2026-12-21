@@ -5,7 +5,7 @@ import { useLoad } from '../../app/useLoad';
 import { Toast, useToast } from '../../ui/Toast';
 import { useRun } from '../tasks/actions/useRun';
 
-type Flag = 'messengerLogin' | 'aiSuggestions' | 'residentReplies';
+type Flag = 'messengerLogin' | 'aiSuggestions' | 'residentReplies' | 'residentAccounts' | 'meterReminders';
 const FLAGS: { key: Flag; title: string; on: string; off: string }[] = [
   { key: 'messengerLogin', title: 'Вход в приложение через MAX',
     on: 'Сотрудник, который связал свой MAX в профиле приложения, может входить без пароля: подтверждает вход в MAX.',
@@ -16,6 +16,12 @@ const FLAGS: { key: Flag; title: string; on: string; off: string }[] = [
   { key: 'residentReplies', title: 'Ответ жителю из заявки',
     on: 'В заявке из чата MAX появится поле «Ответить жителю». Сообщение отправит бот, житель его увидит.',
     off: 'Из панели жителям ничего не отправляется.' },
+  { key: 'residentAccounts', title: 'Лицевой счёт жителя в боте',
+    on: 'В боте появится «Мой лицевой счёт». Житель делится номером кнопкой MAX, называет номер счёта и сумму из квитанции; если телефон не совпал с учётной системой — решает сотрудник в разделе «Жители». После этого житель видит долг, квитанцию и сроки поверки.',
+    off: 'Бот о счетах и долгах ничего не говорит.' },
+  { key: 'meterReminders', title: 'Напоминания о поверке счётчиков',
+    on: 'Жителям с подтверждённым лицевым счётом бот один раз напомнит о поверке за 30 дней до срока, днём. Работает только вместе с «Лицевой счёт жителя в боте».',
+    off: 'Бот о поверке не напоминает.' },
 ];
 
 function Row({ f, value, onSaved }: { f: (typeof FLAGS)[number]; value: boolean; onSaved: (t: string) => void }) {
