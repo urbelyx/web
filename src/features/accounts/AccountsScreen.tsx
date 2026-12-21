@@ -6,6 +6,7 @@ import { Icon } from '../../ui/icons';
 import { Card } from './Card';
 import { House } from './House';
 import { Links } from './Links';
+import { Readings } from './Readings';
 
 type Found = { items: AccountRef[]; total: number };
 
@@ -44,7 +45,7 @@ export function AccountsScreen({ can }: { can: Can }) {
   const [offset, setOffset] = useState(0);
   const [sel, setSel] = useState<string | null>(null);
   const [house, setHouse] = useState<string | null>(null);
-  const [tab, setTab] = useState<'find' | 'links'>('find');
+  const [tab, setTab] = useState<'find' | 'links' | 'readings'>('find');
   const found = useSearch(q, offset);
   const open = (id: string) => { setSel(id); setHouse(null); };
   return (
@@ -52,13 +53,14 @@ export function AccountsScreen({ can }: { can: Can }) {
       <div className="top">
         <label className="search"><Icon name="search" /><input placeholder="Номер лицевого счёта или «ленина 5 кв 12»" aria-label="Найти лицевой счёт" value={q}
           onChange={(e) => { setQ(e.target.value); setOffset(0); setTab('find'); }} /></label>
-        {can('accounts.confirm') && <div className="tabs" role="tablist" aria-label="Раздел">
+        {(can('accounts.confirm') || can('readings.manage')) && <div className="tabs" role="tablist" aria-label="Раздел">
           <button role="tab" aria-selected={tab === 'find'} className={tab === 'find' ? 'on' : ''} onClick={() => setTab('find')}>Поиск</button>
-          <button role="tab" aria-selected={tab === 'links'} className={tab === 'links' ? 'on' : ''} onClick={() => setTab('links')}>Привязки из бота</button></div>}
+          {can('accounts.confirm') && <button role="tab" aria-selected={tab === 'links'} className={tab === 'links' ? 'on' : ''} onClick={() => setTab('links')}>Привязки из бота</button>}
+          {can('readings.manage') && <button role="tab" aria-selected={tab === 'readings'} className={tab === 'readings' ? 'on' : ''} onClick={() => setTab('readings')}>Показания</button>}</div>}
       </div>
       <div className="content">
         <div className="mainc">
-          {tab === 'links' ? <Links onOpen={open} /> : <div className="box">
+          {tab === 'links' ? <Links onOpen={open} /> : tab === 'readings' ? <Readings onOpen={open} /> : <div className="box">
             {found.error != null && <div className="err" role="alert">{errorText(found.error)}</div>}
             {found.data ? <Results r={found.data} sel={sel} onPick={open} offset={offset} onGo={setOffset} />
               : <div className="empty"><b>Найдите лицевой счёт</b>Номер из квитанции или адрес с квартирой.</div>}

@@ -1850,6 +1850,144 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/meter-submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Показания от жителей */
+        get: operations["listMeterSubmissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/meter-submissions/{submissionId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Принять показание на проверке
+         * @description Только показание со статусом review (иначе 409). В журнал — `readings.accepted`.
+         */
+        post: operations["acceptMeterSubmission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/meter-submissions/{submissionId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Не принимать показание
+         * @description Показание review или accepted, ещё не в файле (иначе 409). Бот жителю не пишет. В журнал — `readings.rejected`.
+         */
+        post: operations["rejectMeterSubmission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/readings-exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Файлы показаний */
+        get: operations["listReadingsExports"];
+        put?: never;
+        /**
+         * Собрать файл показаний
+         * @description Только вручную и только при галочке readingsExport (иначе 409 `readings_export_off`). Берёт все принятые показания (по одному на прибор — последнее). Нечего выгружать — 409 `nothing_to_export`. Пока прошлый файл не проверен или не отброшен — 409 `export_pending`. В журнал — `readings.export_built`.
+         */
+        post: operations["buildReadingsExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/readings-exports/{exportId}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Скачать файл показаний
+         * @description Файл для «Обмена с Android» учётной системы. В журнал — `readings.export_downloaded`.
+         */
+        get: operations["downloadReadingsExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/readings-exports/{exportId}/checked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Отметить: проверен и загружен сотрудником
+         * @description Только файл built (иначе 409). В журнал — `readings.export_checked`.
+         */
+        post: operations["checkReadingsExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/readings-exports/{exportId}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Отбросить файл
+         * @description Только файл built (иначе 409). Его показания снова accepted. В журнал — `readings.export_discarded`.
+         */
+        post: operations["discardReadingsExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/integration/state": {
         parameters: {
             query?: never;
@@ -3852,6 +3990,77 @@ export interface components {
         AccountLinkPage: {
             items: components["schemas"]["AccountLink"][];
             total: number;
+        };
+        /**
+         * @description review — проверки прошли, но показание необычное (скачок расхода, нет прошлого показания): решает сотрудник;
+         *     accepted — готово к файлу; rejected — не принято (житель увидел причину сразу, или отказал сотрудник);
+         *     exported — попало в файл; replaced — житель передал новое показание по тому же прибору до выгрузки
+         * @enum {string}
+         */
+        SubmissionStatus: "review" | "accepted" | "rejected" | "exported" | "replaced";
+        /**
+         * @description Почему на проверке или почему не принято
+         * @enum {string|null}
+         */
+        SubmissionProblem: "no_previous" | "jump" | "less_than_previous" | "too_long" | "verification_overdue" | "inactive" | "multi_tariff" | "by_staff" | null;
+        MeterSubmission: {
+            id: components["schemas"]["Id"];
+            status: components["schemas"]["SubmissionStatus"];
+            problem: components["schemas"]["SubmissionProblem"];
+            accountId: components["schemas"]["Id"];
+            accountNumber: string;
+            address: string;
+            premise: string | null;
+            /** @description Услуга прибора, например «Х/вода» */
+            service: string;
+            serialNumber: string | null;
+            /**
+             * @description Показание, как передал житель (десятичное число строкой)
+             * @example 125.250
+             */
+            value: string;
+            /** @description Последнее показание в учётной системе на момент приёма */
+            previousValue: string | null;
+            /** Format: date */
+            previousReadOn: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            exportId: string | null;
+        };
+        SubmissionPage: {
+            items: components["schemas"]["MeterSubmission"][];
+            total: number;
+        };
+        /**
+         * @description built — файл собран, ждёт проверки сотрудником на копии базы; checked — сотрудник отметил, что проверил и загрузил сам;
+         *     discarded — файл отброшен, его показания снова готовы к следующему файлу
+         * @enum {string}
+         */
+        ReadingsExportStatus: "built" | "checked" | "discarded";
+        ReadingsExport: {
+            id: components["schemas"]["Id"];
+            status: components["schemas"]["ReadingsExportStatus"];
+            /** @description Сколько приборов в файле */
+            rows: number;
+            /** @example X_21122026_1.xml */
+            fileName: string;
+            sha256: string;
+            /** Format: date-time */
+            createdAt: string;
+            createdByName: string | null;
+            /** Format: date-time */
+            decidedAt: string | null;
+            decidedByName: string | null;
+            note: string | null;
+        };
+        ReadingsExportPage: {
+            items: components["schemas"]["ReadingsExport"][];
+            total: number;
+        };
+        ExportDecision: {
+            /** @description Что показала проверка на копии базы */
+            note?: string;
         };
         /**
          * @description Поток данных подключения
@@ -7668,6 +7877,233 @@ export interface operations {
                     "application/json": components["schemas"]["AccountLink"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listMeterSubmissions: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["SubmissionStatus"];
+                limit?: components["parameters"]["Limit"];
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Показания, новые сверху */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmissionPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    acceptMeterSubmission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submissionId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Показание */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeterSubmission"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    rejectMeterSubmission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submissionId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Показание */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeterSubmission"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listReadingsExports: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Файлы, новые сверху */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadingsExportPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    buildReadingsExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Собранный файл */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadingsExport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    downloadReadingsExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exportId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Файл XML */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/xml": string;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    checkReadingsExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exportId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ExportDecision"];
+            };
+        };
+        responses: {
+            /** @description Файл */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadingsExport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    discardReadingsExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exportId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ExportDecision"];
+            };
+        };
+        responses: {
+            /** @description Файл */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadingsExport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
