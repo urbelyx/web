@@ -404,6 +404,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Запросы на разбор текста, которые помощнику нужно выполнить
+         * @description Выданный запрос снова не выдаётся. Ответ после `deadlineAt` ядро не использует (житель уже получил ответ по правилам).
+         *     `wait` — сколько секунд ждать, если очередь пуста (длинный опрос).
+         */
+        get: operations["takeAiRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/requests/{requestId}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ответ помощника на запрос разбора
+         * @description `accepted: false` — ответ опоздал или житель успел дописать (запрос устарел); ядро разобрало текст правилами.
+         *     Ярлык не из списков запроса ядро не принимает.
+         */
+        post: operations["answerAiRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tasks/{taskId}/ai-suggestions": {
         parameters: {
             query?: never;
@@ -1585,6 +1627,229 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/integration/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Оплаты по лицевым счетам (только новые и изменённые) */
+        post: operations["pushPayments"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integration/receipt-snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Квитанции за месяц (снимок) */
+        post: operations["pushReceiptSnapshot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integration/meters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Приборы учёта (полный список) */
+        post: operations["pushMeters"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integration/readings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Показания приборов учёта (только новые и изменённые) */
+        post: operations["pushReadings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integration/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Контакты лицевых счетов (полный список) */
+        post: operations["pushContacts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Найти лицевой счёт
+         * @description По номеру лицевого счёта (точно) или по адресу «улица дом кв N». Открытие карточки пишется в журнал, поиск — нет.
+         */
+        get: operations["listAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounts/{accountId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Карточка жителя по лицевому счёту
+         * @description Адрес, плательщик и телефоны, долг, квитанция за последний месяц, последние оплаты, приборы, задачи по адресу.
+         *     Открытие пишется в журнал (`accounts.card_opened`, только номер записи).
+         */
+        get: operations["getAccountCard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/houses/{houseId}/card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Карточка дома
+         * @description ЖЭУ, этажи, год, сколько счетов и должников, приборы с прошедшей поверкой, задачи по дому. Без личных данных.
+         */
+        get: operations["getHouseCard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Привязки жителей к счетам */
+        get: operations["listAccountLinks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account-links/{linkId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Подтвердить привязку
+         * @description Только привязку в ожидании (иначе 409). В журнал — `accounts.link_confirmed`.
+         */
+        post: operations["confirmAccountLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account-links/{linkId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Отказать в привязке
+         * @description Только привязку в ожидании (иначе 409). Сам бот жителю не пишет — житель увидит «обратитесь в абонентский отдел», когда снова откроет «Мой лицевой счёт».
+         */
+        post: operations["rejectAccountLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account-links/{linkId}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Снять привязку
+         * @description Действующую привязку (иначе 409). Житель больше не видит счёт в боте.
+         */
+        post: operations["revokeAccountLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/integration/state": {
         parameters: {
             query?: never;
@@ -1916,6 +2181,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/debts/premises/{premiseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Карточка помещения с долгом
+         * @description Помещение из последнего снимка. Без ФИО и номера лицевого счёта.
+         */
+        get: operations["getDebtPremise"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/power/candidates": {
         parameters: {
             query?: never;
@@ -2118,6 +2403,9 @@ export interface components {
                 messengerLogin: boolean;
                 aiSuggestions: boolean;
                 residentReplies: boolean;
+                residentAccounts: boolean;
+                meterReminders: boolean;
+                readingsExport: boolean;
             };
             /** @description Свои службы и должность в каждой (для отборов «моя служба») */
             memberships?: {
@@ -2323,6 +2611,56 @@ export interface components {
              * @enum {string}
              */
             status: "accepted" | "rejected" | "outdated";
+        };
+        AiLabel: {
+            code: string;
+            /** @description Что значит ярлык (для подсказки ИИ) */
+            title: string;
+        };
+        AiRequest: {
+            id: components["schemas"]["Id"];
+            /**
+             * @description resident_text — сообщение жителя в личном диалоге с ботом
+             * @enum {string}
+             */
+            purpose: "resident_text";
+            /** @description Обезличенный текст */
+            text: string;
+            /** @description Что хочет житель — допустимые значения intent */
+            intents: components["schemas"]["AiLabel"][];
+            /** @description Виды неисправности — допустимые значения problem */
+            problems: components["schemas"]["AiLabel"][];
+            /** @description Темы справки — допустимые значения reference */
+            references: components["schemas"]["AiLabel"][];
+            /** Format: date-time */
+            deadlineAt: string;
+        };
+        AiRequestPage: {
+            items: components["schemas"]["AiRequest"][];
+        };
+        AiUnderstanding: {
+            intent: string;
+            /** @description Код вида неисправности из списка или null */
+            problem: string | null;
+            /** @description Возможна опасность для людей или имущества сейчас */
+            hazard: boolean;
+            /** @description Код темы справки из списка или null */
+            reference: string | null;
+            confidence: number;
+        };
+        AiAnswer: {
+            /** @description false — ИИ-сервис не ответил или ответ не прошёл проверку помощника */
+            ok: boolean;
+            result?: components["schemas"]["AiUnderstanding"];
+            /** @description Короткий код сбоя (timeout, quota, bad_response…), без текста ответа сервиса */
+            error?: string;
+            model?: string;
+            latencyMs?: number;
+            inputTokens?: number;
+            outputTokens?: number;
+        };
+        AiAnswerAccepted: {
+            accepted: boolean;
         };
         ResidentReply: {
             text: string;
@@ -2886,6 +3224,10 @@ export interface components {
             emergency: number;
             /** @description Открытые, назначенные мне */
             mine: number;
+            /** @description Новые (status=new), с исполнителем и без; столько же вернёт `GET /tasks?status=new` в total */
+            new: number;
+            /** @description Открытые, поднятые выше по срокам (escalation_level > 0); столько же, сколько `GET /tasks?escalated=true` */
+            escalated: number;
         };
         Workload: {
             items: {
@@ -3249,10 +3591,273 @@ export interface components {
             } | null;
         };
         /**
+         * @description Сумма в рублях строкой, без округлений; минус — переплата или возврат
+         * @example 1234.50
+         */
+        Amount: string;
+        /**
+         * @description Месяц
+         * @example 2026-11
+         */
+        Period: string;
+        /** @description Оплата по лицевому счёту. Повтор того же `externalId` — обновление */
+        Payment: {
+            externalId: components["schemas"]["ExternalId"];
+            accountExternalId: components["schemas"]["ExternalId"];
+            /** Format: date */
+            paidOn: string;
+            amount: components["schemas"]["Amount"];
+            /** @description За какой месяц платёж, если внешняя система это знает */
+            period?: components["schemas"]["Period"] | null;
+            /** @description Как оплачено — банк или канал, например «Банк онлайн». Без данных плательщика */
+            channel?: string | null;
+        };
+        PaymentBatch: components["schemas"]["BatchMeta"] & {
+            items: components["schemas"]["Payment"][];
+        };
+        NullableAmount: components["schemas"]["Amount"] | null;
+        /** @description Итог квитанции по лицевому счёту за месяц — как напечатано */
+        Receipt: {
+            accountExternalId: components["schemas"]["ExternalId"];
+            openingBalance?: components["schemas"]["NullableAmount"];
+            charged?: components["schemas"]["NullableAmount"];
+            paid?: components["schemas"]["NullableAmount"];
+            toPay: components["schemas"]["Amount"];
+            closingBalance?: components["schemas"]["NullableAmount"];
+        };
+        /**
+         * @description Квитанции за месяц. Части одного снимка несут одинаковые `period` и `cursor`; снимок месяца
+         *     заменяет прежний, только когда пришла его последняя часть (`fullEnd: true`)
+         */
+        ReceiptSnapshotBatch: components["schemas"]["BatchMeta"] & {
+            period: components["schemas"]["Period"];
+            complete: boolean;
+            items: components["schemas"]["Receipt"][];
+        };
+        /** Format: date */
+        NullableDate: string | null;
+        /** @description Прибор учёта лицевого счёта */
+        Meter: {
+            externalId: components["schemas"]["ExternalId"];
+            accountExternalId: components["schemas"]["ExternalId"];
+            /** @description Что учитывает, как пишет организация, например «Холодная вода» */
+            service: string;
+            /** @description Заводской номер */
+            serialNumber?: string | null;
+            /** @description Разрядность (знаков до запятой) */
+            digits?: number | null;
+            installedOn?: components["schemas"]["NullableDate"];
+            verifiedOn?: components["schemas"]["NullableDate"];
+            nextVerificationOn?: components["schemas"]["NullableDate"];
+            /** @description Сколько зон учёта (день/ночь/пик) */
+            tariffs?: number | null;
+            active: boolean;
+        };
+        MeterBatch: components["schemas"]["BatchMeta"] & {
+            items: components["schemas"]["Meter"][];
+        };
+        /** @description Показание прибора учёта */
+        Reading: {
+            externalId: components["schemas"]["ExternalId"];
+            meterExternalId: components["schemas"]["ExternalId"];
+            accountExternalId: components["schemas"]["ExternalId"];
+            /** Format: date */
+            readOn: string;
+            period?: components["schemas"]["Period"] | null;
+            value: string;
+            consumption?: string | null;
+            /** @description Код способа ввода во внешней системе, как есть */
+            inputType?: string | null;
+            /** @description Зона многотарифного прибора (0 — день или одна зона, 1 — ночь, 2 — пик) */
+            tariff?: number | null;
+        };
+        ReadingBatch: components["schemas"]["BatchMeta"] & {
+            items: components["schemas"]["Reading"][];
+        };
+        ContactPhone: {
+            /** @description Номер только цифрами */
+            number: string;
+            /**
+             * @default other
+             * @enum {string}
+             */
+            kind: "mobile" | "landline" | "other";
+            actualizedOn?: components["schemas"]["NullableDate"];
+        };
+        /**
+         * @description Контакты лицевого счёта: плательщик и телефоны. Личные данные: ядро хранит их только у себя,
+         *     не пишет в журнал и показывает только по праву `accounts.view`. Нужны для карточки жителя и проверки личности в боте
+         */
+        Contact: {
+            accountExternalId: components["schemas"]["ExternalId"];
+            /** @description Плательщик кратко, «Фамилия И.О.» */
+            payerName?: string | null;
+            /**
+             * @description Плательщик умер по данным учётной системы — бот к нему по имени не обращается, привязку подтверждает сотрудник
+             * @default false
+             */
+            payerDeceased: boolean;
+            phones: components["schemas"]["ContactPhone"][];
+        };
+        /** @description Полный список контактов (`full`); у счетов, которых в нём нет, контакты снимаются */
+        ContactBatch: components["schemas"]["BatchMeta"] & {
+            items: components["schemas"]["Contact"][];
+        };
+        AccountRef: {
+            /** @description Лицевой счёт в копии учётной системы (тот же номер, что помещение в «Должниках») */
+            id: components["schemas"]["Id"];
+            /** @description Номер лицевого счёта, как на квитанции */
+            number: string;
+            houseId: components["schemas"]["Id"] | null;
+            address: string;
+            premise: string | null;
+            active: boolean;
+        };
+        AccountPage: {
+            items: components["schemas"]["AccountRef"][];
+            total: number;
+        };
+        CardPhone: {
+            number: string;
+            /** @enum {string} */
+            kind: "mobile" | "landline" | "other";
+            /** Format: date */
+            actualizedOn: string | null;
+        };
+        /** @description Рубли, два знака после запятой */
+        Money: number;
+        CardDebt: {
+            period: string;
+            amount: components["schemas"]["Money"];
+            months: number;
+            /** Format: date */
+            powerOffSince: string | null;
+        };
+        CardReceipt: {
+            period: string;
+            openingBalance: components["schemas"]["Money"] | null;
+            charged: components["schemas"]["Money"] | null;
+            paid: components["schemas"]["Money"] | null;
+            toPay: components["schemas"]["Money"];
+            closingBalance: components["schemas"]["Money"] | null;
+        };
+        CardPayment: {
+            /** Format: date */
+            paidOn: string;
+            amount: components["schemas"]["Money"];
+            period: string | null;
+            channel: string | null;
+        };
+        CardMeter: {
+            id: components["schemas"]["Id"];
+            service: string;
+            serialNumber: string | null;
+            /** Format: date */
+            verifiedOn: string | null;
+            /** Format: date */
+            nextVerificationOn: string | null;
+            /** @description Срок поверки прошёл */
+            overdue: boolean;
+            tariffs: number | null;
+            /** @description Последнее показание (у многотарифного — каждой зоны в readings) */
+            lastReading: {
+                /** Format: date */
+                readOn: string;
+                value: string;
+            } | null;
+        };
+        CardTask: {
+            id: components["schemas"]["Id"];
+            number: number | null;
+            title: string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AccountCard: components["schemas"]["AccountRef"] & {
+            entrance: string | null;
+            floor: string | null;
+            serviceName: string | null;
+            payerName: string | null;
+            payerDeceased: boolean;
+            phones: components["schemas"]["CardPhone"][];
+            debt: components["schemas"]["CardDebt"] | null;
+            receipt: components["schemas"]["CardReceipt"] | null;
+            /** @description Последние 12 оплат, новые сверху */
+            payments: components["schemas"]["CardPayment"][];
+            /** @description Действующие приборы */
+            meters: components["schemas"]["CardMeter"][];
+            /** @description Последние 10 задач по этому дому и помещению */
+            tasks: components["schemas"]["CardTask"][];
+            /**
+             * @description Привязан ли счёт к жителю в боте
+             * @enum {string|null}
+             */
+            botLink: "pending" | "confirmed" | null;
+            /**
+             * Format: date-time
+             * @description Когда данные учётной системы последний раз читались
+             */
+            dataAt: string | null;
+        };
+        HouseCard: {
+            id: components["schemas"]["Id"];
+            address: string;
+            serviceName: string | null;
+            floors: number | null;
+            entrances: number | null;
+            builtYear: number | null;
+            /** @description Действующих лицевых счетов */
+            accounts: number;
+            debtors: {
+                accounts: number;
+                amount: components["schemas"]["Money"];
+            };
+            /** @description Действующих приборов с прошедшим сроком поверки */
+            metersOverdue: number;
+            openTasks: number;
+            /** @description Последние 10 задач по дому */
+            tasks: components["schemas"]["CardTask"][];
+        };
+        /**
+         * @description pending — счёт и квитанция названы верно, но телефон из мессенджера не совпал с учётной системой: ждёт сотрудника;
+         *     confirmed — привязка действует; rejected — сотрудник отказал; revoked — снята (сменился плательщик или телефон, житель отвязал)
+         * @enum {string}
+         */
+        AccountLinkStatus: "pending" | "confirmed" | "rejected" | "revoked";
+        AccountLink: {
+            id: components["schemas"]["Id"];
+            status: components["schemas"]["AccountLinkStatus"];
+            /**
+             * @description Как подтверждена — совпал телефон или подтвердил сотрудник
+             * @enum {string|null}
+             */
+            method: "phone" | "staff" | null;
+            /**
+             * @description Почему ждёт сотрудника или почему снята
+             * @enum {string|null}
+             */
+            reason: "no_phone" | "phone_mismatch" | "payer_changed" | "phone_removed" | "by_resident" | "by_staff" | null;
+            accountId: components["schemas"]["Id"];
+            accountNumber: string;
+            address: string;
+            premise: string | null;
+            /** @description Имя жителя из мессенджера */
+            residentName: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            decidedAt: string | null;
+        };
+        AccountLinkPage: {
+            items: components["schemas"]["AccountLink"][];
+            total: number;
+        };
+        /**
          * @description Поток данных подключения
          * @enum {string}
          */
-        Stream: "units" | "houses" | "accounts" | "debts" | "calls";
+        Stream: "units" | "houses" | "accounts" | "debts" | "calls" | "payments" | "receipts" | "meters" | "readings" | "contacts";
         IntegrationState: {
             connector: components["schemas"]["Connector"];
             /** Format: date-time */
@@ -3397,6 +4002,28 @@ export interface components {
              * @default false
              */
             residentReplies: boolean;
+            /**
+             * @description Разбор текста жителя помощником (ИИ) в личном диалоге с ботом: что хочет житель, вид неисправности, опасность.
+             *     В ИИ уходит только текст без телефонов, адресов, квартир и имён. Нет ответа за 12 секунд — бот отвечает по правилам.
+             * @default false
+             */
+            residentAi: boolean;
+            /**
+             * @description Счёт жителя в боте: проверка личности (номер кнопкой мессенджера, лицевой счёт, сумма квитанции, телефон в учётной системе)
+             *     и после неё — долг, оплаты, квитанция, приборы. Без галочки бот о счетах молчит
+             * @default false
+             */
+            residentAccounts: boolean;
+            /**
+             * @description Напоминать о поверке приборов учёта — только жителям с подтверждённой привязкой счёта (нужна и галочка residentAccounts)
+             * @default false
+             */
+            meterReminders: boolean;
+            /**
+             * @description Файл показаний для штатной загрузки в учётную систему сотрудником. Только вручную, каждая выгрузка в журнале
+             * @default false
+             */
+            readingsExport: boolean;
         };
         OrgSettingsUpdate: {
             honorDispatcherClosed?: boolean;
@@ -3406,6 +4033,10 @@ export interface components {
             messengerLogin?: boolean;
             aiSuggestions?: boolean;
             residentReplies?: boolean;
+            residentAi?: boolean;
+            residentAccounts?: boolean;
+            meterReminders?: boolean;
+            readingsExport?: boolean;
         };
         HouseNotice: {
             id: components["schemas"]["Id"];
@@ -3539,8 +4170,6 @@ export interface components {
              */
             retry: boolean;
         };
-        /** @description Рубли, два знака после запятой */
-        Money: number;
         Total: {
             /** @description Сколько лицевых счетов */
             accounts: number;
@@ -3609,6 +4238,11 @@ export interface components {
         };
         /** @description Долг одного помещения. Без ФИО и номера лицевого счёта. */
         PremiseDebt: {
+            /**
+             * @description Помещение (лицевой счёт в копии учётной системы) — постоянный номер, не меняется от снимка к снимку.
+             *     Для `GET /debts/premises/{premiseId}`. Не номер лицевого счёта. null — счёта нет в копии.
+             */
+            id: components["schemas"]["Id"] | null;
             houseId: components["schemas"]["Id"] | null;
             /** @description Адрес дома; пусто — дом не найден в реестре */
             address: string;
@@ -3623,11 +4257,24 @@ export interface components {
              * @description Свет отключён с этого дня (по учётной системе)
              */
             powerOffSince?: string | null;
+            /**
+             * Format: date-time
+             * @description «В реестре с» — когда счёт впервые попал в реестр должников (долг за прошлые месяцы или свет отключён).
+             *     Для счетов из первых снимков — время первого снимка (раньше истории нет).
+             */
+            firstSeenAt: string | null;
         };
         PremiseDebtPage: {
             period: string | null;
             items: components["schemas"]["PremiseDebt"][];
             total: number;
+        };
+        /** @description Карточка помещения. Без ФИО и номера лицевого счёта. */
+        PremiseDebtCard: components["schemas"]["PremiseDebt"] & {
+            entrance: string | null;
+            floor: string | null;
+            /** @description Месяц снимка */
+            period: string | null;
         };
         /** @description Помещение-кандидат. Без ФИО и номера лицевого счёта; accountId — служебный номер для выдачи задачи. */
         PowerCandidate: {
@@ -4416,6 +5063,63 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    takeAiRequests: {
+        parameters: {
+            query?: {
+                wait?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Запросы */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiRequestPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    answerAiRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiAnswer"];
+            };
+        };
+        responses: {
+            /** @description Принято */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiAnswerAccepted"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             default: components["responses"]["Error"];
         };
     };
@@ -6641,6 +7345,336 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    pushPayments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentBatch"];
+            };
+        };
+        responses: {
+            /** @description Пачка разобрана; отклонённые записи перечислены */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    pushReceiptSnapshot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptSnapshotBatch"];
+            };
+        };
+        responses: {
+            /** @description Пачка разобрана; отклонённые записи перечислены */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    pushMeters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeterBatch"];
+            };
+        };
+        responses: {
+            /** @description Пачка разобрана; отклонённые записи перечислены */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    pushReadings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadingBatch"];
+            };
+        };
+        responses: {
+            /** @description Пачка разобрана; отклонённые записи перечислены */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    pushContacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactBatch"];
+            };
+        };
+        responses: {
+            /** @description Пачка разобрана; отклонённые записи перечислены */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listAccounts: {
+        parameters: {
+            query: {
+                q: string;
+                houseId?: components["schemas"]["Id"];
+                limit?: components["parameters"]["Limit"];
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Счета */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getAccountCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Карточка */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountCard"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getHouseCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                houseId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Карточка дома */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseCard"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listAccountLinks: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["AccountLinkStatus"];
+                limit?: components["parameters"]["Limit"];
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Привязки, новые сверху */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountLinkPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    confirmAccountLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                linkId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Привязка */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountLink"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    rejectAccountLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                linkId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Привязка */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountLink"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    revokeAccountLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                linkId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Привязка */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountLink"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
     getIntegrationState: {
         parameters: {
             query: {
@@ -7208,7 +8242,15 @@ export interface operations {
                 serviceId?: components["schemas"]["Id"];
                 /** @description Слова адреса; номер квартиры через «кв» (`ленина 5 кв 12`) */
                 q?: string;
-                sort?: "amount" | "months" | "address";
+                /**
+                 * @description `off` — только помещения, где свет отключён по учётной системе (вкладка «Свет отключён»),
+                 *     в том числе без долга за прошлые месяцы
+                 */
+                power?: "off";
+                /** @description Только впервые попавшие в реестр за последние N дней (вкладка «Новые за неделю» — 7) */
+                newDays?: number;
+                /** @description seen — сначала недавно попавшие в реестр */
+                sort?: "amount" | "months" | "address" | "seen";
                 limit?: components["parameters"]["Limit"];
                 offset?: number;
             };
@@ -7230,6 +8272,32 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getDebtPremise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                premiseId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Помещение */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PremiseDebtCard"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             default: components["responses"]["Error"];
         };
     };

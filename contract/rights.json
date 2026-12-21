@@ -1,5 +1,5 @@
 {
-  "contract": "0.26.1",
+  "contract": "0.30.0",
   "permissions": [
     {
       "code": "self.view",
@@ -141,10 +141,32 @@
       ]
     },
     {
+      "code": "ai.understand",
+      "title": "Забирать обезличенные тексты на разбор и возвращать ярлыки (только учётка помощника)",
+      "scopes": [
+        "org"
+      ]
+    },
+    {
       "code": "power.manage",
       "title": "Выдавать задачи на отключение и подключение электроэнергии должникам",
       "scopes": [
         "service",
+        "org"
+      ]
+    },
+    {
+      "code": "accounts.view",
+      "title": "Видеть карточку жителя (лицевой счёт, плательщик, телефоны, долг, оплаты, приборы) и карточку дома",
+      "scopes": [
+        "service",
+        "org"
+      ]
+    },
+    {
+      "code": "accounts.confirm",
+      "title": "Подтверждать и снимать привязку жителя из бота к лицевому счёту",
+      "scopes": [
         "org"
       ]
     }
@@ -206,6 +228,14 @@
         },
         {
           "permission": "services.view",
+          "scope": "org"
+        },
+        {
+          "permission": "accounts.view",
+          "scope": "org"
+        },
+        {
+          "permission": "accounts.confirm",
           "scope": "org"
         }
       ]
@@ -289,6 +319,10 @@
           "scope": "service"
         },
         {
+          "permission": "accounts.view",
+          "scope": "service"
+        },
+        {
           "permission": "people.manage",
           "scope": "service"
         },
@@ -328,6 +362,14 @@
         },
         {
           "permission": "debts.view",
+          "scope": "org"
+        },
+        {
+          "permission": "accounts.view",
+          "scope": "org"
+        },
+        {
+          "permission": "accounts.confirm",
           "scope": "org"
         },
         {
@@ -412,6 +454,10 @@
       "grants": [
         {
           "permission": "ai.propose",
+          "scope": "org"
+        },
+        {
+          "permission": "ai.understand",
           "scope": "org"
         }
       ]
@@ -577,6 +623,20 @@
       "method": "POST",
       "path": "/ai/suggestions/{suggestionId}/decision",
       "permission": "tasks.assign",
+      "public": false
+    },
+    {
+      "operationId": "takeAiRequests",
+      "method": "GET",
+      "path": "/ai/requests",
+      "permission": "ai.understand",
+      "public": false
+    },
+    {
+      "operationId": "answerAiRequest",
+      "method": "POST",
+      "path": "/ai/requests/{requestId}/answer",
+      "permission": "ai.understand",
       "public": false
     },
     {
@@ -1105,6 +1165,90 @@
       "public": false
     },
     {
+      "operationId": "pushPayments",
+      "method": "POST",
+      "path": "/integration/payments",
+      "permission": "integration.push",
+      "public": false
+    },
+    {
+      "operationId": "pushReceiptSnapshot",
+      "method": "POST",
+      "path": "/integration/receipt-snapshots",
+      "permission": "integration.push",
+      "public": false
+    },
+    {
+      "operationId": "pushMeters",
+      "method": "POST",
+      "path": "/integration/meters",
+      "permission": "integration.push",
+      "public": false
+    },
+    {
+      "operationId": "pushReadings",
+      "method": "POST",
+      "path": "/integration/readings",
+      "permission": "integration.push",
+      "public": false
+    },
+    {
+      "operationId": "pushContacts",
+      "method": "POST",
+      "path": "/integration/contacts",
+      "permission": "integration.push",
+      "public": false
+    },
+    {
+      "operationId": "listAccounts",
+      "method": "GET",
+      "path": "/accounts",
+      "permission": "accounts.view",
+      "public": false
+    },
+    {
+      "operationId": "getAccountCard",
+      "method": "GET",
+      "path": "/accounts/{accountId}",
+      "permission": "accounts.view",
+      "public": false
+    },
+    {
+      "operationId": "getHouseCard",
+      "method": "GET",
+      "path": "/houses/{houseId}/card",
+      "permission": "accounts.view",
+      "public": false
+    },
+    {
+      "operationId": "listAccountLinks",
+      "method": "GET",
+      "path": "/account-links",
+      "permission": "accounts.confirm",
+      "public": false
+    },
+    {
+      "operationId": "confirmAccountLink",
+      "method": "POST",
+      "path": "/account-links/{linkId}/confirm",
+      "permission": "accounts.confirm",
+      "public": false
+    },
+    {
+      "operationId": "rejectAccountLink",
+      "method": "POST",
+      "path": "/account-links/{linkId}/reject",
+      "permission": "accounts.confirm",
+      "public": false
+    },
+    {
+      "operationId": "revokeAccountLink",
+      "method": "POST",
+      "path": "/account-links/{linkId}/revoke",
+      "permission": "accounts.confirm",
+      "public": false
+    },
+    {
       "operationId": "getIntegrationState",
       "method": "GET",
       "path": "/integration/state",
@@ -1255,6 +1399,13 @@
       "operationId": "listDebtPremises",
       "method": "GET",
       "path": "/debts/premises",
+      "permission": "debts.view",
+      "public": false
+    },
+    {
+      "operationId": "getDebtPremise",
+      "method": "GET",
+      "path": "/debts/premises/{premiseId}",
       "permission": "debts.view",
       "public": false
     },

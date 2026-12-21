@@ -5,6 +5,7 @@ import type { Me } from '../api/types';
 import { AbsencesScreen } from '../features/absences/AbsencesScreen';
 import { JournalScreen } from '../features/journal/JournalScreen';
 import { CallsScreen } from '../features/calls/CallsScreen';
+import { AccountsScreen } from '../features/accounts/AccountsScreen';
 import { DebtsScreen } from '../features/debts/DebtsScreen';
 import { PowerScreen } from '../features/power/PowerScreen';
 import { DutyScreen } from '../features/duty/DutyScreen';
@@ -59,6 +60,7 @@ function Screen({ at, me, can, onNeed }: { at: RouteKey; me: Me; can: Can; onNee
   if (at === 'journal') return <JournalScreen />;
   if (at === 'settings') return <SettingsScreen />;
   if (at === 'debts') return <DebtsScreen />;
+  if (at === 'accounts') return <AccountsScreen can={can} />;
   if (at === 'power') return <PowerScreen />;
   if (at === 'calls') return <CallsScreen />;
   if (at === 'reference') return <ReferenceScreen />;
