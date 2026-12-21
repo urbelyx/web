@@ -4,14 +4,14 @@ import { mockCore } from './mock';
 
 test('«Возможности»: всё выключено, включение — только после вопроса', async ({ page }) => {
   const m = await mockAdmin(page, ['self.view', 'settings.manage', 'people.view']);
-  const s = { honorDispatcherClosed: false, emergencyThreshold: 3, emergencyWindowMinutes: 60, secondFactorRoles: [], messengerLogin: false, aiSuggestions: false, residentReplies: false, residentAccounts: false, meterReminders: false };
+  const s = { honorDispatcherClosed: false, emergencyThreshold: 3, emergencyWindowMinutes: 60, secondFactorRoles: [], messengerLogin: false, aiSuggestions: false, residentReplies: false, residentAccounts: false, meterReminders: false, readingsExport: false };
   await page.route('**/api/settings', (route) => {
     if (route.request().method() === 'PATCH') { const b = route.request().postDataJSON(); m.calls.push({ method: 'PATCH', path: '/settings', body: b }); Object.assign(s, b); }
     return route.fulfill({ json: s });
   });
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/#/settings');
-  await expect(page.getByText('Выключено', { exact: true })).toHaveCount(5);
+  await expect(page.getByText('Выключено', { exact: true })).toHaveCount(6);
   await page.getByRole('button', { name: 'Включить…' }).nth(2).click();
   await expect(page.getByText(/Сообщение отправит бот/).last()).toBeVisible();
   await page.getByRole('button', { name: 'Нет' }).click();

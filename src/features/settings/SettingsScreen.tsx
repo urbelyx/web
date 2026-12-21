@@ -5,7 +5,7 @@ import { useLoad } from '../../app/useLoad';
 import { Toast, useToast } from '../../ui/Toast';
 import { useRun } from '../tasks/actions/useRun';
 
-type Flag = 'messengerLogin' | 'aiSuggestions' | 'residentReplies' | 'residentAccounts' | 'meterReminders';
+type Flag = 'messengerLogin' | 'aiSuggestions' | 'residentReplies' | 'residentAccounts' | 'meterReminders' | 'readingsExport';
 const FLAGS: { key: Flag; title: string; on: string; off: string }[] = [
   { key: 'messengerLogin', title: 'Вход в приложение через MAX',
     on: 'Сотрудник, который связал свой MAX в профиле приложения, может входить без пароля: подтверждает вход в MAX.',
@@ -22,6 +22,9 @@ const FLAGS: { key: Flag; title: string; on: string; off: string }[] = [
   { key: 'meterReminders', title: 'Напоминания о поверке счётчиков',
     on: 'Жителям с подтверждённым лицевым счётом бот один раз напомнит о поверке за 30 дней до срока, днём. Работает только вместе с «Лицевой счёт жителя в боте».',
     off: 'Бот о поверке не напоминает.' },
+  { key: 'readingsExport', title: 'Показания счётчиков и файл для учётной системы',
+    on: 'Жители с подтверждённым лицевым счётом передают показания в боте. Директор вручную собирает файл для «Обмена с Android» учётной системы, проверяет его на копии базы и загружает сам. Каждый шаг — в журнале.',
+    off: 'Бот показания не принимает, файл не собирается.' },
 ];
 
 function Row({ f, value, onSaved }: { f: (typeof FLAGS)[number]; value: boolean; onSaved: (t: string) => void }) {
