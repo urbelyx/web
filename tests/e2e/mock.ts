@@ -81,7 +81,8 @@ export async function mockCore(page: Page, opts: { signedIn?: boolean; fail?: bo
       const st = url.searchParams.getAll('status');
       const quiet = url.searchParams.get('quiet') === 'true';
       const q = (url.searchParams.get('q') ?? '').replace(/^№/, '');
-      const items = m.tasks.filter((x) => (!st.length || st.includes(x.status)) && x.quiet === quiet
+      const waiting = url.searchParams.get('residentWaiting') === 'true';
+      const items = m.tasks.filter((x) => (!waiting || (x as { residentWaiting?: boolean }).residentWaiting) && (!st.length || st.includes(x.status)) && x.quiet === quiet
         && (!q || String(x.number) === q || x.address.text.includes(q) || x.title.toLowerCase().includes(q.toLowerCase())));
       return json({ items: items.slice(0, Number(url.searchParams.get('limit') ?? 50)), nextCursor: null, total: items.length });
     }

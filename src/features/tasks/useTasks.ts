@@ -20,6 +20,8 @@ function matches(t: Task, q: string, unitName: string | null): boolean {
 }
 
 function closedOk(t: Task, f: Filters, now: number): boolean {
+  // Житель пожаловался после закрытия — заявка видна, пока ему не ответили.
+  if (t.residentWaiting) return true;
   if (t.status !== 'closed' && t.status !== 'cancelled') return true;
   const at = Date.parse(t.closedAt ?? t.createdAt);
   const start = new Date(now);

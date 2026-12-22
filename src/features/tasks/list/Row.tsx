@@ -44,7 +44,7 @@ export function Row({ t, all, names, now, on, onPick }: Props) {
         <small>{t.aiCreated && <span className="badge b-ai">Создано ИИ</span>}{gap.includes('clar') && <><span className="gap">без уточнения</span>{' · '}</>}<span className="svc">{svc}</span>{` · ${who || (t.status === 'new' ? 'не назначен' : '—')}`}</small>
       </td>
       <td style={{ width: 132 }}><Left t={t} now={now} /></td>
-      <td style={{ width: 186 }}><StateBadge t={t} /></td>
+      <td style={{ width: 186 }}><StateBadge t={t} />{t.residentWaiting && <small className="need">житель написал</small>}</td>
     </tr>
   );
 }

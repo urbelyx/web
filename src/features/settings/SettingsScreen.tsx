@@ -4,6 +4,7 @@ import { stek, type OrgSettings } from '../../api/stek';
 import { useLoad } from '../../app/useLoad';
 import { ChatLimits } from './ChatLimits';
 import { Toast, useToast } from '../../ui/Toast';
+import { BotHours } from './Hours';
 import { useRun } from '../tasks/actions/useRun';
 
 type Flag = 'messengerLogin' | 'aiSuggestions' | 'residentReplies' | 'residentAccounts' | 'meterReminders' | 'readingsExport' | 'houseChats';
@@ -64,6 +65,7 @@ export function SettingsScreen() {
             {!data.data ? <div className="empty">Загрузка…</div>
               : FLAGS.map((f) => <Row key={`${f.key}:${String(data.data?.[f.key])}`} f={f} value={!!data.data?.[f.key]} onSaved={(t) => { toast.say(t); void data.reload(); }} />)}
             {data.data?.houseChats && <ChatLimits key={JSON.stringify(data.data)} s={data.data} onSaved={(t) => { toast.say(t); void data.reload(); }} />}
+            {data.data?.botHours && <BotHours key={JSON.stringify(data.data.botHours)} value={data.data.botHours} onSaved={(t) => { toast.say(t); void data.reload(); }} />}
           </div>
         </div>
       </div>
