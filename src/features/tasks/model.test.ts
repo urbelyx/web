@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { duration, plural } from './format';
-import { inTab, sameHouse, sortTasks, tabsFor } from './model';
+import { duration, flat, plural } from './format';
+import { gaps, inTab, makeNames, sameHouse, sortTasks, tabsFor } from './model';
 import { min, NOW, task } from './fixtures';
 
 describe('вкладки', () => {
@@ -61,5 +61,20 @@ describe('shortAddress', () => {
   it('оставляет улицу и дом', () => {
     expect(shortAddress('Участок 1, г. Учебный, ул. Учебная, д. 12')).toBe('ул. Учебная, д. 12');
     expect(shortAddress('ул. Учебная, 12')).toBe('ул. Учебная, 12');
+  });
+});
+
+describe('квартира', () => {
+  it('голому номеру — «кв.», готовый текст не трогаем', () => {
+    expect([flat('7'), flat('12а'), flat('кв. 7'), flat('офис 2'), flat(null)]).toEqual(['кв. 7', 'кв. 12а', 'кв. 7', 'офис 2', '']);
+  });
+});
+
+describe('уточнение', () => {
+  it('без уточнения — звонок, но не заявка из MAX, где житель всё описал', () => {
+    const base = { title: 'Течь', workTypeTitle: 'Течь', description: 'Течёт батарея в комнате' };
+    const names = makeNames(null);
+    expect(gaps(task({ id: 'a', ...base, source: { kind: 'call', externalId: null } }), names)).toContain('clar');
+    expect(gaps(task({ id: 'b', ...base, source: { kind: 'messenger', externalId: null } }), names)).not.toContain('clar');
   });
 });

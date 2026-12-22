@@ -4,6 +4,7 @@ import { errorText } from '../../api/errors';
 import { day, METHOD, PAGE, power, type NoticeMethod, type PowerCandidate, type PowerKind } from '../../api/power';
 import { useLoad } from '../../app/useLoad';
 import { useRun } from '../tasks/actions/useRun';
+import { flat } from '../tasks/format';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const plus20 = (d: string) => { const x = new Date(`${d}T00:00:00`); x.setDate(x.getDate() + 20); return x.toLocaleDateString('ru-RU'); };
@@ -49,7 +50,7 @@ export function Candidates({ kind, serviceId, offset, onGo, onDone }: { kind: Po
       <tbody>{!d ? <tr><td colSpan={5}><div className="empty">Загрузка…</div></td></tr> : !d.items.length ? <tr><td colSpan={5}><div className="empty"><b>Никого нет</b></div></td></tr>
         : d.items.map((c) => (
           <tr key={c.accountId}>
-            <td><b>{c.address || 'дом не найден'}{c.premise ? `, ${c.premise}` : ''}</b>{c.powerOffSince && <small>свет отключён с {day(c.powerOffSince)}</small>}</td>
+            <td><b>{c.address || 'дом не найден'}{c.premise ? `, ${flat(c.premise)}` : ''}</b>{c.powerOffSince && <small>свет отключён с {day(c.powerOffSince)}</small>}</td>
             <td>{c.serviceName ?? <span className="gap">не за участком</span>}</td><td className="num">{rub(c.amount)}</td><td className="num">{months(c.months)}</td>
             <td><Issue c={c} kind={kind} onDone={done} /></td>
           </tr>))}</tbody>

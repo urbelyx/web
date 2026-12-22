@@ -1,5 +1,5 @@
 import type { Task } from '../../../api/types';
-import { duration, when } from '../format';
+import { duration, flat, when } from '../format';
 import { clarification, gaps, isActive, isEmergency, minutesLeft, needsPerson, reasonText, sameHouse, SOURCE, STATUS, UP, UP_SHORT, type Names } from '../model';
 
 export function StateBadge({ t }: { t: Task }) {
@@ -33,8 +33,8 @@ export function Row({ t, all, names, now, on, onPick }: Props) {
   const clar = clarification(t, wt);
   const gap = gaps(t, names);
   const n = sameHouse(t, all);
-  const full = [t.address.text, t.address.premise].filter(Boolean).join(', ');
-  const addr = [shortAddress(t.address.text), t.address.premise].filter(Boolean).join(', ');
+  const full = [t.address.text, flat(t.address.premise)].filter(Boolean).join(', ');
+  const addr = [shortAddress(t.address.text), flat(t.address.premise)].filter(Boolean).join(', ');
   return (
     <tr tabIndex={-1} data-id={t.id} className={`${on ? 'on' : ''} ${isEmergency(t) ? 'emg' : ''}`} onClick={() => onPick(t.id)}>
       <td className="hide" style={{ width: 124 }} title={SOURCE[t.source.kind]}><b>{when(t.receivedAt, now)}</b><small>№{t.number}</small></td>
