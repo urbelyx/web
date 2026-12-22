@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Task } from '../../../api/types';
 import type { Can } from '../../../app/rights';
-import { when } from '../format';
+import { flat, when } from '../format';
 import { isEmergency, SOURCE, STATUS } from '../model';
 import { StateBadge } from '../list/Row';
 import type { TasksState } from '../useTasks';
@@ -35,7 +35,7 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload }: 
   const f = useFeatures();
   const [notes, setNotes] = useState(0);
   if (!t) return <aside className="card"><div className="in"><div className="empty"><b>Заявка не выбрана</b>Выберите строку в списке.</div></div></aside>;
-  const addr = [t.address.text, t.address.premise, t.address.entrance ? `подъезд ${t.address.entrance}` : ''].filter(Boolean).join(', ');
+  const addr = [t.address.text, flat(t.address.premise), t.address.entrance ? `подъезд ${t.address.entrance}` : ''].filter(Boolean).join(', ');
   const text = t.description || t.title;
   return (
     <>

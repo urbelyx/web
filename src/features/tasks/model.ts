@@ -57,6 +57,9 @@ export function clarification(t: Task, wt: string): string | null {
   return t.title.trim().toLowerCase() === wt.toLowerCase() ? null : t.title.trim();
 }
 
+/** Житель сам описал беду в чате MAX — это и есть уточнение, спрашивать его ещё раз незачем. */
+export const saidByResident = (t: Task) => t.source.kind === 'messenger' && !!t.description?.trim();
+
 /** Что программа не смогла определить сама: вид работ, уточнение, ЖЭУ дома. Только для открытых заявок. */
 export type Gap = 'wt' | 'clar' | 'unit';
 export const GAP_TEXT: Record<Gap, string> = { wt: 'без вида работ', clar: 'без уточнения', unit: 'дом не за ЖЭУ' };
@@ -65,7 +68,7 @@ export function gaps(t: Task, names: Names): Gap[] {
   const wt = names.workType(t.workTypeId) || t.workTypeTitle || '';
   const out: Gap[] = [];
   if (!wt) out.push('wt');
-  else if (!clarification(t, wt)) out.push('clar');
+  else if (!clarification(t, wt) && !saidByResident(t)) out.push('clar');
   if (!names.unitOfHouse(t.address.houseId)) out.push('unit');
   return out;
 }
