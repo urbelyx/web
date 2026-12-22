@@ -27,6 +27,8 @@ export async function mockAdmin(page: Page, grants: string[]): Promise<AdminMock
     if (path === '/me') return json({ userId: 'u', orgId: 'o', name: 'Проверка Админ', roles: ['admin'], grants: grants.map((p) => ({ permission: p, scope: 'org' })) });
     if (path === '/services' && method === 'GET') return json({ items: services });
     if (path === '/people' && method === 'GET') return json({ items: people });
+    if (path === '/services' && method === 'POST') { const x = { ...svc(`s${services.length}`, body.title), ...body }; services.push(x); return json(x, 201); }
+    if (path === '/work-types' && method === 'POST') { const x = { id: `w${workTypes.length + 1}`, orgId: 'o', serviceId: null, notification: false, overHouse: false, ...body }; workTypes.push(x); return json(x, 201); }
     if (path === '/work-types') return json({ items: workTypes });
     if (path === '/people' && method === 'POST') { const p = { ...person(`p${people.length + 1}`, body.name, ''), ...body, hasLogin: false }; people.push(p); return json(p, 201); }
     if (/^\/people\/p\d+\/credentials$/.test(path)) { people.find((p) => path.includes(`/${p.id}/`))!.hasLogin = true; return route.fulfill({ status: 204 }); }

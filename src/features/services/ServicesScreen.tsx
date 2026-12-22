@@ -5,6 +5,7 @@ import type { Service, WorkType } from '../../api/types';
 import { useLoad } from '../../app/useLoad';
 import { Toast, useToast } from '../../ui/Toast';
 import { useRun } from '../tasks/actions/useRun';
+import { AddService, AddWorkType } from './Add';
 
 const DELIVERY: Record<Service['deliveryMode'], string> = {
   on_duty: 'Сразу дежурному', via_master: 'В очередь, назначает мастер', manual: 'В очередь, назначает диспетчер или начальник',
@@ -77,6 +78,7 @@ export function ServicesScreen() {
               <thead><tr><th>Служба</th><th style={{ width: 170 }}>Телефон</th><th>Как доходит заявка</th><th style={{ width: 150 }}>Не взяли за</th><th style={{ width: 150 }}>Директору после</th><th style={{ width: 120 }} /></tr></thead>
               <tbody>{d?.services.map((s) => <ServiceRow key={`${s.id}:${s.deliveryMode}:${JSON.stringify(s.escalation)}`} s={s} onSaved={saved} />)}</tbody>
             </table>
+            {d && <AddService onSaved={saved} />}
           </div>
           <div className="box">
             <h1 className="h">Виды работ и сроки</h1>
@@ -85,6 +87,7 @@ export function ServicesScreen() {
               <thead><tr><th>Вид работ</th><th style={{ width: 150 }}>Срок</th><th>Служба</th><th style={{ width: 120 }} /></tr></thead>
               <tbody>{d?.workTypes.map((w) => <TypeRow key={`${w.id}:${w.dueMinutes}:${w.serviceId}:${String(w.overHouse)}`} w={w} services={d.services} onSaved={saved} />)}</tbody>
             </table>
+            {d && <AddWorkType services={d.services} onSaved={saved} />}
           </div>
         </div>
       </div>

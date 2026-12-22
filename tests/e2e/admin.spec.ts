@@ -111,3 +111,23 @@ test('справка бота: без ответа согласовать нел
   await expect.poll(() => m.calls.find((c) => c.method === 'PUT')?.body).toEqual({ title: 'Как передать показания', hint: null,
     answer: 'Показания принимаются с 20 по 25 число.', buttons: ['new_request'], status: 'agreed' });
 });
+
+test('службы и сроки: добавить службу и вид работ кнопкой', async ({ page }) => {
+  const m = await mockAdmin(page, ALL);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/#/services');
+  await page.getByRole('button', { name: 'Добавить службу' }).click();
+  await page.getByLabel('Название новой службы').fill('ЖЭУ № 4');
+  await page.getByRole('button', { name: 'Добавить', exact: true }).click();
+  await expect.poll(() => m.calls.find((c) => c.method === 'POST' && c.path === '/services')?.body).toEqual({ title: 'ЖЭУ № 4', deliveryMode: 'manual', phone: null });
+  await expect(page.getByRole('cell', { name: 'ЖЭУ № 4' })).toBeVisible();
+  await page.getByRole('button', { name: 'Добавить вид работ' }).click();
+  await page.getByLabel('Название вида работ').fill('Нет отопления');
+  await page.getByLabel('Срок нового вида работ, часов').fill('24');
+  await page.getByLabel('Служба нового вида работ').selectOption({ label: 'ЖЭУ № 4' });
+  await page.getByRole('button', { name: 'Добавить', exact: true }).click();
+  await expect.poll(() => m.calls.find((c) => c.method === 'POST' && c.path === '/work-types')?.body).toMatchObject({ title: 'Нет отопления', dueMinutes: 1440, serviceId: 's3' });
+  const code = (m.calls.find((c) => c.method === 'POST' && c.path === '/work-types')!.body as { code: string }).code;
+  expect(code).toMatch(/^[a-z0-9_]{1,50}$/);
+  await expect(page.getByRole('cell', { name: 'Нет отопления' })).toBeVisible();
+});

@@ -23,9 +23,9 @@ export function shortAddress(text: string): string {
   return parts.length > 2 ? parts.slice(-2).join(', ') : text;
 }
 
-interface Props { t: Task; all: Task[]; names: Names; now: number; on: boolean; onPick: (id: string) => void }
+interface Props { t: Task; all: Task[]; names: Names; now: number; on: boolean; onPick: (id: string) => void; check?: { on: boolean; toggle: () => void } }
 
-export function Row({ t, all, names, now, on, onPick }: Props) {
+export function Row({ t, all, names, now, on, onPick, check }: Props) {
   const unit = names.unitOfHouse(t.address.houseId);
   const svc = names.service(t.serviceId) || t.serviceName;
   const who = names.person(t.assigneeId) || t.assigneeName;
@@ -37,6 +37,7 @@ export function Row({ t, all, names, now, on, onPick }: Props) {
   const addr = [shortAddress(t.address.text), flat(t.address.premise)].filter(Boolean).join(', ');
   return (
     <tr tabIndex={-1} data-id={t.id} className={`${on ? 'on' : ''} ${isEmergency(t) ? 'emg' : ''}`} onClick={() => onPick(t.id)}>
+      {check && <td className="pick" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Отметить №${t.number}`} checked={check.on} onChange={check.toggle} /></td>}
       <td className="hide" style={{ width: 124 }} title={SOURCE[t.source.kind]}><b>{when(t.receivedAt, now)}</b><small>№{t.number}</small></td>
       <td><b title={full}>{addr}</b><small>{unit ? `дом ${unit}` : <span className={gap.includes('unit') ? 'gap' : ''}>дом не за ЖЭУ</span>}{n ? ` · ещё ${n} по дому` : ''}</small></td>
       <td title={t.description ? `${t.aiCreated ? '' : 'Текст оператора: '}${t.description}` : t.title}>
