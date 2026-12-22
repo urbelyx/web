@@ -28,3 +28,9 @@ export function plural(n: number, one: string, few: string, many: string): strin
   if (b >= 2 && b <= 4) return few;
   return many;
 }
+
+/** Квартира для показа. Бот и СТЭК присылают голый номер («7»), в панели пишут и «кв. 7», и «офис 2». */
+export function flat(premise: string | null | undefined): string {
+  const p = premise?.trim() ?? '';
+  return /^\d/.test(p) ? `кв. ${p}` : p;
+}

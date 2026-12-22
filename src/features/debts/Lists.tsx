@@ -1,6 +1,7 @@
 import { debts, months, PAGE, rub, type HouseQuery, type PremiseQuery } from '../../api/debts';
 import { errorText } from '../../api/errors';
 import { useLoad } from '../../app/useLoad';
+import { flat } from '../tasks/format';
 
 function Pager({ offset, total, onGo }: { offset: number; total: number; onGo: (o: number) => void }) {
   if (total <= PAGE) return null;
@@ -44,7 +45,7 @@ export function Premises({ q, onGo }: { q: PremiseQuery; onGo: (o: number) => vo
       <tbody>{!d ? <tr><td colSpan={5}><div className="empty">Загрузка…</div></td></tr> : !d.items.length ? <tr><td colSpan={5}><div className="empty"><b>Никого не нашли</b></div></td></tr>
         : d.items.map((p, i) => (
           <tr key={`${p.houseId ?? ''}:${p.premise ?? ''}:${i}`}>
-            <td><b>{p.address || 'дом не найден'}{p.premise ? `, ${p.premise}` : ''}</b></td><td>{p.serviceName ?? '—'}</td>
+            <td><b>{p.address || 'дом не найден'}{p.premise ? `, ${flat(p.premise)}` : ''}</b></td><td>{p.serviceName ?? '—'}</td>
             <td className="num">{rub(p.amount)}</td><td className="num">{months(p.months)}</td>
             <td>{p.powerOffSince ? `отключён с ${new Date(p.powerOffSince).toLocaleDateString('ru-RU')}` : '—'}</td>
           </tr>))}</tbody>
