@@ -15,7 +15,7 @@ export function Facts({ t, names, now }: { t: Task; names: Names; now: number })
   return (
     <dl>
       <dt>Вид работ</dt><dd>{wt || <span className="gap">не выбран</span>}</dd>
-      <dt>Уточнение</dt><dd>{clar ?? (saidByResident(t) ? 'в тексте жителя' : open ? <span className="gap">нет — уточните у жителя</span> : '—')}</dd>
+      <dt>Уточнение</dt><dd>{clar ?? (saidByResident(t) ? 'в тексте жителя' : open ? <span className="gap">нет — уточните {t.aiCreated ? 'в чате дома' : 'у жителя'}</span> : '—')}</dd>
       <dt>ЖЭУ дома</dt><dd>{unit ?? <span className={open ? 'gap' : ''}>{t.address.houseId ? 'дом не в списке ЖЭУ (274 дома)' : 'дом не определён по адресу'}</span>}</dd>
       <dt>Служба</dt><dd>{names.service(t.serviceId) || t.serviceName || 'не выбрана'}{phoneOf(t) && <> · <a href={`tel:${phoneOf(t).replace(/[^\d+]/g, '')}`}>{phoneOf(t)}</a></>}</dd>
       <dt>Исполнитель</dt><dd>{names.person(t.assigneeId) || t.assigneeName || 'не назначен'}</dd>
@@ -29,14 +29,14 @@ export function Facts({ t, names, now }: { t: Task; names: Names; now: number })
       {t.cancelReason && t.status === 'cancelled' && <><dt>Почему отменена</dt><dd>{t.cancelReason}</dd></>}
       {t.returnReason && <><dt>Вернули</dt><dd>{t.returnReason}</dd></>}
       {t.transferReason && <><dt>Передали</dt><dd>{t.transferReason}</dd></>}
-      <dt>Источник</dt><dd>{SOURCE[t.source.kind]}{t.source.kind === 'call' && t.source.externalId ? `, № ${t.source.externalId.split(':').pop()}` : ''}</dd>
+      <dt>Источник</dt><dd>{t.aiCreated ? <>домовой чат MAX <span className="badge b-ai">Создано ИИ</span></> : SOURCE[t.source.kind]}{t.source.kind === 'call' && t.source.externalId ? `, № ${t.source.externalId.split(':').pop()}` : ''}</dd>
     </dl>
   );
 }
 
 // Запасной вид, если история из ядра недоступна: отметки времени из самой заявки.
 export function Times({ t, names, now }: { t: Task; names: Names; now: number }) {
-  const rows: [string, string][] = [[t.receivedAt, t.source.kind === 'call' ? 'Звонок в СТЭК' : t.source.kind === 'messenger' ? 'Сообщение в MAX' : 'Создана вручную']];
+  const rows: [string, string][] = [[t.receivedAt, t.source.kind === 'call' ? 'Звонок в СТЭК' : t.source.kind === 'messenger' ? (t.aiCreated ? 'Создано ИИ по домовому чату' : 'Сообщение в MAX') : 'Создана вручную']];
   if (t.escalatedAt) rows.push([t.escalatedAt, UP[t.escalationLevel] ? `Не взяли вовремя, ${UP[t.escalationLevel]}` : 'Поднята']);
   if (t.startedAt) rows.push([t.startedAt, `Взята в работу${t.assigneeId ? `: ${names.person(t.assigneeId)}` : ''}`]);
   if (t.closedAt) rows.push([t.closedAt, t.status === 'cancelled' ? 'Отменена' : 'Закрыта']);

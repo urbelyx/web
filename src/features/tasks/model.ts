@@ -58,7 +58,7 @@ export function clarification(t: Task, wt: string): string | null {
 }
 
 /** Житель сам описал беду в чате MAX — это и есть уточнение, спрашивать его ещё раз незачем. */
-export const saidByResident = (t: Task) => t.source.kind === 'messenger' && !!t.description?.trim();
+export const saidByResident = (t: Task) => t.source.kind === 'messenger' && !t.aiCreated && !!t.description?.trim();
 
 /** Что программа не смогла определить сама: вид работ, уточнение, ЖЭУ дома. Только для открытых заявок. */
 export type Gap = 'wt' | 'clar' | 'unit';

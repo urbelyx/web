@@ -6,6 +6,7 @@ import { useLoad } from '../../app/useLoad';
 import { Icon } from '../../ui/icons';
 import { Toast, useToast } from '../../ui/Toast';
 import { useRun } from '../tasks/actions/useRun';
+import { HouseChats } from './HouseChats';
 
 type Link = { houseId: string; serviceId: string };
 
@@ -34,6 +35,7 @@ function Row({ h, links, services, onSaved }: { h: HouseRef; links: Link[]; serv
 export function HousesScreen() {
   const base = useLoad(loadBase);
   const toast = useToast();
+  const [tab, setTab] = useState<'units' | 'chats'>('units');
   const [q, setQ] = useState('');
   const [found, setFound] = useState<{ q: string; items: HouseRef[] } | null>(null);
   const want = q.trim();
@@ -46,11 +48,14 @@ export function HousesScreen() {
   const saved = (t: string) => { toast.say(t); void base.reload(); };
   return (
     <div className="body">
-      <div className="top"><label className="search"><Icon name="search" /><input placeholder="Улица и дом" aria-label="Найти дом" value={q} onChange={(e) => setQ(e.target.value)} /></label></div>
+      <div className="top"><label className="search"><Icon name="search" /><input placeholder="Улица и дом" aria-label="Найти дом" value={q} onChange={(e) => { setQ(e.target.value); setTab('units'); }} /></label>
+        <div className="tabs" role="tablist" aria-label="Раздел">
+          <button role="tab" aria-selected={tab === 'units'} className={tab === 'units' ? 'on' : ''} onClick={() => setTab('units')}>Участки</button>
+          <button role="tab" aria-selected={tab === 'chats'} className={tab === 'chats' ? 'on' : ''} onClick={() => setTab('chats')}>Домовые чаты</button></div></div>
       <div className="content">
         <div className="mainc">
           {base.error != null && <div className="err" role="alert"><span>{errorText(base.error)}</span></div>}
-          <div className="box">
+          {tab === 'chats' ? <div className="box"><h1 className="h">Домовые чаты</h1><HouseChats onSay={toast.say} /></div> : <div className="box">
             <h1 className="h">Дома и участки{d && <span className="dim"> · с участком {d.links.length}</span>}</h1>
             <p className="hint">Заявка по дому идёт его участку, если учётная система явно не передала её Аварийной или Электрослужбе. Уже созданные заявки не меняются.</p>
             <table>
@@ -61,7 +66,7 @@ export function HousesScreen() {
                     : <tr><td colSpan={3}><div className="empty"><b>Дом не найден</b>Проверьте улицу и номер.</div></td></tr>}
               </tbody>
             </table>
-          </div>
+          </div>}
         </div>
       </div>
       <Toast t={toast} onOpen={() => undefined} />

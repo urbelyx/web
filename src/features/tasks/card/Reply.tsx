@@ -10,7 +10,8 @@ export function Reply({ t, onDone }: { t: Task; onDone: () => void }) {
   const [text, setText] = useState('');
   const [sure, setSure] = useState(false);
   const r = useRun();
-  if (t.source.kind !== 'messenger') return null;
+  // Заявка из домового чата: заявителя нет, отвечать некому.
+  if (t.source.kind !== 'messenger' || t.aiCreated) return null;
   if (!open) return <div className="sec">{said && <p className="okmsg" role="status">Ответ ушёл жителю в MAX.</p>}<button className="btn sm" onClick={() => { setOpen(true); setSaid(false); }}>Ответить жителю…</button></div>;
   const send = () => r.run(async (key) => {
     const res = await api.POST('/tasks/{taskId}/resident-reply', { params: { path: { taskId: t.id }, header: { 'Idempotency-Key': key } }, body: { text: text.trim() } });

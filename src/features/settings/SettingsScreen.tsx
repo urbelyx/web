@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { errorText } from '../../api/errors';
 import { stek, type OrgSettings } from '../../api/stek';
 import { useLoad } from '../../app/useLoad';
+import { ChatLimits } from './ChatLimits';
 import { Toast, useToast } from '../../ui/Toast';
 import { BotHours } from './Hours';
 import { useRun } from '../tasks/actions/useRun';
 
-type Flag = 'messengerLogin' | 'aiSuggestions' | 'residentReplies' | 'residentAccounts' | 'meterReminders' | 'readingsExport';
+type Flag = 'messengerLogin' | 'aiSuggestions' | 'residentReplies' | 'residentAccounts' | 'meterReminders' | 'readingsExport' | 'houseChats';
 const FLAGS: { key: Flag; title: string; on: string; off: string }[] = [
   { key: 'messengerLogin', title: 'Вход в приложение через MAX',
     on: 'Сотрудник, который связал свой MAX в профиле приложения, может входить без пароля: подтверждает вход в MAX.',
@@ -26,6 +27,9 @@ const FLAGS: { key: Flag; title: string; on: string; off: string }[] = [
   { key: 'readingsExport', title: 'Показания счётчиков и файл для учётной системы',
     on: 'Жители с подтверждённым лицевым счётом передают показания в боте. Директор вручную собирает файл для «Обмена с Android» учётной системы, проверяет его на копии базы и загружает сам. Каждый шаг — в журнале.',
     off: 'Бот показания не принимает, файл не собирается.' },
+  { key: 'houseChats', title: 'Домовые чаты',
+    on: 'Помощник (ИИ) читает чаты, привязанные к домам. Если об одной проблеме пишут несколько жителей, появляется настоящая заявка с пометкой «Создано ИИ». В чат бот ничего не пишет. В ИИ уходит текст без имён, телефонов, адресов и квартир; переписка не хранится.',
+    off: 'Сообщения домовых чатов не читаются.' },
 ];
 
 function Row({ f, value, onSaved }: { f: (typeof FLAGS)[number]; value: boolean; onSaved: (t: string) => void }) {
@@ -60,6 +64,7 @@ export function SettingsScreen() {
             <p className="dim">Сначала всё выключено. Включайте только по решению руководителя.</p>
             {!data.data ? <div className="empty">Загрузка…</div>
               : FLAGS.map((f) => <Row key={`${f.key}:${String(data.data?.[f.key])}`} f={f} value={!!data.data?.[f.key]} onSaved={(t) => { toast.say(t); void data.reload(); }} />)}
+            {data.data?.houseChats && <ChatLimits key={JSON.stringify(data.data)} s={data.data} onSaved={(t) => { toast.say(t); void data.reload(); }} />}
             {data.data?.botHours && <BotHours key={JSON.stringify(data.data.botHours)} value={data.data.botHours} onSaved={(t) => { toast.say(t); void data.reload(); }} />}
           </div>
         </div>

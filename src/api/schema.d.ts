@@ -446,6 +446,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai/house-batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Пачки сообщений домовых чатов на разбор
+         * @description Сообщения обезличены, авторы — «Ж1», «Ж2» внутри пачки. По одному чату — одна пачка за раз.
+         *     Нет ответа до `deadlineAt` — ядро выдаст сообщения ещё раз, после 3 неудач разберёт их по правилам.
+         */
+        get: operations["takeHouseChatBatches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/house-batches/{batchId}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ответ помощника на пачку
+         * @description Помощник только раскладывает сообщения по темам; создавать ли задачу, решает ядро по порогам организации.
+         *     `accepted: false` — ответ опоздал, не прошёл проверку или уже не нужен.
+         */
+        post: operations["answerHouseChatBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tasks/{taskId}/ai-suggestions": {
         parameters: {
             query?: never;
@@ -2275,6 +2317,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/house-chats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Групповые чаты, в которых есть бот
+         * @description Чат появляется в списке, когда бота добавили в него или в нём написали (при включённой галочке `houseChats`).
+         *     Пока чат не привязан к дому, сообщения не разбираются и не хранятся.
+         */
+        get: operations["listHouseChats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/house-chats/{houseChatId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Привязать чат к дому, отвязать или скрыть
+         * @description Смена дома начинает разбор заново: неразобранные сообщения удаляются, прежние темы закрываются.
+         *     В журнал — `channel.house_chat_updated`.
+         */
+        put: operations["updateHouseChat"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/houses/{houseId}/chats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Чаты дома и о чём в них пишут за 7 дней
+         * @description Только сводка тем — без имён, цитат и номеров жителей.
+         */
+        get: operations["listChatsOfHouse"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/channel/photos": {
         parameters: {
             query?: never;
@@ -2880,6 +2984,66 @@ export interface components {
         AiAnswerAccepted: {
             accepted: boolean;
         };
+        HouseChatBatch: {
+            id: components["schemas"]["Id"];
+            /** @description Новые сообщения чата по порядку */
+            messages: {
+                n: number;
+                /** @description «Ж1», «Ж2» — разные жители внутри пачки */
+                author: string;
+                text: string;
+            }[];
+            /** @description Темы, о которых уже пишут в этом чате */
+            topics: {
+                ref: string;
+                problem: string | null;
+                summary: string;
+                reporters: number;
+                status: string;
+            }[];
+            problems: components["schemas"]["AiLabel"][];
+            zones: components["schemas"]["AiLabel"][];
+            /** Format: date-time */
+            deadlineAt: string;
+        };
+        HouseChatBatchPage: {
+            items: components["schemas"]["HouseChatBatch"][];
+        };
+        HouseChatBatchResult: {
+            messages: {
+                n: number;
+                /**
+                 * @description complaint — проблема сейчас; hazard — возможна опасность сейчас; resolved — проблема ушла; question — вопрос;
+                 *     notice — объявление о плановых работах; advert — реклама; past — было раньше; other — остальное
+                 * @enum {string}
+                 */
+                kind: "complaint" | "hazard" | "resolved" | "question" | "notice" | "advert" | "past" | "other";
+                topic: string | null;
+            }[];
+            topics: {
+                ref: string;
+                problem: string | null;
+                summary: string;
+                /** @description Проблема есть сейчас */
+                present: boolean;
+                resolved: boolean;
+                hazard: boolean;
+                zone: string;
+                confidence: number;
+            }[];
+        };
+        HouseChatBatchAnswer: {
+            ok: boolean;
+            result?: components["schemas"]["HouseChatBatchResult"];
+            error?: string;
+            model?: string;
+            latencyMs?: number;
+            inputTokens?: number;
+            outputTokens?: number;
+        };
+        HouseChatBatchAccepted: {
+            accepted: boolean;
+        };
         ResidentReply: {
             text: string;
         };
@@ -3399,6 +3563,10 @@ export interface components {
              * @default false
              */
             quiet: boolean;
+            /** @description Задачу создал помощник (ИИ) по домовому чату («Создано ИИ») */
+            aiCreated?: boolean;
+            /** @description За сколько обращений считается в «возможной аварии» (домовой чат — разные жители за её окно времени) */
+            reports?: number;
             /** @description Сколько фото приложено */
             photoCount?: number;
             /** @description Насколько задача поднялась выше — 0 нет, 1 мастер, 2 начальник участка (службы), 3 директор */
@@ -4385,6 +4553,32 @@ export interface components {
              * @default false
              */
             readingsExport: boolean;
+            /**
+             * @description Домовые чаты: помощник (ИИ) читает чаты, привязанные к домам, и массовую проблему сам оформляет одной задачей
+             *     с пометкой «Создано ИИ». В чат ничего не пишет. В ИИ уходит только текст без телефонов, адресов, квартир и имён
+             * @default false
+             */
+            houseChats: boolean;
+            /**
+             * @description Сколько разных жителей чата должны написать об одной проблеме, чтобы появилась задача
+             * @default 3
+             */
+            houseChatReporters: number;
+            /**
+             * @description То же, если проблема опасная (газ, дым, вода у проводки)
+             * @default 2
+             */
+            houseChatHazardReporters: number;
+            /**
+             * @description За какое время считаются жители
+             * @default 120
+             */
+            houseChatWindowMinutes: number;
+            /**
+             * @description Не больше стольких задач из одного чата в сутки; опасные проблемы — вдвое больше, чтобы лимит не скрыл аварию
+             * @default 3
+             */
+            houseChatDailyTasks: number;
             botHours?: components["schemas"]["BotHours"];
         };
         OrgSettingsUpdate: {
@@ -4399,6 +4593,11 @@ export interface components {
             residentAccounts?: boolean;
             meterReminders?: boolean;
             readingsExport?: boolean;
+            houseChats?: boolean;
+            houseChatReporters?: number;
+            houseChatHazardReporters?: number;
+            houseChatWindowMinutes?: number;
+            houseChatDailyTasks?: number;
             botHours?: components["schemas"]["BotHours"];
         };
         HouseNotice: {
@@ -4465,10 +4664,11 @@ export interface components {
             channel: components["schemas"]["Channel"];
             /**
              * @description `message` — житель написал (текст, контакт, вложения); `button` — нажал кнопку;
-             *     `started` — открыл диалог с ботом впервые или нажал «Начать».
+             *     `started` — открыл диалог с ботом впервые или нажал «Начать»;
+             *     `chat_joined`, `chat_left` — бота добавили в групповой чат или убрали из него.
              * @enum {string}
              */
-            kind: "message" | "button" | "started";
+            kind: "message" | "button" | "started" | "chat_joined" | "chat_left";
             chat: {
                 id: string;
                 /**
@@ -4476,6 +4676,8 @@ export interface components {
                  * @enum {string}
                  */
                 kind: "dialog" | "group";
+                /** @description Название группового чата, если бот его знает */
+                title?: string | null;
             };
             sender: {
                 id: string;
@@ -4505,6 +4707,80 @@ export interface components {
         ChannelEventAccepted: {
             accepted: boolean;
             duplicate: boolean;
+        };
+        /**
+         * @description unlinked — ждёт привязки к дому; linked — привязан; hidden — не домовой, скрыт
+         * @enum {string}
+         */
+        HouseChatState: "unlinked" | "linked" | "hidden";
+        HouseChat: {
+            id: components["schemas"]["Id"];
+            channel: components["schemas"]["Channel"];
+            title: string | null;
+            state: components["schemas"]["HouseChatState"];
+            houseId: components["schemas"]["Id"] | null;
+            addressText: string | null;
+            /** @description Бот сейчас в чате */
+            botPresent: boolean;
+            /** Format: date-time */
+            lastMessageAt: string | null;
+            /** @description Дом, адрес которого есть в названии чата (только если он один). Привязывает человек */
+            suggestedHouse: {
+                id: components["schemas"]["Id"];
+                addressText: string;
+            } | null;
+        };
+        HouseChatList: {
+            items: components["schemas"]["HouseChat"][];
+        };
+        HouseChatUpdate: {
+            /** @description Дом чата; пусто — отвязать */
+            houseId: components["schemas"]["Id"] | null;
+            /**
+             * @description Не домовой чат — скрыть и не разбирать
+             * @default false
+             */
+            hidden: boolean;
+        };
+        HouseChatTopic: {
+            id: components["schemas"]["Id"];
+            /** @description Код вида неисправности */
+            problem: string | null;
+            /** @description Вид неисправности словами */
+            title: string;
+            /** @description Суть одной фразой, без имён и квартир */
+            summary: string;
+            /** @description Чья это работа (`ours` — наша; `unclear` — неясно; остальное — другая организация) */
+            zone: string;
+            hazard: boolean;
+            /**
+             * @description open — пишут; resolved — жители говорят, что решено; task — есть задача;
+             *     muted — задачу отменил диспетчер, сутки новую не создаём; closed — закончено
+             * @enum {string}
+             */
+            status: "open" | "resolved" | "task" | "muted" | "closed";
+            /**
+             * @description Почему задачи нет
+             * @enum {string|null}
+             */
+            reason: "few_reporters" | "low_confidence" | "not_present" | "daily_limit" | null;
+            /** @description Сколько разных жителей писали */
+            reporters: number;
+            /** Format: date-time */
+            firstAt: string;
+            /** Format: date-time */
+            lastAt: string;
+            taskId: components["schemas"]["Id"] | null;
+            taskNumber: number | null;
+        };
+        HouseChatTopicsList: {
+            items: {
+                id: components["schemas"]["Id"];
+                title: string | null;
+                /** Format: date-time */
+                lastMessageAt: string | null;
+                topics: components["schemas"]["HouseChatTopic"][];
+            }[];
         };
         ChannelPhoto: {
             id: components["schemas"]["Id"];
@@ -5485,6 +5761,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiAnswerAccepted"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    takeHouseChatBatches: {
+        parameters: {
+            query?: {
+                wait?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Пачки */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseChatBatchPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    answerHouseChatBatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batchId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HouseChatBatchAnswer"];
+            };
+        };
+        responses: {
+            /** @description Принято */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseChatBatchAccepted"];
                 };
             };
             400: components["responses"]["BadRequest"];
@@ -8790,6 +9124,89 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listHouseChats: {
+        parameters: {
+            query?: {
+                state?: components["schemas"]["HouseChatState"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Чаты */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseChatList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    updateHouseChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                houseChatId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HouseChatUpdate"];
+            };
+        };
+        responses: {
+            /** @description Чат */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseChat"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listChatsOfHouse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                houseId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Чаты дома */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseChatTopicsList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             default: components["responses"]["Error"];
         };
     };
