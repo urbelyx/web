@@ -6,7 +6,7 @@ export type DebtSummary = components['schemas']['DebtSummary'];
 export type HouseDebt = components['schemas']['HouseDebt'];
 export type PremiseDebt = components['schemas']['PremiseDebt'];
 export interface HouseQuery { minMonths: number; q?: string; serviceId?: string; sort: 'amount' | 'debtors' | 'address'; offset: number }
-export interface PremiseQuery { minMonths: number; q?: string; houseId?: string; sort: 'amount' | 'months' | 'address'; offset: number }
+export interface PremiseQuery { minMonths: number; q?: string; houseId?: string; serviceId?: string; power?: 'off'; newDays?: number; sort: 'amount' | 'months' | 'address' | 'seen'; offset: number }
 export const PAGE = 50;
 
 function take<T>(r: { data?: T; error?: unknown }): T {
@@ -19,6 +19,7 @@ export const debts = {
   summary: async (minMonths: number) => take(await api.GET('/debts/summary', { params: { query: { minMonths } } })),
   houses: async (q: HouseQuery) => take(await api.GET('/debts/houses', { params: { query: { ...clean(q), limit: PAGE } } })),
   premises: async (q: PremiseQuery) => take(await api.GET('/debts/premises', { params: { query: { ...clean(q), limit: PAGE } } })),
+  premise: async (premiseId: string) => take(await api.GET('/debts/premises/{premiseId}', { params: { path: { premiseId } } })),
 };
 
 const RUB = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });

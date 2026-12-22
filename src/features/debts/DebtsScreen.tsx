@@ -9,6 +9,8 @@ import { Summary } from './Summary';
 
 const MONTHS = [1, 2, 3, 6, 12];
 type House = { id: string; address: string };
+type Tab = 'houses' | 'premises' | 'new' | 'off';
+const TABS: [Tab, string][] = [['houses', 'Дома'], ['premises', 'Квартиры'], ['new', 'Новые за неделю'], ['off', 'Свет отключён']];
 
 function Top({ q, setQ, min, setMin, svc, setSvc }: { q: string; setQ: (v: string) => void; min: number; setMin: (v: number) => void; svc: string; setSvc: (v: string) => void }) {
   const services = useLoad(admin.services);
@@ -30,7 +32,7 @@ export function DebtsScreen() {
   const [min, setMin] = useState(2);
   const [q, setQ] = useState('');
   const [svc, setSvc] = useState('');
-  const [tab, setTab] = useState<'houses' | 'premises'>('houses');
+  const [tab, setTab] = useState<Tab>('houses');
   const [house, setHouse] = useState<House | null>(null);
   const [offset, setOffset] = useState(0);
   const sum = useLoad(() => debts.summary(min));
@@ -39,7 +41,9 @@ export function DebtsScreen() {
   useEffect(() => { if (first.current) { first.current = false; return; } void reload(); }, [min, reload]);
   const reset = <T,>(set: (v: T) => void) => (v: T) => { set(v); setOffset(0); };
   const hq = { minMonths: min, q: q.trim(), serviceId: svc, sort: 'amount' as const, offset };
-  const pq = { minMonths: min, q: q.trim(), houseId: house?.id, sort: 'amount' as const, offset };
+  const pq = { minMonths: min, q: q.trim(), houseId: house?.id, serviceId: svc, offset,
+    ...(tab === 'new' ? { newDays: 7, sort: 'seen' as const } : tab === 'off' ? { power: 'off' as const, sort: 'address' as const } : { sort: 'amount' as const }) };
+  const pick = (t: Tab) => { setTab(t); setOffset(0); };
   return (
     <div className="body">
       <Top q={q} setQ={reset(setQ)} min={min} setMin={reset(setMin)} svc={svc} setSvc={reset(setSvc)} />
@@ -52,9 +56,8 @@ export function DebtsScreen() {
             <Summary s={sum.data} onService={(id) => { setSvc(id); setTab('houses'); setOffset(0); }} />
             <div className="box">
               <div className="tabs" role="tablist" aria-label="Должники">
-                <button role="tab" aria-selected={tab === 'houses'} className={tab === 'houses' ? 'on' : ''} onClick={() => { setTab('houses'); setOffset(0); }}>Дома</button>
-                <button role="tab" aria-selected={tab === 'premises'} className={tab === 'premises' ? 'on' : ''} onClick={() => { setTab('premises'); setOffset(0); }}>Квартиры</button>
-                {tab === 'premises' && house && <span className="chip">{house.address} <button className="lnk" onClick={() => { setHouse(null); setOffset(0); }}>× все дома</button></span>}
+                {TABS.map(([k, t]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => pick(k)}>{t}</button>)}
+                {tab !== 'houses' && house && <span className="chip">{house.address} <button className="lnk" onClick={() => { setHouse(null); setOffset(0); }}>× все дома</button></span>}
               </div>
               {tab === 'houses' ? <Houses key={JSON.stringify(hq)} q={hq} onGo={setOffset} onHouse={(id, address) => { setHouse({ id, address }); setTab('premises'); setOffset(0); }} />
                 : <Premises key={JSON.stringify(pq)} q={pq} onGo={setOffset} />}
