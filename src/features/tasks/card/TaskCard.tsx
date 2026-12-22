@@ -14,6 +14,7 @@ import { Reply } from './Reply';
 import { Talk } from './Talk';
 import { useFeatures } from '../../../app/features';
 import { Photos } from './Photos';
+import { Edit } from './Edit';
 
 interface Props { task: Task | null; st: TasksState; can: Can; open: boolean; onClose: () => void; onDone: (text: string) => void; onReload: () => void }
 
@@ -34,6 +35,8 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload }: 
   const [seen, setSeen] = useState(t?.version ?? 0);
   const f = useFeatures();
   const [notes, setNotes] = useState(0);
+  const [editing, setEditing] = useState(false);
+  const [fixed, setFixed] = useState('');
   if (!t) return <aside className="card"><div className="in"><div className="empty"><b>Заявка не выбрана</b>Выберите строку в списке.</div></div></aside>;
   const addr = [t.address.text, flat(t.address.premise), t.address.entrance ? `подъезд ${t.address.entrance}` : ''].filter(Boolean).join(', ');
   const text = t.description || t.title;
@@ -45,7 +48,9 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload }: 
         <div className="in">
           <div className="no"><b>№{t.number}</b> · {SOURCE[t.source.kind]}, {when(t.receivedAt, st.now)}</div>
           <Changed t={t} seen={seen} onOk={() => setSeen(t.version)} />
-          <h2>{addr}</h2>
+          {editing ? <Edit t={t} onBack={() => setEditing(false)} onStale={onReload} onDone={(x) => { setEditing(false); setSeen(t.version + 1); setFixed(x); onReload(); }} />
+            : <h2>{addr}{can('tasks.assign') && !['closed', 'cancelled'].includes(t.status) && <button className="lnk fix" onClick={() => { setFixed(''); setEditing(true); }}>Исправить</button>}</h2>}
+          {fixed && !editing && <div className="ok" role="status">{fixed}</div>}
           {t.applicantPhone && <Phone phone={t.applicantPhone} />}
           <StateBadge t={t} />{isEmergency(t) && <> <span className={`badge ${STATUS[t.status][1]}`}>{STATUS[t.status][0]}</span></>}
           <div className={`q ${full ? 'full' : ''}`}>{text}</div>

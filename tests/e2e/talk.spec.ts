@@ -40,7 +40,7 @@ test('заявка не из MAX: переписка не запрашивает
   await page.locator('tr[data-id="t3"]').click();
   await expect(page.getByRole('heading', { name: 'История' })).toBeVisible();
   await expect(page.getByRole('tab', { name: /Житель написал/ })).toHaveCount(0);
-  expect(m.calls.some((c) => c.path.includes('resident-messages'))).toBe(false);
+  expect(m.calls.some((c) => c.path.startsWith('/tasks/') && c.path.includes('resident-messages'))).toBe(false);
 });
 
 test('часы приёма бота: график, нерабочая дата, сохранение', async ({ page }) => {

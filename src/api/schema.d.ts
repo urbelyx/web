@@ -547,6 +547,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/resident-messages/failed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Неотправленные сообщения жителям
+         * @description Сообщения бота жителям и в домовые чаты, которые не ушли (бот отказал или 5 попыток не прошли).
+         *     С номером заявки, если сообщение о заявке, и причиной. Без телефона и номера чата.
+         *     Видят: с `settings.manage` — все; с `tasks.assign` — сообщения о заявках своих служб
+         *     (с охватом «организация» — и без заявки). Остальным — 403.
+         */
+        get: operations["listFailedResidentMessages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/resident-messages/failed/{messageId}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Отправить неотправленное ещё раз
+         * @description Ставит копию сообщения в конец очереди этого чата (порядок переписки не ломается), исходное больше не
+         *     показывается в списке. Права — как у списка. Повтор безопасен: второй раз — 409 `already_retried`.
+         */
+        post: operations["retryResidentMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tasks/{taskId}/resident-messages/read": {
         parameters: {
             query?: never;
@@ -921,6 +965,28 @@ export interface paths {
          * @description Пароль не меняется. Если пароль мог узнать посторонний — ещё и выдать временный пароль
          */
         delete: operations["endPersonSessions"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/people/{personId}/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Снять блокировку входа
+         * @description После 5 неверных паролей вход закрыт на 15 минут (`lockedUntil` у сотрудника). Снимает блокировку и
+         *     обнуляет счёт ошибок. Пароль не меняется. Короткий предел частоты входа с адреса (429) этим не снимается.
+         *     Повтор безопасен. В журнал — `people.unlock`.
+         */
+        delete: operations["unlockPerson"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1347,7 +1413,17 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Исправить адрес и описание заявки
+         * @description Только открытая заявка (new, assigned, in_progress), иначе 409 `task_closed`. Версия растёт.
+         *     Дом не указан — ядро ищет его по тексту адреса, как при создании.
+         *     Если поменялся дом, заявка новая без исполнителя и её служба была выбрана автоматически
+         *     (не передавали, не указывали вручную), служба выбирается заново по тем же правилам, что при создании.
+         *     Иначе служба остаётся, передать можно через `POST /tasks/{taskId}/transfer`.
+         *     В истории — действие `edit`: адрес «было → стало», у описания только отметка, что изменено
+         *     (текст обращения в журнал не пишется: в нём бывают телефоны и имена).
+         */
+        patch: operations["updateTask"];
         trace?: never;
     };
     "/tasks/{taskId}/history": {
@@ -3010,6 +3086,7 @@ export interface components {
             items: components["schemas"]["HouseChatBatch"][];
         };
         HouseChatBatchResult: {
+            /** @description Сообщение о нескольких проблемах повторяется, по разу на каждую тему. Повтор с той же темой или без темы — ошибка. */
             messages: {
                 n: number;
                 /**
@@ -3088,6 +3165,23 @@ export interface components {
             waiting: boolean;
             items: components["schemas"]["ResidentMessage"][];
             rating: components["schemas"]["ResidentRating"] | null;
+        };
+        FailedMessage: {
+            id: components["schemas"]["Id"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            failedAt: string;
+            attempts: number;
+            /** @description Причина от бота, коротко */
+            error: string | null;
+            /** @description Текст сообщения (до 300 знаков) */
+            text: string;
+            taskId: components["schemas"]["Id"] | null;
+            taskNumber: number | null;
+        };
+        FailedMessageList: {
+            items: components["schemas"]["FailedMessage"][];
         };
         /** @enum {string} */
         MessengerChannel: "max";
@@ -3181,6 +3275,11 @@ export interface components {
             active: boolean;
             /** @description Заданы ли логин и пароль */
             hasLogin: boolean;
+            /**
+             * Format: date-time
+             * @description Вход закрыт до этого времени после неверных паролей; снять — `DELETE /people/{personId}/lock`
+             */
+            lockedUntil?: string | null;
             availability?: components["schemas"]["Availability"];
             /** @description Коды специальностей (`GET /people/specialties`) */
             specialties?: string[];
@@ -3685,12 +3784,18 @@ export interface components {
                 absentUntil?: string | null;
             }[];
         };
+        TaskEdit: {
+            address?: components["schemas"]["TaskAddress"];
+            description?: string | null;
+            /** @description Версия, которую видел сотрудник; другая — 409 `stale_version` */
+            expectedVersion?: number;
+        };
         TaskHistoryItem: {
             /** Format: date-time */
             at: string;
             /**
              * @description created, assign, take, start, complete, confirm, return, resolve, transfer, cancel, classify, escalate,
-             *     note (промежуточный отчёт; текст — в `GET /tasks/{taskId}/notes`)
+             *     note (промежуточный отчёт; текст — в `GET /tasks/{taskId}/notes`), edit (исправили адрес или описание)
              */
             action: string;
             /** @description Кто сделал; пусто — программа (приём звонка, подъём по сроку) */
@@ -3704,6 +3809,13 @@ export interface components {
             serviceName?: string | null;
             /** @description Уровень подъёма (для escalate) */
             level?: number | null;
+            /** @description Для edit — что исправили. У описания from и to пустые (текст в журнал не пишется) */
+            changes?: {
+                /** @enum {string} */
+                field: "address" | "description";
+                from: string | null;
+                to: string | null;
+            }[];
         };
         TaskHistory: {
             items: components["schemas"]["TaskHistoryItem"][];
@@ -5917,6 +6029,56 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listFailedResidentMessages: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Неотправленные, новые сверху */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FailedMessageList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    retryResidentMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                messageId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Поставлено в очередь */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
     markResidentMessagesRead: {
         parameters: {
             query?: never;
@@ -6545,6 +6707,30 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Все входы завершены */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    unlockPerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: components["parameters"]["PersonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Блокировки нет */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -7370,6 +7556,44 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    updateTask: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskEdit"];
+            };
+        };
+        responses: {
+            /** @description Заявка после правки */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             default: components["responses"]["Error"];
         };
     };

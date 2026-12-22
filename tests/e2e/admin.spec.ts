@@ -141,3 +141,15 @@ test('дежурства: все службы и отсутствия на од�
   await expect(row.locator('td.today .sh')).toContainText('ЖЭУ № 1');
   await expect(page.getByRole('button', { name: 'Убрать' })).toHaveCount(0);
 });
+
+test('сотрудники: вход закрыт после ошибок — открыть сейчас', async ({ page }) => {
+  const m = await mockAdmin(page, ALL);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/#/people');
+  await expect(page.getByRole('row', { name: /Петров А\. С\..*вход закрыт/ })).toBeVisible();
+  await page.getByRole('row', { name: /Петров А\. С\./ }).click();
+  await expect(page.getByText(/Вход закрыт до \d\d:\d\d/)).toBeVisible();
+  await page.getByRole('button', { name: 'Открыть вход' }).click();
+  await expect.poll(() => m.calls.some((c) => c.method === 'DELETE' && c.path === '/people/p1/lock')).toBe(true);
+  await expect(page.getByText(/Вход закрыт до/)).toBeHidden();
+});

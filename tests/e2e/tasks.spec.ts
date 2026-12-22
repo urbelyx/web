@@ -245,3 +245,34 @@ test('«Как работать»: памятка по роли диспетче
   await expect(page.getByRole('link', { name: /edge\.sky-guide\.ru/ })).toBeVisible();
   await page.screenshot({ path: '/tmp/help.png', fullPage: true });
 });
+
+test('исправить адрес и описание: PATCH с версией и ключом, карточка остаётся открытой', async ({ page }) => {
+  const m = await mockCore(page);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await page.getByRole('tab', { name: /Все/ }).click();
+  await page.locator('tr[data-id="t5"]').click();
+  await page.getByRole('button', { name: 'Исправить' }).click();
+  await page.getByLabel('Квартира').fill('кв. 16');
+  await page.getByLabel('Что случилось').fill('Нет горячей воды в ванной');
+  await page.getByRole('button', { name: 'Сохранить' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Адрес и описание исправлены' })).toBeVisible();
+  const call = m.calls.find((c) => c.method === 'PATCH' && c.path === '/tasks/t5');
+  expect(call?.body).toEqual({ address: { text: 'ул. Учебная, 6', houseId: 'h5', premise: 'кв. 16', entrance: null }, description: 'Нет горячей воды в ванной', expectedVersion: 1 });
+  expect(call?.key).toBeTruthy();
+  await expect(page.getByRole('heading', { name: /ул\. Учебная, 6, кв\. 16/ })).toBeVisible();
+  await expect(page.getByText('изменил другой сотрудник')).toHaveCount(0);
+});
+
+test('не доставлено жителям: видно над списком, повтор убирает сообщение', async ({ page }) => {
+  const m = await mockCore(page);
+  m.failed = [{ id: 'f1', createdAt: new Date().toISOString(), failedAt: new Date().toISOString(), attempts: 5, error: 'чат закрыт', text: 'Заявка №1405 выполнена', taskId: 't5', taskNumber: 1405 }];
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await expect(page.getByText('Не доставлено жителям:')).toBeVisible();
+  await page.getByRole('button', { name: 'Показать' }).last().click();
+  await expect(page.getByText('чат закрыт')).toBeVisible();
+  await page.getByRole('button', { name: 'Отправить ещё раз' }).click();
+  await expect(page.getByText('Не доставлено жителям:')).toBeHidden();
+  expect(m.calls.some((c) => c.method === 'POST' && c.path === '/resident-messages/failed/f1/retry')).toBe(true);
+});

@@ -107,3 +107,4 @@ h3.sh{font-size:14px;margin:16px 0 4px}
 .help .keys dd{margin:0}
 .help kbd{display:inline-block;min-width:28px;padding:2px 8px;border:1px solid #b9c6d3;border-bottom-width:2px;border-radius:6px;background:#fff;font-family:inherit;font-weight:600;font-size:13px;line-height:1.4;text-align:center}
 .box tr.more td{background:#f4f8fb;color:#4a5d75;font-size:13px;height:auto;padding:8px 16px}
+.note.locked{display:flex;flex-direction:column;gap:8px;align-items:flex-start}

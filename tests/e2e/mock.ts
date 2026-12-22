@@ -53,7 +53,8 @@ function fixedRoute(path: string, opts: { stekDown?: boolean }): unknown {
   return undefined;
 }
 
-export interface Mock { calls: { method: string; path: string; body: unknown; key: string | undefined }[]; tasks: typeof TASKS }
+export interface Failed { id: string; createdAt: string; failedAt: string; attempts: number; error: string | null; text: string; taskId: string | null; taskNumber: number | null }
+export interface Mock { calls: { method: string; path: string; body: unknown; key: string | undefined }[]; tasks: typeof TASKS; failed: Failed[] }
 
 function addTask(m: Mock, b: Record<string, unknown>) {
   const x = { ...TASKS[0]!, ...b, id: 't99', number: 1499, status: 'new', emergencyGroup: null, escalationLevel: 0, version: 1, receivedAt: new Date().toISOString() };
@@ -61,8 +62,27 @@ function addTask(m: Mock, b: Record<string, unknown>) {
   return x;
 }
 
+// Договор 0.34: правка адреса и описания, недоставленные сообщения жителям.
+function panel034(m: Mock, route: Route, path: string, method: string): Promise<void> | undefined {
+  const json = (body: unknown, status = 200) => route.fulfill({ status, json: body });
+    if (path === '/resident-messages/failed') return json({ items: m.failed });
+    const retry = /^\/resident-messages\/failed\/(f\d+)\/retry$/.exec(path);
+    if (retry) { m.failed = m.failed.filter((f) => f.id !== retry[1]); return route.fulfill({ status: 204 }); }
+    const edit = /^\/tasks\/(t\d+)$/.exec(path);
+    if (edit && method === 'PATCH') {
+      const x = m.tasks.find((y) => y.id === edit[1])!;
+      const body = route.request().postDataJSON?.() ?? {};
+      if (body.expectedVersion !== x.version) return json({ code: 'stale_version', message: 'Задачу уже изменили' }, 409);
+      x.version += 1;
+      if (body.address) x.address = body.address;
+      if ('description' in body) (x as { description: string | null }).description = body.description;
+      return json(x);
+    }
+  return undefined;
+}
+
 export async function mockCore(page: Page, opts: { signedIn?: boolean; fail?: boolean; stale?: boolean; stekDown?: boolean } = {}): Promise<Mock> {
-  const m: Mock = { calls: [], tasks: structuredClone(TASKS) };
+  const m: Mock = { calls: [], tasks: structuredClone(TASKS), failed: [] };
   if (opts.signedIn !== false) {
     await page.addInitScript(() => localStorage.setItem('urbelyx.session', JSON.stringify({ token: 'x', expiresAt: '2999-01-01T00:00:00Z', mustChangePassword: false })));
   }
@@ -86,6 +106,8 @@ export async function mockCore(page: Page, opts: { signedIn?: boolean; fail?: bo
         && (!q || String(x.number) === q || x.address.text.includes(q) || x.title.toLowerCase().includes(q.toLowerCase())));
       return json({ items: items.slice(0, Number(url.searchParams.get('limit') ?? 50)), nextCursor: null, total: items.length });
     }
+    const extra = panel034(m, route, path, method);
+    if (extra) return extra;
     const hist = /^\/tasks\/(t\d+)\/history$/.exec(path);
     if (hist) return json({ items: [{ at: at(-30), action: 'created', actorId: null, actorName: null }, { at: at(-5), action: 'assign', actorId: 'u', actorName: 'Иванова Елена', assigneeName: 'Петров А. С.' }] });
     const act = /^\/tasks\/(t\d+)\/(classify|assign|cancel|confirm|resolve|transfer|return)$/.exec(path);

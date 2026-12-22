@@ -11,11 +11,15 @@ const ACTION: Record<string, string> = {
   transfer: 'Передана в другую службу', cancel: 'Отменена', classify: 'Выбран вид работ', escalate: 'Не взяли вовремя',
   emergency: 'Возможная авария: много обращений по дому', note: 'Запись о ходе работы',
   photo_added: 'Добавлено фото', photo_removed: 'Убрано фото', ai_suggested: 'Подсказка помощника', ai_decided: 'Решение по подсказке',
-  resident_reply: 'Ответ жителю', resident_message: 'Сообщение жителя', resident_rated: 'Житель оценил работу',
+  edit: 'Исправлено', resident_reply: 'Ответ жителю', resident_message: 'Сообщение жителя', resident_rated: 'Житель оценил работу',
 };
 
 function text(h: TaskHistoryItem): string {
   if (h.action === 'escalate') return h.level && UP[h.level] ? `Не взяли вовремя, ${UP[h.level]}` : ACTION.escalate!;
+  if (h.action === 'edit' && h.changes?.length) {
+    const parts = h.changes.map((c) => (c.field === 'description' ? 'описание' : c.from && c.to ? `адрес: ${c.from} → ${c.to}` : 'адрес'));
+    return `Исправлено ${parts.join(', ')}${h.serviceName ? `; служба: ${h.serviceName}` : ''}`;
+  }
   const base = ACTION[h.action] ?? h.action;
   const to = h.action === 'assign' || h.action === 'take' ? h.assigneeName : h.action === 'transfer' || h.action === 'classify' ? h.serviceName : null;
   return to ? `${base}: ${to}` : base;
