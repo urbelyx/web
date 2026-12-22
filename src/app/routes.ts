@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import type { Can } from './rights';
 
 // Разделы панели. Пункт меню виден только тому, у кого есть право (из GET /me); проверяет всё равно ядро.
-export type RouteKey = 'tasks' | 'duty' | 'notices' | 'people' | 'services' | 'houses' | 'reference' | 'calls' | 'absences' | 'journal' | 'settings' | 'debts' | 'power' | 'accounts' | 'profile';
-export interface Route { key: RouteKey; title: string; icon: string; right: string; group: 'work' | 'org' | 'me' }
+export type RouteKey = 'tasks' | 'duty' | 'notices' | 'people' | 'services' | 'houses' | 'reference' | 'calls' | 'absences' | 'journal' | 'settings' | 'debts' | 'power' | 'accounts' | 'profile' | 'help';
+export interface Route { key: RouteKey; title: string; icon: string; right: string; group: 'work' | 'org' | 'help' | 'me' }
 
 export const ROUTES: Route[] = [
   { key: 'tasks', title: 'Заявки', icon: 'tasks', right: 'tasks.view', group: 'work' },
@@ -20,6 +20,7 @@ export const ROUTES: Route[] = [
   { key: 'reference', title: 'Справка бота', icon: 'book', right: 'settings.manage', group: 'org' },
   { key: 'settings', title: 'Возможности', icon: 'toggle', right: 'settings.manage', group: 'org' },
   { key: 'journal', title: 'Журнал', icon: 'journal', right: 'journal.view', group: 'org' },
+  { key: 'help', title: 'Как работать', icon: 'book', right: 'tasks.view', group: 'help' },
   { key: 'profile', title: 'Профиль', icon: 'user', right: 'self.view', group: 'me' },
 ];
 

@@ -6,6 +6,7 @@ import type { Can } from '../../app/rights';
 import { useLoad } from '../../app/useLoad';
 import { Toast, useToast } from '../../ui/Toast';
 import { AddShift } from './AddShift';
+import { Calendar } from './Calendar';
 import { byDay, DAY, dayStart, dayTitle, hm } from './shifts';
 import { useRun } from '../tasks/actions/useRun';
 
@@ -66,7 +67,8 @@ export function DutyScreen({ can }: { can: Can }) {
   const toast = useToast();
   const [svc, setSvc] = useState('');
   const [from, setFrom] = useState(() => dayStart(Date.now()));
-  const service = svc || base.data?.services[0]?.id || '';
+  const all = svc === '*';
+  const service = all ? '' : svc || base.data?.services[0]?.id || '';
   const shifts = useShifts(service, from);
   const name = (id: string) => base.data?.people.find((p) => p.id === id)?.name ?? 'сотрудник';
   const days = useMemo(() => byDay(shifts.data ?? [], from), [shifts.data, from]);
@@ -77,6 +79,7 @@ export function DutyScreen({ can }: { can: Can }) {
       <div className="top">
         <select className="sel" aria-label="Служба" value={service} onChange={(e) => setSvc(e.target.value)}>
           {base.data?.services.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
+          <option value="*">Все службы и отсутствия</option>
         </select>
         <div className="week">
           <button className="btn sm" onClick={() => setFrom(from - 7 * DAY)}>← Раньше</button>
@@ -90,7 +93,8 @@ export function DutyScreen({ can }: { can: Can }) {
           {edit && service && base.data && <AddShift key={service} serviceId={service} people={base.data.people} from={from} onDone={() => changed('Смена добавлена')} />}
           <div className="box">
             <h1 className="h">Дежурства</h1>
-            <Days days={days} now={shifts.at} name={name} edit={edit} service={service} onChange={changed} />
+            {all && base.data ? <Calendar key={from} services={base.data.services} people={base.data.people} from={from} />
+              : <Days days={days} now={shifts.at} name={name} edit={edit} service={service} onChange={changed} />}
           </div>
         </div>
       </div>
