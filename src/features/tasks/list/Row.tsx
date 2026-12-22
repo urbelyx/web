@@ -39,9 +39,9 @@ export function Row({ t, all, names, now, on, onPick }: Props) {
     <tr tabIndex={-1} data-id={t.id} className={`${on ? 'on' : ''} ${isEmergency(t) ? 'emg' : ''}`} onClick={() => onPick(t.id)}>
       <td className="hide" style={{ width: 124 }} title={SOURCE[t.source.kind]}><b>{when(t.receivedAt, now)}</b><small>№{t.number}</small></td>
       <td><b title={full}>{addr}</b><small>{unit ? `дом ${unit}` : <span className={gap.includes('unit') ? 'gap' : ''}>дом не за ЖЭУ</span>}{n ? ` · ещё ${n} по дому` : ''}</small></td>
-      <td title={t.description ? `Текст оператора: ${t.description}` : t.title}>
+      <td title={t.description ? `${t.aiCreated ? '' : 'Текст оператора: '}${t.description}` : t.title}>
         {wt ? <b className="wt">{wt}{clar && <span className="clar">: {clar}</span>}</b> : <b className="need">Нужно выбрать вид работ</b>}
-        <small>{gap.includes('clar') && <><span className="gap">без уточнения</span>{' · '}</>}<span className="svc">{svc}</span>{` · ${who || (t.status === 'new' ? 'не назначен' : '—')}`}</small>
+        <small>{t.aiCreated && <span className="badge b-ai">Создано ИИ</span>}{gap.includes('clar') && <><span className="gap">без уточнения</span>{' · '}</>}<span className="svc">{svc}</span>{` · ${who || (t.status === 'new' ? 'не назначен' : '—')}`}</small>
       </td>
       <td style={{ width: 132 }}><Left t={t} now={now} /></td>
       <td style={{ width: 186 }}><StateBadge t={t} /></td>
