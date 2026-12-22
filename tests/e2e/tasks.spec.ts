@@ -234,3 +234,14 @@ test('несколько заявок: отменить без причины н
   await expect(page.getByRole('alert').filter({ hasText: '№1404' })).toBeVisible();
   await expect(page.getByRole('status').filter({ hasText: /Отменено: \d+ заяв.*не вышло 1/ })).toBeVisible();
 });
+
+test('«Как работать»: памятка по роли диспетчера, клавиши и приложение', async ({ page }) => {
+  await mockCore(page);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/#/help');
+  await expect(page.getByRole('heading', { name: 'Диспетчер: как разбирать заявки' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Начальник участка/ })).toHaveCount(0);
+  await expect(page.getByText('перейти в поиск')).toBeVisible();
+  await expect(page.getByRole('link', { name: /edge\.sky-guide\.ru/ })).toBeVisible();
+  await page.screenshot({ path: '/tmp/help.png', fullPage: true });
+});

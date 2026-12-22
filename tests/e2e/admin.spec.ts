@@ -131,3 +131,13 @@ test('службы и сроки: добавить службу и вид раб
   expect(code).toMatch(/^[a-z0-9_]{1,50}$/);
   await expect(page.getByRole('cell', { name: 'Нет отопления' })).toBeVisible();
 });
+
+test('дежурства: все службы и отсутствия на одной неделе', async ({ page }) => {
+  await mockAdmin(page, ALL);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/#/duty');
+  await page.getByLabel('Служба').selectOption({ label: 'Все службы и отсутствия' });
+  const row = page.locator('table.cal tr', { hasText: 'Петров А. С.' });
+  await expect(row.locator('td.today .sh')).toContainText('ЖЭУ № 1');
+  await expect(page.getByRole('button', { name: 'Убрать' })).toHaveCount(0);
+});

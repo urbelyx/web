@@ -17,6 +17,7 @@ import { PeopleScreen } from '../features/people/PeopleScreen';
 import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { ServicesScreen } from '../features/services/ServicesScreen';
 import { TasksScreen } from '../features/tasks/TasksScreen';
+import { HelpScreen } from '../features/help/HelpScreen';
 import { Icon, Logo } from '../ui/icons';
 import { makeCan, type Can } from './rights';
 import { routesFor, useRoute, type Route, type RouteKey } from './routes';
@@ -65,6 +66,7 @@ function Screen({ at, me, can, onNeed }: { at: RouteKey; me: Me; can: Can; onNee
   if (at === 'calls') return <CallsScreen />;
   if (at === 'reference') return <ReferenceScreen />;
   if (at === 'profile') return <ProfileScreen me={me} />;
+  if (at === 'help') return <HelpScreen can={can} />;
   return <TasksScreen me={me} can={can} onNeed={onNeed} />;
 }
 
