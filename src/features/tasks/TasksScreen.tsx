@@ -17,6 +17,7 @@ import { NewTask } from './NewTask';
 import { Export } from './Export';
 import { useAlert } from './useAlert';
 import { AlertAsk } from './list/AlertAsk';
+import { Undelivered } from './list/Undelivered';
 
 type Side = 'new' | 'export' | null;
 
@@ -60,6 +61,7 @@ export function TasksScreen({ can, onNeed }: { me: Me; can: Can; onNeed: (n: num
         <div className="mainc">
           {can('tasks.assign') && <AlertAsk a={alert} />}
           <EmergencyBar st={st} onShow={() => st.setTab('emg')} />
+          {can('tasks.assign') && <Undelivered onOpen={choose} />}
           <div className="box">
             {st.searching ? <div className="found">Поиск по всем заявкам: найдено {st.list.length}{st.list.length === 200 ? ' (показаны первые 200)' : ''}. <button className="lnk" onClick={() => st.setQ('')}>Очистить</button></div> : <Tabs st={st} />}
             {st.searchFailed && <div className="err" role="status"><span>Поиск по всем заявкам сейчас не отвечает. Показаны совпадения среди заявок на экране.</span></div>}

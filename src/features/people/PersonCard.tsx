@@ -10,6 +10,7 @@ import { PersonDevices } from './Devices';
 import { Login } from './Login';
 import { Work } from './Work';
 import { LoginCode } from './LoginCode';
+import { Unlock } from './Unlock';
 import type { PeopleData } from './PeopleScreen';
 import { POSITION, ROLE, ROLES, type PositionKey } from './roles';
 
@@ -100,6 +101,7 @@ export function PersonCard({ person: p, d, can, onClose, onSaved }: Props) {
       <button className="x" onClick={onClose} title="Закрыть">×</button>
       <div className="in">
         <h2>{p ? p.name : 'Новый сотрудник'}</h2>
+        {edit && p && <Unlock key={p.lockedUntil ?? ''} p={p} now={d.at} onSaved={onSaved} />}
         {p && !edit && (
           <dl>
             <dt>Роль</dt><dd>{p.roles.map((x) => ROLE[x] ?? x).join(', ') || '—'}</dd>
