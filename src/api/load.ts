@@ -24,10 +24,12 @@ async function tasksByStatus(status: TaskStatus[], pages: number, q?: string): P
   return out;
 }
 
-// Открытые заявки целиком и последние 200 закрытых и отменённых.
+// Открытые заявки целиком, последние 200 закрытых и отменённых и все, где житель ждёт ответа (в том числе давно закрытые).
 export async function loadTasks(): Promise<Task[]> {
-  const [open, finished] = await Promise.all([tasksByStatus(OPEN, MAX_PAGES), tasksByStatus(FINISHED, 1)]);
-  return [...open, ...finished];
+  const waiting = api.GET('/tasks', { params: { query: { residentWaiting: true, limit: 200 } } }).then((r) => take(r).items);
+  const [open, finished, wrote] = await Promise.all([tasksByStatus(OPEN, MAX_PAGES), tasksByStatus(FINISHED, 1), waiting]);
+  const seen = new Set([...open, ...finished].map((t) => t.id));
+  return [...open, ...finished, ...wrote.filter((t) => !seen.has(t.id))];
 }
 
 // Поиск в ядре по всем заявкам, в том числе старым закрытым: номер, адрес, телефон, текст.

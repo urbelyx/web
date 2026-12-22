@@ -484,6 +484,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tasks/{taskId}/resident-messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Переписка с жителем по задаче
+         * @description Дополнения жителя к поданной заявке, его ответы на вопросы, фото, просьбы связаться и ответы сотрудников.
+         *     Задача не из мессенджера — пустой список и `number: null`. Видят те, кто видит задачу.
+         */
+        get: operations["listResidentMessages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/resident-messages/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Прочитано: снять отметку «житель написал»
+         * @description Отметка снимается и сама — ответом жителю или закрытием задачи. Повтор безопасен
+         */
+        post: operations["markResidentMessagesRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/resident-messages/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Фото от жителя */
+        get: operations["getResidentPhoto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/messenger/channels": {
         parameters: {
             query?: never;
@@ -2217,6 +2275,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/channel/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Фото жителя: бот передаёт снимок до события
+         * @description Бот скачивает снимок из мессенджера и передаёт сюда, а полученный `id` ставит в `attachments[].fileId` события
+         *     с тем же `eventId`. Повтор с теми же `eventId` и `index` возвращает прежний `id`. Ядро пересохраняет снимок в JPEG
+         *     (до 2000 точек, без сведений о месте и устройстве). Снимок, который так и не попал в заявку, удаляется через 7 дней.
+         */
+        post: operations["channelPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/channel/outbox": {
         parameters: {
             query?: never;
@@ -2806,6 +2886,45 @@ export interface components {
         ResidentReplyQueued: {
             queued: boolean;
         };
+        ResidentPhoto: {
+            id: components["schemas"]["Id"];
+            sizeBytes: number;
+            width: number | null;
+            height: number | null;
+        };
+        ResidentMessage: {
+            id: components["schemas"]["Id"];
+            /** @enum {string} */
+            from: "resident" | "staff";
+            /**
+             * @description `call_request` — житель нажал «Попросить диспетчера ответить»; остальное — `message`
+             * @enum {string}
+             */
+            kind: "message" | "call_request";
+            /** @description Пусто, если житель прислал только фото */
+            text: string | null;
+            /** @description Кто из сотрудников ответил; у сообщений жителя — null */
+            authorName: string | null;
+            photos: components["schemas"]["ResidentPhoto"][];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /** @description Оценка жителя после выполнения — одна на заявку, не меняется */
+        ResidentRating: {
+            score: number;
+            /** @description Что не так — бот спрашивает при оценке 3 и ниже */
+            comment: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ResidentMessageList: {
+            /** @description Номер заявки, который знает житель (не номер задачи). null — задача не из мессенджера */
+            number: number | null;
+            /** @description Житель написал, и сотрудник ещё не ответил и не отметил прочитанным */
+            waiting: boolean;
+            items: components["schemas"]["ResidentMessage"][];
+            rating: components["schemas"]["ResidentRating"] | null;
+        };
         /** @enum {string} */
         MessengerChannel: "max";
         MessengerChannelList: {
@@ -3269,6 +3388,11 @@ export interface components {
              *     no_area — дом не закреплён за участком (или не найден), задача у диспетчера
              */
             attentionReason?: string | null;
+            /**
+             * @description Житель дописал в заявку или просит связаться, а сотрудник ещё не ответил (`GET /tasks/{id}/resident-messages`)
+             * @default false
+             */
+            residentWaiting: boolean;
             /**
              * @description «Тихая» задача из прошлого (обращение пришло до запуска разбора): только учёт —
              *     не доставляется, не поднимается к начальству и не входит в «возможную аварию».
@@ -4179,6 +4303,34 @@ export interface components {
          *     Пустой список — второй шаг по желанию самого сотрудника.
          */
         SecondFactorRoles: ("worker" | "master" | "chief" | "dispatcher" | "director" | "admin")[];
+        BotDay: {
+            open: boolean;
+            from: string;
+            to: string;
+        };
+        /**
+         * @description Часы приёма заявок ботом. `always` (по умолчанию) — круглосуточно. `schedule` — вне часов бот отвечает, даёт аварийные
+         *     телефоны и сохраняет черновик, но обычную заявку не отправляет; заявка с опасностью принимается всегда.
+         */
+        BotHours: {
+            /** @enum {string} */
+            mode: "always" | "schedule";
+            /** @description Часовой пояс, например Asia/Yekaterinburg */
+            timezone: string;
+            week: {
+                mon: components["schemas"]["BotDay"];
+                tue: components["schemas"]["BotDay"];
+                wed: components["schemas"]["BotDay"];
+                thu: components["schemas"]["BotDay"];
+                fri: components["schemas"]["BotDay"];
+                sat: components["schemas"]["BotDay"];
+                sun: components["schemas"]["BotDay"];
+            };
+            /** @description Нерабочие даты (праздники) */
+            closedDates: string[];
+            /** @description Рабочие даты в обычный выходной (перенос) */
+            openDates: string[];
+        };
         OrgSettings: {
             /**
              * @description Учитывать отметку «закрыто диспетчером» из учётной системы: задача из такого обращения создаётся
@@ -4233,6 +4385,7 @@ export interface components {
              * @default false
              */
             readingsExport: boolean;
+            botHours?: components["schemas"]["BotHours"];
         };
         OrgSettingsUpdate: {
             honorDispatcherClosed?: boolean;
@@ -4246,6 +4399,7 @@ export interface components {
             residentAccounts?: boolean;
             meterReminders?: boolean;
             readingsExport?: boolean;
+            botHours?: components["schemas"]["BotHours"];
         };
         HouseNotice: {
             id: components["schemas"]["Id"];
@@ -4339,6 +4493,11 @@ export interface components {
             attachments?: {
                 /** @enum {string} */
                 kind: "image" | "video" | "audio" | "file" | "sticker" | "location" | "other";
+                /**
+                 * Format: uuid
+                 * @description Снимок, переданный раньше через `POST /channel/photos`. Нет — бот не смог его забрать
+                 */
+                fileId?: string | null;
             }[];
             /** Format: date-time */
             sentAt: string;
@@ -4346,6 +4505,9 @@ export interface components {
         ChannelEventAccepted: {
             accepted: boolean;
             duplicate: boolean;
+        };
+        ChannelPhoto: {
+            id: components["schemas"]["Id"];
         };
         Button: {
             text: string;
@@ -5393,6 +5555,84 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listResidentMessages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Переписка, старые сверху */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResidentMessageList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    markResidentMessagesRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Отметка снята */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getResidentPhoto: {
+        parameters: {
+            query?: {
+                /** @description `small` — уменьшенная копия до 480 точек по длинной стороне */
+                size?: "full" | "small";
+            };
+            header?: never;
+            path: {
+                taskId: components["parameters"]["TaskId"];
+                photoId: components["parameters"]["PhotoId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Снимок; не кэшируется */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
             default: components["responses"]["Error"];
         };
     };
@@ -6659,6 +6899,8 @@ export interface operations {
                 sort?: "created" | "due";
                 /** @description Только задачи, где программа не уверена */
                 needsAttention?: boolean;
+                /** @description Только задачи, где житель написал и ему ещё не ответили (и не отметили прочитанным) */
+                residentWaiting?: boolean;
                 /** @description Только задачи, поднятые выше (просрочены или не взяты вовремя) */
                 escalated?: boolean;
                 /** @description Только открытые задачи с пометкой «возможная авария» */
@@ -8548,6 +8790,42 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    channelPhoto: {
+        parameters: {
+            query: {
+                channel: components["schemas"]["Channel"];
+                eventId: string;
+                /** @description Какой по порядку снимок в сообщении, с нуля */
+                index: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+            };
+        };
+        responses: {
+            /** @description Снимок сохранён */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelPhoto"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            413: components["responses"]["TooLarge"];
+            415: components["responses"]["BadMediaType"];
             default: components["responses"]["Error"];
         };
     };

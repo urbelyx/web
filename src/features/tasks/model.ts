@@ -76,15 +76,16 @@ export const isLate = (t: Task, now: number) => isActive(t) && minutesLeft(t, no
 export const isEmergency = (t: Task) => isOpen(t) && !!t.emergencyGroup && !t.quiet;
 export const needsPerson = (t: Task) => isOpen(t) && t.needsAttention;
 
-export type TabKey = 'need' | 'emg' | 'free' | 'late' | 'work' | 'done' | 'all';
+export type TabKey = 'need' | 'wrote' | 'emg' | 'free' | 'late' | 'work' | 'done' | 'all';
 export const TAB_TITLE: Record<TabKey, string> = {
-  need: 'Нужен человек', emg: 'Аварии', free: 'Не назначены', late: 'Просрочены', work: 'В работе', done: 'Ждут подтверждения', all: 'Все',
+  need: 'Нужен человек', wrote: 'Житель написал', emg: 'Аварии', free: 'Не назначены', late: 'Просрочены', work: 'В работе', done: 'Ждут подтверждения', all: 'Все',
 };
 
 export function inTab(k: TabKey, t: Task, now: number): boolean {
   if (t.quiet) return false;
   switch (k) {
     case 'need': return needsPerson(t);
+    case 'wrote': return !!t.residentWaiting;
     case 'emg': return isEmergency(t);
     case 'free': return t.status === 'new' && !t.assigneeId && !t.needsAttention;
     case 'late': return isLate(t, now);
@@ -96,8 +97,8 @@ export function inTab(k: TabKey, t: Task, now: number): boolean {
 
 /** Вкладки по правам: кто разбирает — первая «Нужен человек», кто подтверждает — «Ждут подтверждения». */
 export function tabsFor(can: (p: string) => boolean): TabKey[] {
-  if (can('tasks.assign') && !can('tasks.confirm')) return ['need', 'emg', 'free', 'late', 'work', 'all'];
-  if (can('tasks.assign') && can('tasks.confirm')) return ['done', 'need', 'emg', 'late', 'work', 'all'];
+  if (can('tasks.assign') && !can('tasks.confirm')) return ['need', 'wrote', 'emg', 'free', 'late', 'work', 'all'];
+  if (can('tasks.assign') && can('tasks.confirm')) return ['done', 'need', 'wrote', 'emg', 'late', 'work', 'all'];
   return ['emg', 'late', 'work', 'done', 'all'];
 }
 

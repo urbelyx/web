@@ -11,6 +11,7 @@ import { History } from './History';
 import { Helper } from './Helper';
 import { Notes } from './Notes';
 import { Reply } from './Reply';
+import { Talk } from './Talk';
 import { useFeatures } from '../../../app/features';
 import { Photos } from './Photos';
 
@@ -51,10 +52,11 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload }: 
           {text.length > 220 && !full && <button className="lnk more" onClick={() => setFull(true)}>Показать полностью</button>}
           <Facts t={t} names={st.names} now={st.now} />
           {can('tasks.assign') && <Helper t={t} onDone={onReload} />}
+          <Talk t={t} now={st.now} at={st.tasks.at} canAct={can('tasks.assign')} onDone={onReload} />
+          {f.residentReplies && (can('tasks.assign') || can('tasks.resolve')) && <Reply key={t.id} t={t} onDone={onReload} />}
           <Photos t={t} now={st.now} />
           <Notes t={t} now={st.now} onAdded={() => setNotes((n) => n + 1)} canAdd={(can('tasks.complete') || can('tasks.confirm')) && !['done', 'closed', 'cancelled'].includes(t.status)} />
           <History key={notes} t={t} names={st.names} now={st.now} />
-          {f.residentReplies && (can('tasks.assign') || can('tasks.resolve')) && <Reply key={t.id} t={t} onDone={onReload} />}
         </div>
         <Actions key={`${t.id}:${t.version}`} t={t} st={st} can={can} onDone={(text) => { setSeen(t.version + 1); onDone(text); }} />
       </aside>

@@ -68,3 +68,10 @@ tr.click{cursor:pointer}tr.click:hover td{background:#f4f7fa}
 .tel{color:#0f6e78;text-decoration:none;font-weight:600}.tel:hover{text-decoration:underline}
 .boxhead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px 0}.box>p.dim{margin:6px 14px 10px;font-size:13px}.box>.row2{padding:0 14px 10px}.box>.row2 input{flex:1;min-width:220px;padding:6px 10px;border:1px solid #d5dce3;border-radius:8px}
 .mainc>.box+.box{margin-top:14px}
+/* Переписка с жителем: его слова на сером, ответ сотрудника — на бирюзовом. */
+.talk .msg{padding:8px 10px;border-radius:8px;background:#f4f6f8;margin-bottom:6px;line-height:1.45}.talk .msg.staff{background:#eef8f9}
+.talk .msg p{margin:2px 0 0;white-space:pre-line;overflow-wrap:anywhere}.talk .msg .grid{margin-top:6px}
+.talk .waiting{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.hours .hourdays>div{display:grid;grid-template-columns:150px max-content;align-items:center;min-height:38px}
+.hours input[type=time],.hours input[type=date]{font:inherit;font-size:14px;height:32px;padding:0 8px;border:1px solid #8494a3;border-radius:8px}
+.hours .dates{display:flex;flex-direction:column;gap:6px}
