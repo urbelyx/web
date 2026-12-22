@@ -185,3 +185,52 @@ test('уточнение и ЖЭУ видны в строке и карточк�
   await expect(card.locator('dd').nth(1)).toHaveText('засор унитаза');
   await expect(card.locator('dd').nth(2)).toHaveText('ЖЭУ № 1');
 });
+
+test('выгрузка заявок за период: файл для Excel без телефонов', async ({ page }) => {
+  await mockCore(page);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Выгрузить' }).click();
+  const wait = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Скачать файл' }).click();
+  const file = await wait;
+  expect(file.suggestedFilename()).toMatch(/^zayavki_\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}\.csv$/);
+  const text = (await (await file.createReadStream()).toArray()).join('');
+  expect(text.startsWith('\uFEFF№;Поступила;Откуда;Адрес')).toBe(true);
+  expect(text).toContain('1403;');
+  expect(text).not.toContain('+7 900');
+  await expect(page.getByRole('status').filter({ hasText: 'Выгружено заявок' })).toBeVisible();
+});
+
+test('несколько заявок сразу: назначить отмеченные, каждая своим запросом с версией и ключом', async ({ page }) => {
+  const m = await mockCore(page);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await page.getByRole('tab', { name: /Все/ }).click();
+  await page.getByLabel('Отметить №1403').check();
+  await page.getByLabel('Отметить №1404').check();
+  await expect(page.getByText('Отмечено 2')).toBeVisible();
+  await page.getByLabel('Что сделать с отмеченными').selectOption('assign');
+  await page.getByLabel('Кому').selectOption({ label: 'Хасанов Т. М.' });
+  await page.getByRole('button', { name: 'Выполнить' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Назначено: 2 заявки' })).toBeVisible();
+  const calls = m.calls.filter((c) => /\/tasks\/t[34]\/assign$/.test(c.path));
+  expect(calls.map((c) => c.body)).toEqual([{ assigneeId: 'p2', expectedVersion: 1 }, { assigneeId: 'p2', expectedVersion: 1 }]);
+  expect(new Set(calls.map((c) => c.key)).size).toBe(2);
+  await expect(page.getByText('Отмечено 2')).toBeHidden();
+});
+
+test('несколько заявок: отменить без причины нельзя, ошибка одной не мешает другим', async ({ page }) => {
+  const m = await mockCore(page);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await page.getByRole('tab', { name: /Все/ }).click();
+  await page.getByLabel('Отметить все на странице').check();
+  await page.getByLabel('Что сделать с отмеченными').selectOption('cancel');
+  await expect(page.getByRole('button', { name: 'Выполнить' })).toBeDisabled();
+  await page.getByLabel('Причина').fill('Повтор');
+  m.tasks.find((t) => t.id === 't4')!.version = 5; // заявку уже изменил другой
+  await page.getByRole('button', { name: 'Выполнить' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: '№1404' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /Отменено: \d+ заяв.*не вышло 1/ })).toBeVisible();
+});
