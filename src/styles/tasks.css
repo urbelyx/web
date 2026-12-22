@@ -69,3 +69,5 @@ td small .svc{font-weight:600;color:#1f2d3a}
 .chip.on{border-color:#0f7c8c;background:#eef8f9;font-weight:600}
 .chip:focus-visible{outline:2px solid #0f7c8c;outline-offset:1px}
 .filters{flex-wrap:wrap;overflow:visible}.filters select{flex:0 0 auto}
+.ask{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;margin:0 0 12px;border-radius:8px;background:#eef4fb;color:#1c3550}
+.ask span{flex:1;min-width:280px}

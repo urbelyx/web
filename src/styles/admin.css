@@ -86,3 +86,7 @@ h3.sh{font-size:14px;margin:16px 0 4px}
 .pickhouse input:focus-visible{outline:2px solid #0f7c8c;outline-offset:1px}
 .pickhouse .opts{display:flex;flex-wrap:wrap;gap:6px}
 .form.limits{padding:4px 0 8px}.form.limits p{flex-basis:100%}
+.box>.btn.sm{margin:12px 16px}
+.addrow{flex-wrap:wrap;align-items:center}
+.addrow label{display:flex;align-items:center;gap:6px}
+.addrow input.n{width:70px}

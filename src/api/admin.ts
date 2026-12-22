@@ -30,6 +30,10 @@ export const admin = {
     done(api.DELETE('/services/{serviceId}/duty/{shiftId}', { params: { path: { serviceId, shiftId } } })),
   updateService: (id: string, body: Partial<Pick<Service, 'title' | 'deliveryMode' | 'escalation' | 'phone'>>) =>
     done(api.PATCH('/services/{serviceId}', { params: { path: { serviceId: id } }, body })),
+  createService: (body: { title: string; deliveryMode: Service['deliveryMode']; phone?: string | null }) =>
+    done(api.POST('/services', { body })),
+  createWorkType: (body: { code: string; title: string; dueMinutes: number; serviceId?: string }) =>
+    done(api.POST('/work-types', { body: { notification: false, overHouse: false, ...body } })),
   updateWorkType: (id: string, body: { title?: string; dueMinutes?: number; serviceId?: string | null; overHouse?: boolean }) =>
     done(api.PATCH('/work-types/{workTypeId}', { params: { path: { workTypeId: id } }, body })),
 };

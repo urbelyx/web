@@ -12,6 +12,8 @@ import { TaskTable } from './list/TaskTable';
 import { useTasks } from './useTasks';
 import { useKeys } from './useKeys';
 import { NewTask } from './NewTask';
+import { useAlert } from './useAlert';
+import { AlertAsk } from './list/AlertAsk';
 
 export function TasksScreen({ can, onNeed }: { me: Me; can: Can; onNeed: (n: number) => void }) {
   const st = useTasks(can);
@@ -27,6 +29,7 @@ export function TasksScreen({ can, onNeed }: { me: Me; can: Can; onNeed: (n: num
   }, [need, can, onNeed]);
   const choose = (id: string | null) => { setSelId(id); setOpen(!!id); };
   useKeys(st.list, sel?.id ?? null, choose, () => setOpen(false));
+  const alert = useAlert(st.tasks.data, can('tasks.assign'), choose);
   function afterAction(text: string) {
     const next = st.list.find((t) => t.id !== sel?.id);
     toast.say(text, sel?.id);
@@ -43,6 +46,7 @@ export function TasksScreen({ can, onNeed }: { me: Me; can: Can; onNeed: (n: num
       </div>
       <div className="content">
         <div className="mainc">
+          {can('tasks.assign') && <AlertAsk a={alert} />}
           <EmergencyBar st={st} onShow={() => st.setTab('emg')} />
           <div className="box">
             {st.searching ? <div className="found">Поиск по всем заявкам: найдено {st.list.length}{st.list.length === 200 ? ' (показаны первые 200)' : ''}. <button className="lnk" onClick={() => st.setQ('')}>Очистить</button></div> : <Tabs st={st} />}
