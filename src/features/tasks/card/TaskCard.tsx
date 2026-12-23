@@ -16,6 +16,7 @@ import { useFeatures } from '../../../app/features';
 import { Photos } from './Photos';
 import { Edit } from './Edit';
 import { CardSignals } from '../../signals/CardSignals';
+import { TaskHandover } from '../../handovers/TaskHandover';
 
 interface Props { task: Task | null; st: TasksState; can: Can; open: boolean; onClose: () => void; onDone: (text: string) => void; onReload: () => void }
 
@@ -57,6 +58,7 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload }: 
           <div className={`q ${full ? 'full' : ''}`}>{text}</div>
           {text.length > 220 && !full && <button className="lnk more" onClick={() => setFull(true)}>Показать полностью</button>}
           <CardSignals t={t} can={can} at={st.tasks.at} onDone={onReload} />
+          <TaskHandover t={t} now={st.now} onReload={onReload} onDone={onDone} />
           <Facts t={t} names={st.names} now={st.now} />
           {can.task('tasks.assign', t) && <Helper t={t} onDone={onReload} />}
           <Talk t={t} now={st.now} at={st.tasks.at} canAct={can.task('tasks.assign', t)} onDone={onReload} />
@@ -65,7 +67,8 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload }: 
           <Notes t={t} now={st.now} onAdded={() => setNotes((n) => n + 1)} canAdd={(can.task('tasks.complete', t) || can.task('tasks.confirm', t)) && ['assigned', 'in_progress'].includes(t.status)} />
           <History key={notes} t={t} names={st.names} now={st.now} />
         </div>
-        <Actions key={`${t.id}:${t.version}`} t={t} st={st} can={can} onDone={(text) => { setSeen(t.version + 1); onDone(text); }} />
+        {/* Просьба передать не меняет саму заявку, поэтому и версия прежняя. */}
+        <Actions key={`${t.id}:${t.version}:${t.handover?.id ?? ''}`} t={t} st={st} can={can} onAsked={onDone} onDone={(text) => { setSeen(t.version + 1); onDone(text); }} />
       </aside>
     </>
   );
