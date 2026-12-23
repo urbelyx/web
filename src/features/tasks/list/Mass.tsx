@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { errorText } from '../../../api/errors';
 import type { Task } from '../../../api/types';
+import type { Can } from '../../../app/rights';
 import { plural } from '../format';
 import { actions } from '../actions/run';
 import { isOpen } from '../model';
@@ -20,10 +21,10 @@ async function each(list: Task[], fn: (t: Task, key: string) => Promise<void>, s
   return { ok, bad };
 }
 
-interface Props { st: TasksState; picked: Task[]; onClear: () => void; onDone: (text: string) => void }
+interface Props { st: TasksState; can: Can; picked: Task[]; onClear: () => void; onDone: (text: string) => void }
 
 /** Действие сразу над несколькими отмеченными заявками. */
-export function Mass({ st, picked, onClear, onDone }: Props) {
+export function Mass({ st, can, picked, onClear, onDone }: Props) {
   const [kind, setKind] = useState<Kind | ''>('');
   const [who, setWho] = useState('');
   const [svc, setSvc] = useState('');
@@ -31,6 +32,8 @@ export function Mass({ st, picked, onClear, onDone }: Props) {
   const [busy, setBusy] = useState<number | null>(null);
   const [bad, setBad] = useState<string[]>([]);
   const list = picked.filter(isOpen);
+  // Передать можно только в службу, где у человека есть право назначать; начальнику одной службы передавать некуда.
+  const targets = (st.dir.data?.services ?? []).filter((s) => can.in('tasks.assign', s.id) && list.some((t) => t.serviceId !== s.id));
   const ready = kind === 'assign' ? !!who : kind === 'transfer' ? !!svc && !!reason.trim() : kind === 'cancel' ? !!reason.trim() : false;
   async function go() {
     if (!kind) return;
@@ -48,12 +51,12 @@ export function Mass({ st, picked, onClear, onDone }: Props) {
       <b>Отмечено {picked.length}{list.length < picked.length ? `, открытых ${list.length}` : ''}</b>
       <select aria-label="Что сделать с отмеченными" value={kind} onChange={(e) => setKind(e.target.value as Kind | '')}>
         <option value="">Что сделать…</option><option value="assign">Назначить</option>
-        <option value="transfer">Передать в службу</option><option value="cancel">Отменить</option>
+        {targets.length > 0 && <option value="transfer">Передать в службу</option>}{can('tasks.cancel') && <option value="cancel">Отменить</option>}
       </select>
       {kind === 'assign' && <select aria-label="Кому" value={who} onChange={(e) => setWho(e.target.value)}><option value="">Кому…</option>
         {st.dir.data?.people.filter((p) => p.active).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>}
       {kind === 'transfer' && <select aria-label="В какую службу" value={svc} onChange={(e) => setSvc(e.target.value)}><option value="">В службу…</option>
-        {st.dir.data?.services.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</select>}
+        {targets.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</select>}
       {(kind === 'transfer' || kind === 'cancel') && <input aria-label="Причина" placeholder="Причина" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />}
       {kind && <button className="btn sm main" disabled={!ready || busy !== null || !list.length} onClick={() => void go()}>{busy !== null ? `${busy} из ${list.length}…` : 'Выполнить'}</button>}
       <button className="lnk" onClick={onClear}>Снять отметки</button>

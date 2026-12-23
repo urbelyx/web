@@ -18,7 +18,7 @@ async function loadAll() {
 export type PeopleData = Awaited<ReturnType<typeof loadAll>>;
 
 function Row({ p, d, on, onPick }: { p: Person; d: PeopleData; on: boolean; onPick: () => void }) {
-  const where = p.memberships.map((m) => `${d.services.find((s) => s.id === m.serviceId)?.title ?? '—'}, ${POSITION[m.position] ?? m.position}`).join('; ');
+  const where = p.memberships.map((m) => `${d.services.find((s) => s.id === m.serviceId)?.title ?? 'другая служба'}, ${POSITION[m.position] ?? m.position}`).join('; ');
   return (
     <tr className={`${on ? 'on' : ''} ${p.active ? '' : 'off'}`} onClick={onPick} tabIndex={-1}>
       <td><b>{p.name}</b>{p.availability === 'offline' && <span className="badge b-need"> не на связи</span>}{p.lockedUntil && Date.parse(p.lockedUntil) > d.at && <span className="badge b-need"> вход закрыт</span>}<small>{p.roles.map((r) => ROLE[r] ?? r).join(', ') || 'без роли'}</small></td>
