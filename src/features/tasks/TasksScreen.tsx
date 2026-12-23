@@ -37,7 +37,7 @@ function Top({ st, can, onSide }: { st: ReturnType<typeof useTasks>; can: Can; o
 }
 
 export function TasksScreen({ can, first = null, onNeed }: { can: Can; first?: string | null; onNeed: (n: number) => void }) {
-  const { st, doneAt, on: accepting } = useDoneList(useTasks(can));
+  const { st, on: accepting } = useDoneList(useTasks(can));
   const toast = useToast();
   const [selId, setSelId] = useState<string | null>(first);
   const [open, setOpen] = useState(first !== null);
@@ -74,7 +74,7 @@ export function TasksScreen({ can, first = null, onNeed }: { can: Can; first?: s
             {st.searchFailed && <div className="err" role="status"><span>Поиск по всем заявкам сейчас не отвечает. Показаны совпадения среди заявок на экране.</span></div>}
             <Filters st={st} can={can} />
             {picks.ids.size > 0 && <Mass st={st} can={can} picked={st.pool.filter((t) => picks.ids.has(t.id))} onClear={picks.clear} onDone={(text) => { toast.say(text); void st.tasks.reload(); }} />}
-            {accepting && !st.tasks.error ? <DoneTable st={st} doneAt={doneAt} can={can} selId={sel?.id ?? null} onPick={choose} /> : <TaskTable st={st} selId={sel?.id ?? null} onPick={choose} picks={can('tasks.assign') ? picks : undefined} />}
+            {accepting && !st.tasks.error ? <DoneTable st={st} can={can} selId={sel?.id ?? null} onPick={choose} /> : <TaskTable st={st} selId={sel?.id ?? null} onPick={choose} picks={can('tasks.assign') ? picks : undefined} />}
           </div>
           {st.quiet > 0 && <p className="quiet">Старые заявки из СТЭК до запуска разбора ({st.quiet}) в списках не показаны.</p>}
         </div>

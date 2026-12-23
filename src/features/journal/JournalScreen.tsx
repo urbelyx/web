@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { admin } from '../../api/admin';
 import { errorText } from '../../api/errors';
 import { KIND, staff, type JournalItem, type JournalQuery } from '../../api/staff';
-import type { Person } from '../../api/types';
+import type { Person, Service } from '../../api/types';
 import { useLoad } from '../../app/useLoad';
 
 // Что записано в журнал — словами. Неизвестное действие показываем как есть, чтобы не терять записи.
@@ -29,10 +29,11 @@ const SECTION: [string, string][] = [['tasks', 'Заявки'], ['auth', 'Вхо
 const UP = ['', 'к мастеру', 'к начальнику', 'к директору'];
 
 // Подробности — только безопасные поля: без телефонов, текстов и ключей.
-function detail(i: JournalItem): string {
+function detail(i: JournalItem, service: (id: string) => string | undefined): string {
   const d = (i.details ?? {}) as Record<string, unknown>;
   const out: string[] = [];
   if (typeof d.kind === 'string' && d.kind in KIND) out.push(KIND[d.kind as keyof typeof KIND]);
+  if (Array.isArray(d.deputyIn)) out.push(`как заместитель начальника: ${d.deputyIn.map((id) => service(String(id)) ?? 'служба').join(', ')}`);
   if (typeof d.level === 'number' && UP[d.level]) out.push(UP[d.level]!);
   if (typeof d.reason === 'string') out.push(d.reason);
   if (typeof d.items === 'number') out.push(`строк: ${d.items}`);
@@ -63,6 +64,8 @@ function useJournal(q: JournalQuery) {
 // «Журнал»: кто что сделал. Только чтение; новые записи сверху.
 export function JournalScreen() {
   const people = useLoad(() => admin.people().catch((): Person[] => []));
+  const services = useLoad(() => admin.services().catch((): Service[] => []));
+  const inService = (id: string) => services.data?.find((s) => s.id === id)?.title;
   const [actor, setActor] = useState('');
   const [section, setSection] = useState('');
   const [num, setNum] = useState('');
@@ -90,7 +93,7 @@ export function JournalScreen() {
                   <tr key={i.id}>
                     <td>{when(i.at)}</td>
                     <td>{i.actorName ?? <span className="dim">программа</span>}</td>
-                    <td><b className="wt">{ACTION[i.action] ?? i.action}</b>{detail(i) && <small>{detail(i)}</small>}</td>
+                    <td><b className="wt">{ACTION[i.action] ?? i.action}</b>{detail(i, inService) && <small>{detail(i, inService)}</small>}</td>
                     <td>{i.taskNumber ? `№${i.taskNumber}` : ''}</td>
                   </tr>
                 ))}
