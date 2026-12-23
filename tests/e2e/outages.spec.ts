@@ -28,6 +28,27 @@ test('обращения: одно на ремонт, остальные под�
   await expect(card(page)).toContainText('Подтверждено: 4 обращения');
 });
 
+const UNSURE = { code: 'reason_needed', message: 'Из обращения не понять, какого ресурса нет. Подтвердите отдельно и укажите причину' };
+
+test('обращения: неподходящие пропущены с пояснением, неоднозначное — по одному с причиной', async ({ page }) => {
+  const m = await mockOutages(page);
+  m.refuse = { t1: { code: 'own_fault', message: 'Похоже на отдельную неисправность. Направьте на ремонт' }, t2: UNSURE };
+  await open(page);
+  await page.getByRole('button', { name: 'Холодная вода' }).click();
+  await card(page).getByRole('button', { name: 'Подтвердить связь: 3' }).click();
+  await expect(page.getByRole('status')).toContainText('Связано с отключением: 1 обращение');
+  await expect(card(page)).toContainText('Не связано: 2 обращения');
+  await expect(card(page)).toContainText('Похоже на отдельную неисправность');
+  await expect(card(page).getByRole('button', { name: 'Подтвердить связь: 0' })).toBeDisabled();
+  await expect(card(page).getByRole('button', { name: 'Связать с причиной' })).toHaveCount(1);
+  await expect(card(page).getByRole('button', { name: 'Связать с причиной' })).toBeDisabled();
+  await card(page).getByRole('textbox', { name: 'Причина связи №1502' }).fill('Перезвонили, нет холодной воды');
+  for (const w of [1700, 1100]) { await page.setViewportSize({ width: w, height: 900 }); await card(page).getByRole('button', { name: 'Связать с причиной' }).scrollIntoViewIfNeeded(); await page.screenshot({ path: `test-results/shots/otklyucheniya-skip-${w}.png` }); }
+  await card(page).getByRole('button', { name: 'Связать с причиной' }).click();
+  await expect(card(page)).toContainText('Не связано: 1 обращение');
+  expect(sent(m, '/outages/o1/tasks')).toEqual([{ taskIds: ['t1', 't2', 't3'] }, { taskIds: ['t2'], note: 'Перезвонили, нет холодной воды' }]);
+});
+
 test('новое отключение: повтор предлагает дополнить имеющееся', async ({ page }) => {
   const m = await mockOutages(page);
   await open(page);
@@ -104,6 +125,21 @@ test('заявка: подтвердить связь или на ремонт �
   await task.getByRole('button', { name: 'Подтвердить связь' }).click();
   await expect(page.getByRole('status')).toContainText('Связано с отключением');
   expect(sent(m, '/outages/o1/tasks')).toHaveLength(1);
+});
+
+test('заявка: ядро не связало — видно почему; с причиной связывается', async ({ page }) => {
+  const m = await mockOutages(page);
+  m.refuse = { t1: UNSURE };
+  await page.setViewportSize({ width: 1700, height: 960 });
+  await page.goto('/#/tasks');
+  const task = page.getByRole('complementary', { name: 'Карточка заявки' });
+  await task.getByRole('button', { name: 'Подтвердить связь' }).click();
+  await expect(task).toContainText('Из обращения не понять');
+  await expect(task.getByRole('button', { name: 'На ремонт' })).toBeVisible();
+  await task.getByRole('textbox', { name: 'Причина связи №1501' }).fill('Воды нет');
+  await page.screenshot({ path: 'test-results/shots/otklyucheniya-task-note.png' });
+  await task.getByRole('button', { name: 'Связать с причиной' }).click();
+  await expect(page.getByRole('status')).toContainText('Связано с отключением');
 });
 
 test('без полномочий — только просмотр; кадры назначают полномочия', async ({ page }) => {

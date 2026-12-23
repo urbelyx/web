@@ -124,6 +124,7 @@ h3.sh{font-size:14px;margin:16px 0 4px}
 .foot .form{margin:0}.foot .form.two{flex-direction:row}
 .part{display:flex;align-items:center;gap:8px;margin-top:2px}
 .reports .opts label{align-items:flex-start}.reports .opts .lnk{margin-left:auto}
+.reports .opts .skip{margin:4px 0 2px}.skip textarea{display:block;width:100%;margin:6px 0;padding:8px 10px;border:1px solid #8795a4;border-radius:8px;font:inherit;background:#fff}
 .reports p{margin:0 0 8px}
 section.pad{padding:14px 16px}
 .kinds{margin-top:12px;gap:8px 16px}

@@ -17,6 +17,7 @@ const ACTION: Record<string, string> = {
   handover_request: 'Просьба передать', handover_decline: 'Служба отказалась', handover_dispute: 'Нет ответа в срок, решает диспетчер',
   handover_withdraw: 'Просьба о передаче отозвана', handover_keep: 'Диспетчер оставил у прежней службы', handover_close: 'Просьба о передаче закрыта вместе с заявкой',
   edit: 'Исправлено', resident_reply: 'Ответ жителю', resident_message: 'Сообщение жителя', resident_rated: 'Житель оценил работу',
+  outage_check: 'Похожа на отключение, ждёт проверки', outage_off: 'Связь с отключением снята',
   outage_link: 'Связана с отключением, закрыта', outage_repair: 'Направлена на ремонт',
   complexity: 'Поправлена сложность',
   report_received: 'Пришёл отчёт работника', report_held: 'Отчёт сохранён, ждёт решения', report_confirmed: 'Работник подтвердил отчёт',

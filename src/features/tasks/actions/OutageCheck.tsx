@@ -1,7 +1,9 @@
-import { outages } from '../../../api/outages';
+import { useState } from 'react';
+import { outages, type LinkResult } from '../../../api/outages';
 import type { Task } from '../../../api/types';
 import type { Can } from '../../../app/rights';
 import { useLoad } from '../../../app/useLoad';
+import { LinkSkip } from '../../outages/LinkSkip';
 import type { TasksState } from '../useTasks';
 import { useRun } from './useRun';
 
@@ -13,10 +15,13 @@ export function OutageCheck({ t, st, can, onDone }: { t: Task; st: TasksState; c
   const o = useLoad(() => outages.get(id), 0, can('outages.view')).data;
   const r = useRun(() => void st.tasks.reload());
   const waiting = t.outage!.link === 'check';
-  const link = async () => {
-    const [res] = await outages.link(id, [t.id]);
-    if (!res?.linked) throw { code: res?.code ?? 'conflict', message: res?.message ?? 'Связать не получилось' };
-  };
+  const [last, setSkip] = useState<LinkResult | null>(null);
+  const skip = last?.taskId === t.id ? last : null;
+  const link = (note?: string) => r.run(async () => {
+    const [res] = await outages.link(id, [t.id], note);
+    setSkip(res?.linked ? null : (res ?? { taskId: t.id, linked: false }));
+    if (res?.linked) onDone('Связано с отключением');
+  }, () => undefined);
   return (
     <>
       <div className="note">
@@ -24,7 +29,8 @@ export function OutageCheck({ t, st, can, onDone }: { t: Task; st: TasksState; c
         {o && <><br /><b>{o.reason}</b><br />Срок: {o.plannedEndAt ? until(o.plannedEndAt) : 'неизвестен'}</>}
       </div>
       {r.error && <div className="note" role="alert">{r.error}</div>}
-      {waiting && can('tasks.resolve') && <button className="btn main" disabled={r.busy} onClick={() => void r.run(link, () => onDone('Связано с отключением'))}>Подтвердить связь</button>}
+      {skip && <LinkSkip r={skip} number={t.number} busy={r.busy} onNote={(note) => void link(note)} />}
+      {waiting && !skip && can('tasks.resolve') && <button className="btn main" disabled={r.busy} onClick={() => void link()}>Подтвердить связь</button>}
       {can('tasks.assign') && <button className="btn" disabled={r.busy} onClick={() => void r.run(async (key) => { await outages.repair(t, key); }, () => onDone('Отправлена на ремонт'))}>На ремонт</button>}
     </>
   );

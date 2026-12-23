@@ -3303,6 +3303,8 @@ export interface paths {
          * Подтвердить связь обращений с отключением
          * @description Одно или сразу несколько. Каждое обращение остаётся отдельной записью: закрывается с итогом `outage`,
          *     как выполненный ремонт не считается. Неподходящие пропускаются с причиной, остальные проходят.
+         *     Должны совпасть дом, время, ресурс и зона; опасность, другой ресурс и своя неисправность не связываются никогда.
+         *     Неоднозначное обращение связывают по одному с `note`. Исправили адрес или описание — связь проверяется заново.
          *     Право проверяется и на каждую задачу. Список — `GET /tasks?outageId=…&outageLink=check`.
          */
         post: operations["linkOutageTasks"];
@@ -5298,7 +5300,8 @@ export interface components {
             at: string;
             /**
              * @description created, assign, take, start, complete, confirm, return, resolve, referral, transfer, cancel, classify, escalate,
-             *     outage_check (совпало с отключением), outage_link (связь подтверждена), outage_repair (направлена на ремонт),
+             *     outage_check (совпало с отключением), outage_off (связь снята: исправили адрес или описание),
+             *     outage_link (связь подтверждена), outage_repair (направлена на ремонт),
              *     note (промежуточный отчёт; текст — в `GET /tasks/{taskId}/notes`), edit (исправили адрес или описание),
              *     handover_request (попросили другую службу), handover_decline (служба отказалась), handover_dispute (нет ответа
              *     в срок, решает диспетчер), handover_withdraw (просьбу отозвали), handover_keep (диспетчер оставил у прежней службы),
@@ -6959,12 +6962,19 @@ export interface components {
         };
         OutageTasksLink: {
             taskIds: components["schemas"]["Id"][];
+            /** @description Почему обращение относится к отключению. Обязательна при коде `reason_needed`, указывается для одного обращения, хранится в истории отключения */
+            note?: string;
         };
         OutageTasksResult: {
             items: {
                 taskId: components["schemas"]["Id"];
                 linked: boolean;
-                /** @description Почему пропущено */
+                /**
+                 * @description Почему пропущено. `hazard_open` — признаки опасности, сначала разобрать аварию. `other_resource` — другой ресурс.
+                 *     `own_fault` — признаки отдельной неисправности. `not_covered` — дом, подъезд, стояк или время вне отключения.
+                 *     Эти четыре причиной не снимаются. `reason_needed` — неоднозначно: повторить для одного обращения с `note`.
+                 *     Другие коды — обращения нет, нет прав, не то состояние.
+                 */
                 code?: string;
                 message?: string;
             }[];

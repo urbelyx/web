@@ -21,6 +21,7 @@ const ACTION: Record<string, string> = {
   'people.created': 'Добавлен сотрудник', 'people.updated': 'Изменён сотрудник', 'duty.created': 'Добавлена смена', 'duty.deleted': 'Убрана смена',
   'absences.created': 'Отмечено отсутствие', 'absences.deleted': 'Убрано отсутствие', 'services.created': 'Добавлена служба', 'services.updated': 'Изменена служба',
   'settings.updated': 'Изменены правила', 'reference.saved': 'Изменена справка бота', 'notices.created': 'Черновик оповещения',
+  'tasks.outage_check': 'Связал с другим отключением', 'tasks.outage_off': 'Связь с отключением снята',
   'tasks.outage_link': 'Связал с отключением', 'tasks.outage_repair': 'Направил на ремонт',
   'outages.registered': 'Зарегистрировал отключение', 'outages.updated': 'Исправил отключение', 'outages.places_added': 'Дополнил отключение', 'outages.confirmed': 'Подтвердил отключение',
   'outages.terms': 'Изменил сроки отключения', 'outages.restored': 'Отметил восстановление части', 'outages.finished': 'Завершил отключение', 'outages.cancelled': 'Отменил отключение',
