@@ -11,8 +11,13 @@ const ACTION: Record<string, string> = {
   transfer: 'Передана в другую службу', cancel: 'Отменена', classify: 'Выбран вид работ', escalate: 'Не взяли вовремя',
   emergency: 'Возможная авария: много обращений по дому', note: 'Запись о ходе работы',
   photo_added: 'Добавлено фото', photo_removed: 'Убрано фото', ai_suggested: 'Подсказка помощника', ai_decided: 'Решение по подсказке',
+  handover_request: 'Просьба передать', handover_decline: 'Служба отказалась', handover_dispute: 'Нет ответа в срок, решает диспетчер',
+  handover_withdraw: 'Просьба о передаче отозвана', handover_keep: 'Диспетчер оставил у прежней службы', handover_close: 'Просьба о передаче закрыта вместе с заявкой',
   edit: 'Исправлено', resident_reply: 'Ответ жителю', resident_message: 'Сообщение жителя', resident_rated: 'Житель оценил работу',
 };
+
+// В этих записях важно, о какой службе речь.
+const SERVICE = new Set(['transfer', 'classify', 'handover_request', 'handover_decline']);
 
 function text(h: TaskHistoryItem): string {
   if (h.action === 'escalate') return h.level && UP[h.level] ? `Не взяли вовремя, ${UP[h.level]}` : ACTION.escalate!;
@@ -21,8 +26,8 @@ function text(h: TaskHistoryItem): string {
     return `Исправлено ${parts.join(', ')}${h.serviceName ? `; служба: ${h.serviceName}` : ''}`;
   }
   const base = ACTION[h.action] ?? h.action;
-  const to = h.action === 'assign' || h.action === 'take' ? h.assigneeName : h.action === 'transfer' || h.action === 'classify' ? h.serviceName : null;
-  return to ? `${base}: ${to}` : base;
+  const to = SERVICE.has(h.action) ? h.serviceName : h.action === 'assign' || h.action === 'take' ? h.assigneeName : null;
+  return [to ? `${base}: ${to}` : base, h.reason].filter(Boolean).join('. ');
 }
 
 // История из ядра. Если ядро её не отдало — отметки времени из самой заявки.

@@ -8,10 +8,12 @@ import { EmergencyBar } from './list/EmergencyBar';
 import { Filters } from './list/Filters';
 import { Fresh } from './list/Fresh';
 import { Tabs } from './list/Tabs';
+import { DoneTable } from './list/DoneTable';
 import { TaskTable } from './list/TaskTable';
 import { Mass } from './list/Mass';
 import { usePicks } from './list/usePicks';
 import { useTasks } from './useTasks';
+import { useDoneList } from './useDoneList';
 import { useKeys } from './useKeys';
 import { NewTask } from './NewTask';
 import { Export } from './Export';
@@ -33,7 +35,7 @@ function Top({ st, can, onSide }: { st: ReturnType<typeof useTasks>; can: Can; o
 }
 
 export function TasksScreen({ can, onNeed }: { me: Me; can: Can; onNeed: (n: number) => void }) {
-  const st = useTasks(can);
+  const { st, on: accepting } = useDoneList(useTasks(can));
   const toast = useToast();
   const [selId, setSelId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -66,13 +68,13 @@ export function TasksScreen({ can, onNeed }: { me: Me; can: Can; onNeed: (n: num
             {st.searching ? <div className="found">Поиск по всем заявкам: найдено {st.list.length}{st.list.length === 200 ? ' (показаны первые 200)' : ''}. <button className="lnk" onClick={() => st.setQ('')}>Очистить</button></div> : <Tabs st={st} />}
             {st.searchFailed && <div className="err" role="status"><span>Поиск по всем заявкам сейчас не отвечает. Показаны совпадения среди заявок на экране.</span></div>}
             <Filters st={st} can={can} />
-            {picks.ids.size > 0 && <Mass st={st} picked={st.pool.filter((t) => picks.ids.has(t.id))} onClear={picks.clear} onDone={(text) => { toast.say(text); void st.tasks.reload(); }} />}
-            <TaskTable st={st} selId={sel?.id ?? null} onPick={choose} picks={can('tasks.assign') ? picks : undefined} />
+            {picks.ids.size > 0 && <Mass st={st} can={can} picked={st.pool.filter((t) => picks.ids.has(t.id))} onClear={picks.clear} onDone={(text) => { toast.say(text); void st.tasks.reload(); }} />}
+            {accepting && !st.tasks.error ? <DoneTable st={st} can={can} selId={sel?.id ?? null} onPick={choose} /> : <TaskTable st={st} selId={sel?.id ?? null} onPick={choose} picks={can('tasks.assign') ? picks : undefined} />}
           </div>
           {st.quiet > 0 && <p className="quiet">Старые заявки из СТЭК до запуска разбора ({st.quiet}) в списках не показаны.</p>}
         </div>
         {side === 'export' ? <Export st={st} onClose={() => setSide(null)} />
-          : side === 'new' ? <NewTask st={st} onClose={() => setSide(null)} onDone={(text, id) => { setSide(null); toast.say(text, id); void st.tasks.reload(); }} />
+          : side === 'new' ? <NewTask st={st} can={can} onClose={() => setSide(null)} onDone={(text, id) => { setSide(null); toast.say(text, id); void st.tasks.reload(); }} />
           : <TaskCard key={sel?.id ?? "none"} task={sel} st={st} can={can} open={open} onClose={() => setOpen(false)} onDone={afterAction} onReload={() => void st.tasks.reload()} />}
       </div>
       <Toast t={toast} onOpen={(id) => choose(id)} />

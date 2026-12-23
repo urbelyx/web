@@ -25,6 +25,9 @@ export const SOURCE: Record<string, string> = { call: 'Звонок', messenger:
 export const UP = ['', 'поднята к мастеру', 'поднята к начальнику', 'поднята к директору'];
 export const UP_SHORT = ['', '↑ мастеру', '↑ начальнику', '↑ директору'];
 
+/** Дом закреплён за службой, которую человек по правам не видит: участок у дома есть, но не его. */
+export const OTHER_UNIT = 'другого ЖЭУ';
+
 export interface Names {
   service: (id: string | null | undefined) => string;
   person: (id: string | null | undefined) => string;
@@ -43,7 +46,7 @@ export function makeNames(d: Directory | null): Names {
     workType: (id) => (id ? (wt.get(id) ?? '') : ''),
     unitOfHouse: (h) => {
       const s = h ? unit.get(h) : undefined;
-      return s ? (svc.get(s) ?? null) : null;
+      return s ? (svc.get(s) ?? (d?.services.length ? OTHER_UNIT : null)) : null;
     },
   };
 }
@@ -101,7 +104,7 @@ export function inTab(k: TabKey, t: Task, now: number): boolean {
 /** Вкладки по правам: кто разбирает — первая «Нужен человек», кто подтверждает — «Ждут подтверждения». */
 export function tabsFor(can: (p: string) => boolean): TabKey[] {
   if (can('tasks.assign') && !can('tasks.confirm')) return ['need', 'wrote', 'emg', 'free', 'late', 'work', 'all'];
-  if (can('tasks.assign') && can('tasks.confirm')) return ['done', 'need', 'wrote', 'emg', 'late', 'work', 'all'];
+  if (can('tasks.assign') && can('tasks.confirm')) return ['done', 'need', 'wrote', 'emg', 'free', 'late', 'work', 'all'];
   return ['emg', 'late', 'work', 'done', 'all'];
 }
 
@@ -115,6 +118,12 @@ export function rank(t: Task, now: number): number {
 
 export function sortTasks(list: Task[], now: number): Task[] {
   return [...list].sort((a, b) => rank(a, now) - rank(b, now) || Date.parse(b.receivedAt) - Date.parse(a.receivedAt));
+}
+
+/** Порядок приёмки: возможные аварии, затем кто ждёт дольше; время неизвестно — в конец. */
+export function acceptOrder(list: Task[]): Task[] {
+  const at = (t: Task) => Date.parse(t.doneAt ?? '') || Infinity;
+  return [...list].sort((a, b) => Number(isEmergency(b)) - Number(isEmergency(a)) || (at(a) === at(b) ? 0 : at(a) - at(b)));
 }
 
 /** Ещё обращения по тому же дому и виду работ за час — подсказка, не склейка. */
