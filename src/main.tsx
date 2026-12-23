@@ -5,6 +5,7 @@ import './styles/fonts.css';
 import './styles/shell.css';
 import './styles/tasks.css';
 import './styles/card.css';
+import './styles/signals.css';
 import './styles/admin.css';
 import './styles/auth.css';
 import './styles/narrow.css';

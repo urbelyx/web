@@ -5,6 +5,7 @@ import { useLoad } from '../../app/useLoad';
 import { ChatLimits } from './ChatLimits';
 import { Toast, useToast } from '../../ui/Toast';
 import { BotHours } from './Hours';
+import { SignalRulesForm } from './SignalRules';
 import { useRun } from '../tasks/actions/useRun';
 
 type Flag = 'messengerLogin' | 'aiSuggestions' | 'residentReplies' | 'residentAccounts' | 'meterReminders' | 'readingsExport' | 'houseChats' | 'taskOffers';
@@ -70,6 +71,7 @@ export function SettingsScreen() {
             {data.data?.houseChats && <ChatLimits key={JSON.stringify(data.data)} s={data.data} onSaved={(t) => { toast.say(t); void data.reload(); }} />}
             {data.data?.botHours && <BotHours key={JSON.stringify(data.data.botHours)} value={data.data.botHours} onSaved={(t) => { toast.say(t); void data.reload(); }} />}
           </div>
+          {data.data?.signalRules && <SignalRulesForm key={JSON.stringify(data.data.signalRules)} value={data.data.signalRules} onSaved={(t) => { toast.say(t); void data.reload(); }} />}
         </div>
       </div>
       <Toast t={toast} onOpen={() => undefined} />
