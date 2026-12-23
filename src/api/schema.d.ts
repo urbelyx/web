@@ -3383,8 +3383,8 @@ export interface paths {
         };
         /**
          * Чей дом и кто его обслуживает
-         * @description Решение диспетчера важнее записей учётной системы. Записи разных организаций по одному адресу —
-         *     `unclear`, пока диспетчер не решит. Дома при этом не склеиваются.
+         * @description Решение диспетчера важнее записей учётной системы. Несколько организаций у одного дома — не противоречие:
+         *     `unclear` — только если действуют записи двух управляющих организаций или адрес неоднозначен. Дома не склеиваются.
          */
         get: operations["getHouseStanding"];
         put?: never;
@@ -5118,6 +5118,7 @@ export interface components {
              *     no_area — наш дом без участка (или дом не найден): ЖЭУ определяет диспетчер;
              *     foreign_house — дом другой организации; house_unclear — неясно, чей дом, решает диспетчер;
              *     outage_check — совпало с действующим отключением, проверить связь; outage_overdue — то же, но срок отключения прошёл;
+             *     work_conflict — на этот вид работ действуют равные договорённости с разными исполнителями, решает диспетчер;
              *     при подборе исполнителя — причина из `DispatchReason` (например, no_specialty, not_accepted)
              */
             attentionReason?: string | null;
@@ -6994,10 +6995,11 @@ export interface components {
             items: components["schemas"]["HouseService"][];
         };
         /**
-         * @description house_service — обслуживает дома; contractor — подрядчик на отдельные работы
+         * @description management — управляет домами; maintenance — обслуживает; supply — поставляет ресурсы; billing — расчёты и квитанции;
+         *     contractor — подрядчик на отдельные работы; other — прочее
          * @enum {string}
          */
-        PartnerKind: "house_service" | "contractor";
+        PartnerKind: "management" | "maintenance" | "supply" | "billing" | "contractor" | "other";
         Partner: {
             id: components["schemas"]["Id"];
             title: string;
@@ -7033,6 +7035,23 @@ export interface components {
             /** Format: date */
             validTo: string | null;
         };
+        HouseRecord: {
+            /** @description Адрес, как он записан в учётной системе */
+            address: string;
+            /**
+             * @description own — наш раздел; other — другой организации; service — раздел, который о принадлежности дома не говорит
+             * @enum {string}
+             */
+            role: "own" | "other" | "service";
+            /** @description Запись действует — используется и есть открытые счета */
+            live: boolean;
+            /** @description Организация из справочника, чей это раздел; пусто — в справочнике её нет */
+            partner: {
+                id: components["schemas"]["Id"];
+                title: string;
+                kinds: components["schemas"]["PartnerKind"][];
+            } | null;
+        };
         HouseOwnerRecord: {
             id: components["schemas"]["Id"];
             /** @enum {string} */
@@ -7063,6 +7082,8 @@ export interface components {
             partner: components["schemas"]["Partner"] | null;
             /** @description Действующие сегодня договорённости по этому дому (и виду работ из запроса) */
             serving: components["schemas"]["Agreement"][];
+            /** @description Все записи учётной системы по этому адресу без изменений, действующие первыми. Несколько организаций у дома — не противоречие */
+            records: components["schemas"]["HouseRecord"][];
             /** @description Решения о принадлежности, новые сверху */
             history: components["schemas"]["HouseOwnerRecord"][];
         };
@@ -7087,6 +7108,7 @@ export interface components {
         };
         PartnerInput: {
             title: string;
+            /** @description Функции организации, можно несколько. Пусто — функция не подтверждена, управляющей организация не считается */
             kinds: components["schemas"]["PartnerKind"][];
             /** @description Телефон для жителей */
             phone?: string | null;
@@ -7101,6 +7123,7 @@ export interface components {
         };
         PartnerPatch: {
             title?: string;
+            /** @description Функции организации, можно несколько. Пусто — функция не подтверждена, управляющей организация не считается */
             kinds?: components["schemas"]["PartnerKind"][];
             phone?: string | null;
             hours?: string | null;

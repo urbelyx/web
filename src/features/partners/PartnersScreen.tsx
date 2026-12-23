@@ -6,9 +6,8 @@ import { useLoad } from '../../app/useLoad';
 import { Toast, useToast } from '../../ui/Toast';
 import { useRun } from '../tasks/actions/useRun';
 import { Agreements } from './Agreements';
+import { kindsText } from './kinds';
 import { PartnerForm } from './PartnerForm';
-
-const KIND: Record<Partner['kinds'][number], string> = { house_service: 'обслуживает дома', contractor: 'подрядчик' };
 
 async function loadAll() {
   const [list, agreements, services, workTypes] = await Promise.all([partners.list(true), partners.agreements(), admin.services(), admin.workTypes()]);
@@ -27,7 +26,7 @@ function Row({ p, onSaved }: { p: Partner; onSaved: (t: string) => void }) {
   const move = () => r.run(() => partners.update(p.id, { active: !p.active }), () => onSaved(p.active ? `В архиве: ${p.title}` : `Возвращена: ${p.title}`));
   return (
     <tr className={p.active ? '' : 'off'}>
-      <td><b>{p.title}</b><small>{p.active ? p.kinds.map((k) => KIND[k]).join(', ') : 'в архиве'}</small>{p.note && <small>{p.note}</small>}{r.error && <small className="t-late">{r.error}</small>}</td>
+      <td><b>{p.title}</b><small>{p.active ? kindsText(p.kinds) : 'в архиве'}</small>{p.note && <small>{p.note}</small>}{r.error && <small className="t-late">{r.error}</small>}</td>
       <td><Contact p={p} /></td>
       <td>{p.sections.length ? p.sections.join(', ') : <span className="dim">не указаны</span>}</td>
       <td className="ops" style={{ width: 190 }}><button className="btn sm" onClick={() => setEdit(true)}>Изменить</button> <button className="lnk" disabled={r.busy} onClick={() => void move()}>{p.active ? 'В архив' : 'Вернуть'}</button></td>
@@ -49,7 +48,7 @@ export function PartnersScreen() {
           {data.error != null && <div className="err" role="alert"><span>{errorText(data.error)}</span><button className="lnk" onClick={() => void data.reload()}>Повторить</button></div>}
           <div className="box">
             <h1 className="h">Организации</h1>
-            <p className="hint">Кто управляет чужими домами и с кем работаем по подряду. Телефон даётся жителям только после отметки «проверен».</p>
+            <p className="hint">Другие организации и чем они заняты. Дом спорный, только если у него вторая управляющая. Телефон даётся жителям только после отметки «проверен».</p>
             <table>
               <thead><tr><th>Организация</th><th>Телефон для жителей</th><th>Разделы СТЭК с её домами</th><th style={{ width: 190 }} /></tr></thead>
               <tbody>

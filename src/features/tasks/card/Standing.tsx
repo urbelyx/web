@@ -4,6 +4,7 @@ import { partners, standing, type HouseStanding } from '../../../api/partners';
 import type { Task } from '../../../api/types';
 import type { Can } from '../../../app/rights';
 import { useLoad } from '../../../app/useLoad';
+import { hasOthers, RecordLines } from '../../houses/Records';
 import { useRun } from '../actions/useRun';
 import { when } from '../format';
 import type { TasksState } from '../useTasks';
@@ -62,6 +63,7 @@ export function Standing({ t, st, can }: { t: Task; st: TasksState; can: Can }) 
       {d.serving.map((a) => (
         <div key={a.id}><b>Работает:</b> {a.performer === 'us' ? (st.names.service(a.serviceId) || 'наш участок') : a.partnerTitle}{a.emergencyOnly ? ', только аварии' : ''}{a.validTo ? `, по ${new Date(a.validTo).toLocaleDateString('ru-RU')}` : ''}</div>
       ))}
+      {hasOthers(d) && <details><summary>Записи СТЭК по адресу: {d.records.length}</summary><RecordLines items={d.records} /></details>}
       {edit ? <Decide houseId={houseId} s={d} onBack={() => setEdit(false)} onSaved={() => { setEdit(false); void s.reload(); }} /> : <History s={d} now={st.now} />}
     </section>
   );

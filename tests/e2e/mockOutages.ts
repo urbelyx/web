@@ -37,7 +37,7 @@ function directory(path: string, grants: string[]): unknown {
   if (path === '/houses') return ({ items: [{ id: 'h1', addressText: 'ул. Учебная, 1', active: true }, { id: 'h4', addressText: 'ул. Учебная, 4', active: true }] });
   if (path === '/notices') return ({ items: [{ id: 'n1', houseId: 'h4', addressText: 'ул. Учебная, 4', title: 'Плановые работы', text: 'Плановое отключение горячей воды с 9 до 17', status: 'draft', source: { kind: 'call', externalId: null }, receivedAt: at(-60), untilAt: null, outageId: null, createdAt: at(-60) },
     { id: 'n2', houseId: 'h5', addressText: 'ул. Учебная, 5', title: 'Уже оформлено', text: null, status: 'draft', source: { kind: 'call', externalId: null }, receivedAt: at(-60), untilAt: null, outageId: 'o3', createdAt: at(-60) }] });
-  if (/^\/houses\/h\d+\/standing$/.test(path)) return ({ kind: 'own', source: 'records', serviceId: 's1', partner: null, serving: [], history: [] });
+  if (/^\/houses\/h\d+\/standing$/.test(path)) return ({ kind: 'own', source: 'records', serviceId: 's1', partner: null, serving: [], records: [], history: [] });
   return undefined;
 }
 
