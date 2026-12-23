@@ -20,6 +20,7 @@ const REASON: Record<string, string> = {
   no_area: 'Не указано ЖЭУ',
   foreign_house: 'Чужой дом',
   house_unclear: 'Неясно, чей дом',
+  work_conflict: 'Неясно, кто выполняет',
   not_accepted: 'Никто не принял',
   all_declined: 'Все отказались',
   no_candidates: 'Подходящих нет на смене',
