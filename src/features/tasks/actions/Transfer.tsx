@@ -1,12 +1,17 @@
 import { useState } from 'react';
 import type { Task } from '../../../api/types';
+import type { Can } from '../../../app/rights';
 import type { TasksState } from '../useTasks';
 import { actions } from './run';
 import { useRun } from './useRun';
 
+/** Куда этот человек может передать заявку: ядро требует право и над прежней, и над новой службой. */
+export const transferTargets = (t: Task, st: TasksState, can: Can) =>
+  (can.task('tasks.assign', t) ? st.dir.data?.services ?? [] : []).filter((s) => s.id !== t.serviceId && !s.isDefault && can.in('tasks.assign', s.id));
+
 // Передать в другую службу (другой ЖЭУ, Аварийная, Электрослужба). Исполнитель снимается, доставку делает ядро.
-export function Transfer({ t, st, onDone, onBack }: { t: Task; st: TasksState; onDone: (text: string) => void; onBack: () => void }) {
-  const services = (st.dir.data?.services ?? []).filter((s) => s.id !== t.serviceId && !s.isDefault);
+export function Transfer({ t, st, can, onDone, onBack }: { t: Task; st: TasksState; can: Can; onDone: (text: string) => void; onBack: () => void }) {
+  const services = transferTargets(t, st, can);
   const [svc, setSvc] = useState(services[0]?.id ?? '');
   const [reason, setReason] = useState('');
   const r = useRun(() => void st.tasks.reload());

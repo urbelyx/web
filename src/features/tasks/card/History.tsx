@@ -11,6 +11,8 @@ const ACTION: Record<string, string> = {
   transfer: 'Передана в другую службу', cancel: 'Отменена', classify: 'Выбран вид работ', escalate: 'Не взяли вовремя',
   emergency: 'Возможная авария: много обращений по дому', note: 'Запись о ходе работы',
   photo_added: 'Добавлено фото', photo_removed: 'Убрано фото', ai_suggested: 'Подсказка помощника', ai_decided: 'Решение по подсказке',
+  triage: 'Взята на разбор', triage_release: 'Возвращена с разбора', signal_accepted: 'Сигнал принят', signal_released: 'Сигнал передан дальше',
+  signal_handover: 'Сигнал передан со сменой', emergency_confirmed: 'Авария подтверждена', emergency_dismissed: 'Пометка аварии снята',
   edit: 'Исправлено', resident_reply: 'Ответ жителю', resident_message: 'Сообщение жителя', resident_rated: 'Житель оценил работу',
   report_received: 'Пришёл отчёт работника', report_held: 'Отчёт сохранён, ждёт решения', report_confirmed: 'Работник подтвердил отчёт',
   report_other_work: 'Работник сделал другое', report_moved: 'Отчёт передан вместе с заявкой', report_opinion: 'Заключение по отчёту',

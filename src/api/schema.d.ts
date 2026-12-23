@@ -1244,6 +1244,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/delegations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Именные полномочия и их история
+         * @description Все виды, вместе с замещениями и законченными. Новые первыми, не больше 500.
+         *     Только с охватом org; начальник видит замещения своей службы в `/services/{serviceId}/stand-ins`.
+         */
+        get: operations["listDelegations"];
+        put?: never;
+        /**
+         * Дать именное полномочие
+         * @description Только с охватом org. Себе — нельзя: 403 `own_rights`. Состоять в службе не нужно, если вид этого не требует.
+         *     Неизвестный вид — 400 `unknown_kind`; недопустимый охват — 400 `bad_scope`.
+         *     Заместителя и приёмку назначают через `/services/{serviceId}/stand-ins`: здесь 400 `use_stand_ins`.
+         */
+        post: operations["createDelegation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/delegations/{delegationId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Прекратить полномочие досрочно
+         * @description Только с охватом org. Права снимаются сразу. Уже законченное — 409 `already_ended`.
+         */
+        post: operations["endDelegation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/services/{serviceId}/stand-ins": {
         parameters: {
             query?: never;
@@ -3911,13 +3958,64 @@ export interface components {
         DutyShiftList: {
             items: components["schemas"]["DutyShift"][];
         };
+        /** @description Основание (приказ, распоряжение) без личных подробностей */
+        Reason: string;
+        Delegation: {
+            id: components["schemas"]["Id"];
+            /** Format: uuid */
+            serviceId: string | null;
+            personId: components["schemas"]["Id"];
+            personName: string;
+            kind: string;
+            /** @enum {string} */
+            state: "planned" | "active" | "ended";
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string | null;
+            reason: components["schemas"]["Reason"];
+            /** Format: uuid */
+            createdBy?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            endedAt: string | null;
+            /** Format: uuid */
+            endedBy?: string | null;
+            endReason?: string | null;
+        };
+        DelegationList: {
+            items: components["schemas"]["Delegation"][];
+        };
+        DelegationCreate: {
+            personId: components["schemas"]["Id"];
+            /** @description Код вида из справочника прав */
+            kind: string;
+            /**
+             * Format: uuid
+             * @description Служба, где действует полномочие; null — вся организация (если вид это допускает)
+             */
+            serviceId: string | null;
+            /**
+             * Format: date-time
+             * @description По умолчанию сейчас. Задним числом нельзя
+             */
+            startsAt?: string;
+            /**
+             * Format: date-time
+             * @description Нет — бессрочно
+             */
+            endsAt?: string;
+            reason: components["schemas"]["Reason"];
+        };
+        StandInEnd: {
+            reason: components["schemas"]["Reason"];
+        };
         /**
          * @description deputy — заместитель начальника, acceptance — мастер, которому поручена приёмка
          * @enum {string}
          */
         StandInKind: "deputy" | "acceptance";
-        /** @description Основание (приказ, распоряжение) без личных подробностей */
-        Reason: string;
         StandIn: {
             id: components["schemas"]["Id"];
             serviceId: components["schemas"]["Id"];
@@ -3963,9 +4061,6 @@ export interface components {
              * @description Нет — бессрочно (только при охвате org)
              */
             endsAt?: string;
-            reason: components["schemas"]["Reason"];
-        };
-        StandInEnd: {
             reason: components["schemas"]["Reason"];
         };
         DeputyOrder: {
@@ -8102,6 +8197,94 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listDelegations: {
+        parameters: {
+            query?: {
+                personId?: components["schemas"]["Id"];
+                serviceId?: components["schemas"]["Id"];
+                kind?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Полномочия */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DelegationList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    createDelegation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DelegationCreate"];
+            };
+        };
+        responses: {
+            /** @description Полномочие дано */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Delegation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    endDelegation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                delegationId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StandInEnd"];
+            };
+        };
+        responses: {
+            /** @description Прекращено */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Delegation"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             default: components["responses"]["Error"];
         };
     };

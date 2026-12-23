@@ -16,6 +16,7 @@ import { useFeatures } from '../../../app/features';
 import { Photos } from './Photos';
 import { Edit } from './Edit';
 import { CardReports } from '../reports/Lists';
+import { CardSignals } from '../../signals/CardSignals';
 
 interface Props { task: Task | null; st: TasksState; can: Can; open: boolean; onClose: () => void; onDone: (text: string) => void; onReload: () => void; reportTick: number; onReport: (id: string) => void }
 
@@ -50,19 +51,20 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload, re
           <div className="no"><b>№{t.number}</b> · {SOURCE[t.source.kind]}, {when(t.receivedAt, st.now)}</div>
           <Changed t={t} seen={seen} onOk={() => setSeen(t.version)} />
           {editing ? <Edit t={t} onBack={() => setEditing(false)} onStale={onReload} onDone={(x) => { setEditing(false); setSeen(t.version + 1); setFixed(x); onReload(); }} />
-            : <h2>{addr}{can('tasks.assign') && !['closed', 'cancelled'].includes(t.status) && <button className="lnk fix" onClick={() => { setFixed(''); setEditing(true); }}>Исправить</button>}</h2>}
+            : <h2>{addr}{can.task('tasks.assign', t) && !['closed', 'cancelled', 'done'].includes(t.status) && <button className="lnk fix" onClick={() => { setFixed(''); setEditing(true); }}>Исправить</button>}</h2>}
           {fixed && !editing && <div className="ok" role="status">{fixed}</div>}
           {t.applicantPhone && <Phone phone={t.applicantPhone} />}
           <StateBadge t={t} />{isEmergency(t) && <> <span className={`badge ${STATUS[t.status][1]}`}>{STATUS[t.status][0]}</span></>}
           <div className={`q ${full ? 'full' : ''}`}>{text}</div>
           {text.length > 220 && !full && <button className="lnk more" onClick={() => setFull(true)}>Показать полностью</button>}
+          <CardSignals t={t} can={can} at={st.tasks.at} onDone={onReload} />
           <Facts t={t} names={st.names} now={st.now} />
-          {can('tasks.assign') && <Helper t={t} onDone={onReload} />}
-          <Talk t={t} now={st.now} at={st.tasks.at} canAct={can('tasks.assign')} onDone={onReload} />
-          {f.residentReplies && (can('tasks.assign') || can('tasks.resolve')) && <Reply key={t.id} t={t} onDone={onReload} />}
+          {can.task('tasks.assign', t) && <Helper t={t} onDone={onReload} />}
+          <Talk t={t} now={st.now} at={st.tasks.at} canAct={can.task('tasks.assign', t)} onDone={onReload} />
+          {f.residentReplies && can.task('tasks.assign', t) && <Reply key={t.id} t={t} onDone={onReload} />}
           <CardReports t={t} now={st.now} tick={reportTick} onOpen={onReport} />
           <Photos t={t} now={st.now} />
-          <Notes t={t} now={st.now} onAdded={() => setNotes((n) => n + 1)} canAdd={(can('tasks.complete') || can('tasks.confirm')) && !['done', 'closed', 'cancelled'].includes(t.status)} />
+          <Notes t={t} now={st.now} onAdded={() => setNotes((n) => n + 1)} canAdd={(can.task('tasks.complete', t) || can.task('tasks.confirm', t)) && ['assigned', 'in_progress'].includes(t.status)} />
           <History key={notes} t={t} names={st.names} now={st.now} />
         </div>
         <Actions key={`${t.id}:${t.version}`} t={t} st={st} can={can} onDone={(text) => { setSeen(t.version + 1); onDone(text); }} />

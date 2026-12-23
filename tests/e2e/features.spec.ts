@@ -79,15 +79,16 @@ test('ход работы: поле во всю ширину, после зап�
   await mockCore(page);
   let hist = 0;
   await page.route('**/api/me', (route) => route.fulfill({ json: { userId: 'u', orgId: 'o', name: 'Начальник', roles: ['chief'],
-    grants: ['tasks.view', 'tasks.confirm', 'tasks.assign'].map((permission) => ({ permission, scope: 'service' })) } }));
-  await page.route('**/api/tasks/t3/notes', (route) => route.request().method() === 'POST'
+    grants: ['tasks.view', 'tasks.confirm', 'tasks.assign'].map((permission) => ({ permission, scope: 'service' })),
+    memberships: [{ serviceId: 's1', serviceName: 'ЖЭУ № 1', position: 'chief' }] } }));
+  await page.route('**/api/tasks/t5/notes', (route) => route.request().method() === 'POST'
     ? route.fulfill({ status: 201, json: { id: 'n1', kind: 'progress', text: 'x', authorId: 'u', authorName: 'Начальник', createdAt: new Date().toISOString() } })
     : route.fulfill({ json: { items: [] } }));
-  await page.route('**/api/tasks/t3/history', (route) => { hist += 1; return route.fulfill({ json: { items: [] } }); });
+  await page.route('**/api/tasks/t5/history', (route) => { hist += 1; return route.fulfill({ json: { items: [] } }); });
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/');
   await page.getByRole('tab', { name: /Все/ }).click();
-  await page.locator('tr[data-id="t3"]').click();
+  await page.locator('tr[data-id="t5"]').click();
   const field = page.getByLabel('Как идёт работа');
   expect((await field.boundingBox())!.width).toBeGreaterThan(250);
   const before = hist;

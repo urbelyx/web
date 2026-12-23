@@ -3,7 +3,7 @@ import { duration, flat, when } from '../format';
 import { clarification, gaps, isActive, isEmergency, minutesLeft, needsPerson, reasonText, sameHouse, SOURCE, STATUS, UP, UP_SHORT, type Names } from '../model';
 
 export function StateBadge({ t }: { t: Task }) {
-  if (isEmergency(t)) return <span className="badge b-emg">Возможная авария</span>;
+  if (isEmergency(t)) return <span className="badge b-emg">{t.emergencyConfirmed ? 'Авария' : 'Возможная авария'}</span>;
   if (needsPerson(t)) return <span className="badge b-need">{reasonText(t.attentionReason)}</span>;
   const [text, cls] = STATUS[t.status];
   return <span className={`badge ${cls}`}>{text}</span>;
@@ -45,7 +45,7 @@ export function Row({ t, all, names, now, on, onPick, check }: Props) {
         <small>{t.aiCreated && <span className="badge b-ai">Создано ИИ</span>}{gap.includes('clar') && <><span className="gap">без уточнения</span>{' · '}</>}<span className="svc">{svc}</span>{` · ${who || (t.status === 'new' ? 'не назначен' : '—')}`}</small>
       </td>
       <td style={{ width: 132 }}><Left t={t} now={now} /></td>
-      <td style={{ width: 186 }}><StateBadge t={t} />{t.residentWaiting && <small className="need">житель написал</small>}</td>
+      <td style={{ width: 186 }}><StateBadge t={t} />{t.triage && needsPerson(t) && <small>разбирает {t.triage.by.name}</small>}{t.residentWaiting && <small className="need">житель написал</small>}</td>
     </tr>
   );
 }

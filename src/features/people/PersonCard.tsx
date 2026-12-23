@@ -17,8 +17,8 @@ import { POSITION, ROLE, ROLES, type PositionKey } from './roles';
 type M = Person['memberships'][number];
 interface Props { person: Person | null; d: PeopleData; can: Can; onClose: () => void; onSaved: (text: string, id?: string) => void }
 
-function Memberships({ list, d, set }: { list: M[]; d: PeopleData; set: (m: M[]) => void }) {
-  const free = d.services.filter((s) => !list.some((m) => m.serviceId === s.id));
+function Memberships({ list, d, can, set }: { list: M[]; d: PeopleData; can: Can; set: (m: M[]) => void }) {
+  const free = d.services.filter((s) => can.in('people.manage', s.id) && !list.some((m) => m.serviceId === s.id));
   return (
     <div className="ms">
       {list.map((m, i) => (
@@ -40,11 +40,17 @@ function Memberships({ list, d, set }: { list: M[]; d: PeopleData; set: (m: M[])
   );
 }
 
-function Form({ person: p, d, onSaved }: { person: Person | null; d: PeopleData; onSaved: Props['onSaved'] }) {
+function Form({ person: p, d, can, onSaved }: { person: Person | null; d: PeopleData; can: Can; onSaved: Props['onSaved'] }) {
   const [name, setName] = useState(p?.name ?? '');
   const [phone, setPhone] = useState(p?.phone ?? '');
   const [roles, setRoles] = useState<string[]>(p?.roles ?? ['worker']);
-  const [ms, setMs] = useState<M[]>(p?.memberships ?? []);
+  const [ms, setMs] = useState<M[]>(() => {
+    // Начальник одной службы добавляет людей только в неё: сразу подставляем.
+    const own = can.org('people.manage') ? [] : d.services.filter((s) => can.in('people.manage', s.id));
+    return p?.memberships ?? (own.length === 1 ? [{ serviceId: own[0]!.id, position: 'worker' }] : []);
+  });
+  // Без службы нового сотрудника заводит только тот, у кого право на всю организацию.
+  const noService = !p && !ms.length && !can.org('people.manage');
   const r = useRun();
   const flip = (k: string) => setRoles(roles.includes(k) ? roles.filter((x) => x !== k) : [...roles, k]);
   const body = { name: name.trim(), roles, memberships: ms };
@@ -59,9 +65,10 @@ function Form({ person: p, d, onSaved }: { person: Person | null; d: PeopleData;
       <b>Роль</b>
       <div className="chks">{ROLES.map((k) => <label key={k}><input type="checkbox" checked={roles.includes(k)} onChange={() => flip(k)} /> {ROLE[k]}</label>)}</div>
       <b>Службы</b>
-      <Memberships list={ms} d={d} set={setMs} />
+      <Memberships list={ms} d={d} can={can} set={setMs} />
+      {noService && <div className="dim">Выберите службу: сотрудника без службы добавляет директор или администратор.</div>}
       {r.error && <div className="note" role="alert">{r.error}</div>}
-      <button className="btn main" disabled={!name.trim() || !roles.length || r.busy} onClick={() => void save()}>{p ? 'Сохранить' : 'Добавить'}</button>
+      <button className="btn main" disabled={!name.trim() || !roles.length || noService || r.busy} onClick={() => void save()}>{p ? 'Сохранить' : 'Добавить'}</button>
     </div>
   );
 }
@@ -95,7 +102,7 @@ function Active({ p, onSaved }: { p: Person; onSaved: Props['onSaved'] }) {
 }
 
 export function PersonCard({ person: p, d, can, onClose, onSaved }: Props) {
-  const edit = can('people.manage');
+  const edit = p ? can.person('people.manage', p) : can('people.manage');
   return (
     <aside className="card open" aria-label="Карточка сотрудника">
       <button className="x" onClick={onClose} title="Закрыть">×</button>
@@ -106,15 +113,16 @@ export function PersonCard({ person: p, d, can, onClose, onSaved }: Props) {
           <dl>
             <dt>Роль</dt><dd>{p.roles.map((x) => ROLE[x] ?? x).join(', ') || '—'}</dd>
             <dt>Телефон</dt><dd>{p.phone ?? '—'}</dd>
-            {p.memberships.map((m) => <span key={m.serviceId}><dt>{d.services.find((s) => s.id === m.serviceId)?.title}</dt><dd>{POSITION[m.position]}</dd></span>)}
+            {p.memberships.map((m) => <span key={m.serviceId}><dt>{d.services.find((s) => s.id === m.serviceId)?.title ?? 'Другая служба'}</dt><dd>{POSITION[m.position]}</dd></span>)}
           </dl>
         )}
-        {edit && <Form person={p} d={d} onSaved={onSaved} />}
+        {p && !edit && can('people.manage') && <div className="note" role="status">Сотрудник работает ещё и в другой службе. Изменить его может директор или администратор.</div>}
+        {edit && <Form person={p} d={d} can={can} onSaved={onSaved} />}
         {edit && p && p.active && p.roles.length === 1 && p.roles[0] === 'worker' && <>
           <h3 className="sh">Вход в приложение по коду</h3>
           <LoginCode key={p.id} p={p} />
         </>}
-        {edit && p && p.active && <Work p={p} d={d} onSaved={(t) => onSaved(t)} />}
+        {p && p.active && <Work p={p} d={d} can={can} onSaved={(t) => onSaved(t)} />}
         {edit && p && <Login p={p} onSaved={onSaved} />}
         {edit && p?.hasLogin && <>
           <h3 className="sh">Где сотрудник вошёл</h3>
