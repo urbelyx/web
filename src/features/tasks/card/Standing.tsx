@@ -58,6 +58,7 @@ export function Standing({ t, st, can }: { t: Task; st: TasksState; can: Can }) 
     <section className="stand" aria-label="Чей дом">
       <div><b>Дом:</b> <span className={d.kind === 'own' ? '' : 'gap'}>{whose(d)}</span>{d.source === 'decision' && <span className="dim"> · решил диспетчер</span>}
         {can.org('tasks.assign') && !edit && <button className="lnk" onClick={() => setEdit(true)}>{d.kind === 'unclear' ? 'Решить' : 'Изменить'}</button>}</div>
+      {d.kind === 'own' && !d.serviceId && !d.serving.some((a) => a.performer === 'us') && <div className="gap">ЖЭУ не указано. Определите участок и передайте заявку ему.</div>}
       {d.serving.map((a) => (
         <div key={a.id}><b>Работает:</b> {a.performer === 'us' ? (st.names.service(a.serviceId) || 'наш участок') : a.partnerTitle}{a.emergencyOnly ? ', только аварии' : ''}{a.validTo ? `, по ${new Date(a.validTo).toLocaleDateString('ru-RU')}` : ''}</div>
       ))}

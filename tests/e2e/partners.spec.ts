@@ -42,6 +42,12 @@ test('чужой дом: дать контакты, без договорённ�
   await expect(page.getByText('Предоставлены контакты: Пример-Сервис')).toBeVisible();
 });
 
+test('наш дом без ЖЭУ: карточка просит определить участок', async ({ page }) => {
+  const { card } = await withHouse(page, { standing: { kind: 'own' } });
+  await expect(card.getByRole('region', { name: 'Чей дом' })).toContainText('наш');
+  await expect(card.getByText('ЖЭУ не указано. Определите участок и передайте заявку ему.')).toBeVisible();
+});
+
 test('передача по договорённости: нужно, кто принял', async ({ page }) => {
   const { m, card } = await withHouse(page, { standing: { kind: 'foreign', partner: partner(), serving: [agreement] } });
   await card.getByRole('button', { name: 'Другая организация' }).click();

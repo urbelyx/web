@@ -339,6 +339,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Предложенные мне заявки
+         * @description Предложения, на которые я ещё не ответил, по заявкам, которые никто не взял. Без квартиры, телефона и текста жителя.
+         */
+        get: operations["listMyOffers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/device": {
         parameters: {
             query?: never;
@@ -827,7 +847,11 @@ export interface paths {
         /** Сотрудники, видимые по правам */
         get: operations["listPeople"];
         put?: never;
-        /** Добавить сотрудника */
+        /**
+         * Добавить сотрудника
+         * @description Роли с пометкой `privileged` (администратор, директор, ответственный за сотрудников, подключения)
+         *     даёт только тот, у кого есть `people.privileged`, иначе 403 `privileged_role`.
+         */
         post: operations["createPerson"];
         delete?: never;
         options?: never;
@@ -866,7 +890,13 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Изменить сотрудника: роли, службы, активность */
+        /**
+         * Изменить сотрудника: роли, службы, активность
+         * @description Имя и телефон — `people.manage`. Менять роли, службы и активность может только `people.appoint`
+         *     и обязательно с основанием (`reason`), иначе 400 `reason_required`. Себе их не меняет никто: 403 `own_rights`.
+         *     Роли с пометкой `privileged` и сотрудников с ними ведёт только `people.privileged`:
+         *     403 `privileged_role` и `privileged_person`. В журнал пишутся значения до и после.
+         */
         patch: operations["updatePerson"];
         trace?: never;
     };
@@ -1234,6 +1264,147 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/delegations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Именные полномочия и их история
+         * @description Все виды, вместе с замещениями и законченными. Новые первыми, не больше 500.
+         *     Только с охватом org; начальник видит замещения своей службы в `/services/{serviceId}/stand-ins`.
+         */
+        get: operations["listDelegations"];
+        put?: never;
+        /**
+         * Дать именное полномочие
+         * @description Только с охватом org. Себе — нельзя: 403 `own_rights`. Состоять в службе не нужно, если вид этого не требует.
+         *     Неизвестный вид — 400 `unknown_kind`; недопустимый охват — 400 `bad_scope`.
+         *     Заместителя и приёмку назначают через `/services/{serviceId}/stand-ins`: здесь 400 `use_stand_ins`.
+         */
+        post: operations["createDelegation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/delegations/{delegationId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Прекратить полномочие досрочно
+         * @description Только с охватом org. Права снимаются сразу. Уже законченное — 409 `already_ended`.
+         */
+        post: operations["endDelegation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/services/{serviceId}/stand-ins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Замещения и поручения службы
+         * @description Вместе с законченными: это история назначений. Новые первыми, не больше 200.
+         */
+        get: operations["listStandIns"];
+        put?: never;
+        /**
+         * Назначить заместителя или поручить приёмку мастеру
+         * @description Охват org — любой сотрудник службы, на срок или бессрочно.
+         *     Охват service (начальник) — только временно, только заместителя и только из утверждённого списка
+         *     своей службы (`deputy-order`), иначе 403 `not_in_order` или 400 `end_required`.
+         *     Себя назначить нельзя: 403 `own_rights`. Приёмку поручают только мастеру этой службы: 409 `not_master`.
+         *     Права на время назначения — в справочнике прав, `standIns`. По окончании срока снимаются сами.
+         */
+        post: operations["createStandIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/services/{serviceId}/stand-ins/{standInId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Прекратить замещение досрочно
+         * @description Права снимаются сразу. Начальник прекращает только временное замещение в своей службе. Уже законченное — 409 `already_ended`.
+         */
+        post: operations["endStandIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/services/{serviceId}/deputy-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Утверждённый порядок замещения
+         * @description Кто и в каком порядке замещает начальника при внезапном отсутствии.
+         */
+        get: operations["getDeputyOrder"];
+        /**
+         * Утвердить порядок замещения
+         * @description Только с охватом org. Список заменяется целиком. В списке только сотрудники этой службы, кроме начальника.
+         *     Включить в список себя нельзя: 403 `own_rights`.
+         */
+        put: operations["setDeputyOrder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/services/{serviceId}/responsible": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Кто сейчас отвечает за службу
+         * @description Начальник, заместители и кто вправе принять работу — с учётом отпуска, больничного и «не на связи».
+         *     Свободная смена в графике недоступностью не считается.
+         */
+        get: operations["getResponsible"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/absences": {
         parameters: {
             query?: never;
@@ -1489,7 +1660,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/tasks/{taskId}/handover": {
+    "/tasks/{taskId}/referral": {
         parameters: {
             query?: never;
             header?: never;
@@ -1502,11 +1673,12 @@ export interface paths {
          * Дать контакты или передать другой организации
          * @description Закрывает задачу без нашего ремонта, результат — `contacts_given` или `passed_to_partner`. Из статусов new и assigned.
          *     `contacts` — жителю дали телефон организации; телефон должен быть проверен (иначе 409 `contact_not_checked`).
+         *     Дом наш, а эта организация такие работы на нём по записи не делает — 409 `own_house`.
          *     `passed` — обращение приняла другая организация; нужна действующая договорённость с передачей
          *     по этому дому и виду работ (иначе 409 `no_agreement`) и кто принял.
          *     Возможную аварию так закрыть нельзя (409 `emergency_task`).
          */
-        post: operations["handOverTask"];
+        post: operations["referTask"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1566,9 +1738,93 @@ export interface paths {
         /**
          * Взять задачу себе
          * @description Новая задача без исполнителя из очереди службы, в которой состоит сотрудник. Становится назначенной ему.
-         *     Если её уже взял или назначили другому — 409.
+         *     Если её уже взял или назначили другому — 409. Пока идёт подбор исполнителя, свободно взять нельзя
+         *     (409 `offers_active`): заявку принимают по предложению (`POST /tasks/{taskId}/offer/accept`).
          */
         post: operations["takeTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Кому предложена заявка
+         * @description Предложения текущего подбора и ответы: для диспетчера, мастера и начальника службы.
+         */
+        get: operations["listTaskOffers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/offer/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Принять предложенную заявку
+         * @description Кто первым принял — тому и назначена, остальные предложения отзываются. Второму — 409 `already_taken`.
+         *     Подбор начат заново или предложение отозвано — 409 `offer_closed`. Повтор своего принятия возвращает задачу.
+         */
+        post: operations["acceptTaskOffer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/offer/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Отказаться от предложенной заявки
+         * @description Заявка сразу предлагается следующему подходящему. Отказавшемуся в этом подборе она больше не предлагается.
+         *     Ответ — мои оставшиеся предложения.
+         */
+        post: operations["declineTaskOffer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/complexity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Поправить сложность заявки
+         * @description Диспетчер или начальник службы — для открытой заявки. null — вернуть сложность по виду работ.
+         *     На идущий подбор не влияет, меняет загрузку исполнителя.
+         */
+        put: operations["setTaskComplexity"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1680,7 +1936,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Подтвердить выполнение и закрыть */
+        /**
+         * Подтвердить выполнение и закрыть
+         * @description Свою работу принять нельзя при любой должности и любых ролях: если вошедший — исполнитель задачи
+         *     или сам отметил её выполненной, ответ 403 `own_work`. Вернуть свою работу на доработку можно.
+         */
         post: operations["confirmTask"];
         delete?: never;
         options?: never;
@@ -1702,6 +1962,175 @@ export interface paths {
          * @description Для задач с нераспознанной темой. Срок считается заново от создания задачи; задача в очереди доставляется по настройке службы.
          */
         post: operations["classifyTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/triage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Взять на разбор
+         * @description Для задачи в очереди. Пока она у одного диспетчера, другой не укажет вид работ и не передаст её: 409 `triage_taken`.
+         *     `takeOver` — забрать у другого осознанно (видно в истории).
+         */
+        post: operations["triageTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/triage/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Вернуть с разбора
+         * @description Задача снова свободна для разбора, сигнал о ней открывается заново.
+         */
+        post: operations["releaseTriage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/signals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Сигналы
+         * @description Открытые сигналы (или недавно закончившиеся — `state=ended`, не больше 100, новые сверху).
+         *     `mine` (по умолчанию) — где сотрудник получатель или уже принял; `all` — все по его праву на просмотр задач (нет права — пусто).
+         *     Сигнал не расширяет права: адрес есть только у задачи, которую сотрудник и так видит.
+         */
+        get: operations["listSignals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/signals/digest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Сводка для директора
+         * @description То же, что приходит директору раз в сутки, но на текущий момент: просроченные задачи, работы, которые ждут приёмки
+         *     дольше срока, и сигналы, которые никто не принял. Нужен просмотр задач по всей организации, иначе 403.
+         */
+        get: operations["getSignalDigest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/signals/{signalId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Принять сигнал
+         * @description «Вижу и занимаюсь». Повторы остальным прекращаются. Принять может получатель сигнала или тот, кто вправе назначать
+         *     в службе задачи. Если за время контроля ничего не сдвинулось, сигнал снова открывается и идёт выше. У сигнала о
+         *     неизвестной теме это же означает «взять на разбор». Уже принят другим — 409 `already_accepted`, закончился — 409 `signal_ended`.
+         */
+        post: operations["acceptSignal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/signals/{signalId}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Передать дальше
+         * @description Отказаться от принятого сигнала (конец смены, не могу заняться). Сигнал открывается заново и идёт нынешним
+         *     дежурным и ответственным. Может принявший или тот, кто вправе назначать в службе задачи.
+         *     Когда смена принявшего кончилась или его отметили отсутствующим, ядро делает это само.
+         */
+        post: operations["releaseSignal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/signals/{signalId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Подтвердить аварию
+         * @description Только для вида emergency. После подтверждения новые обращения с тем же видом работ по этому дому присоединяются без
+         *     новых уведомлений; каждое остаётся своей задачей. Тот, кто подтвердил, считается принявшим, если сигнал ещё никто не принял.
+         */
+        post: operations["confirmEmergency"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/signals/{signalId}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Это не авария
+         * @description Только для вида emergency. Снимает с задач пометку аварии, сигнал заканчивается. Задачи остаются и идут обычным порядком.
+         */
+        post: operations["dismissEmergency"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2499,7 +2928,7 @@ export interface paths {
          * Записать договорённость
          * @description `performer=us` — наша служба работает на домах партнёра: обычные заявки по этим домам и видам работ идут ей.
          *     Без `partnerId` — то же для своих домов: такая запись важнее участка из карточки дома, но не важнее передачи в Аварийную и Электрослужбу.
-         *     `performer=partner` — работу делает партнёр: диспетчер видит его в карточке, а при `handoverAllowed` может передать ему обращение.
+         *     `performer=partner` — работу делает партнёр: диспетчер видит его в карточке, а при `referralAllowed` может передать ему обращение.
          *     Записанная договорённость не правится: её закрывают датой и заводят новую, чтобы история осталась.
          */
         post: operations["createAgreement"];
@@ -3113,6 +3542,37 @@ export interface components {
         SessionList: {
             items: components["schemas"]["SessionInfo"][];
         };
+        /** @description Сложность работы — 1 простая, 2 обычная, 3 сложная. Столько же весит заявка в загрузке исполнителя */
+        Complexity: number;
+        /**
+         * @description Предложение исполнителю до принятия: что за работа, срок, улица и дом. Квартиры, телефона и текста жителя
+         *     здесь нет — они открываются после принятия
+         */
+        MyOffer: {
+            taskId: components["schemas"]["Id"];
+            number: number;
+            /** @description Вид работ */
+            title: string;
+            serviceName: string;
+            /** @description Улица и дом; пусто, если дом не определён */
+            address: string | null;
+            /** Format: date-time */
+            dueAt: string;
+            complexity: components["schemas"]["Complexity"];
+            /** Format: date-time */
+            offeredAt: string;
+            /**
+             * Format: date-time
+             * @description До этого времени предложение считается в загрузке
+             */
+            expiresAt: string;
+            /** @description Время ответа вышло; принять ещё можно, пока заявку не взял другой */
+            expired: boolean;
+        };
+        MyOfferList: {
+            /** @description Срочные сверху */
+            items: components["schemas"]["MyOffer"][];
+        };
         DeviceRegistration: {
             /**
              * @description Служба уведомлений. Пока только Firebase (FCM)
@@ -3454,6 +3914,8 @@ export interface components {
             /** @description Коды ролей из справочника прав */
             roles: string[];
             memberships?: components["schemas"]["Membership"][];
+            /** @description Основание (приказ, распоряжение) без личных подробностей. Попадает в журнал */
+            reason?: string;
         };
         Specialty: {
             code: string;
@@ -3468,6 +3930,8 @@ export interface components {
             roles?: string[];
             memberships?: components["schemas"]["Membership"][];
             active?: boolean;
+            /** @description Основание (приказ, распоряжение) без личных подробностей. Попадает в журнал */
+            reason?: string;
         };
         AvailabilityInput: {
             availability: components["schemas"]["Availability"];
@@ -3538,8 +4002,39 @@ export interface components {
             directorAfterMinutes: number | null;
         };
         /**
+         * @description Правила предложения заявок в службе с доставкой on_duty (работают при `OrgSettings.taskOffers`).
+         *     Минуты считаются от первого предложения заявки.
+         */
+        OfferRules: {
+            /**
+             * @description Скольким исполнителям предлагать сразу
+             * @default 2
+             */
+            count: number;
+            /**
+             * @description Никто не принял — через столько минут предложить всем остальным подходящим на смене
+             * @default 5
+             */
+            widenMinutes: number;
+            /**
+             * @description Никто не принял — через столько минут уведомить руководителя и диспетчера. Больше widenMinutes
+             * @default 10
+             */
+            alertMinutes: number;
+            /**
+             * @description Не предлагать тому, у кого до конца смены (или начала отсутствия) осталось меньше
+             * @default 60
+             */
+            minShiftMinutes: number;
+            /**
+             * @description Не больше стольких неотвеченных предложений одному исполнителю за раз; остальные заявки ждут очереди
+             * @default 3
+             */
+            maxPending: number;
+        };
+        /**
          * @description Как новая задача доходит до исполнителя (решается настройкой каждой службы):
-         *     on_duty — сразу дежурному по графику; via_master — в очередь службы, исполнителя назначает мастер;
+         *     on_duty — сразу дежурному по графику (с настройкой `taskOffers` — предложение дежурным, `GET /me/offers`); via_master — в очередь службы, исполнителя назначает мастер;
          *     manual — в очередь службы, назначает любой с правом назначения.
          *     Если дежурного нет, задача остаётся в очереди службы с пометкой «нужен человек».
          * @enum {string}
@@ -3547,6 +4042,7 @@ export interface components {
         DeliveryMode: "on_duty" | "via_master" | "manual";
         Service: {
             escalation: components["schemas"]["Escalation"];
+            offers?: components["schemas"]["OfferRules"];
             id: components["schemas"]["Id"];
             orgId: components["schemas"]["Id"];
             title: string;
@@ -3566,6 +4062,7 @@ export interface components {
             /** @description Служба по умолчанию для задач без службы. В организации одна */
             isDefault?: boolean;
             escalation?: components["schemas"]["Escalation"];
+            offers?: components["schemas"]["OfferRules"];
             /** @description Телефон службы для исполнителей («Позвонить в ЖЭУ») */
             phone?: string | null;
         };
@@ -3574,6 +4071,7 @@ export interface components {
             deliveryMode?: components["schemas"]["DeliveryMode"];
             isDefault?: boolean;
             escalation?: components["schemas"]["Escalation"];
+            offers?: components["schemas"]["OfferRules"];
             /** @description Телефон службы для исполнителей («Позвонить в ЖЭУ») */
             phone?: string | null;
         };
@@ -3593,6 +4091,138 @@ export interface components {
         };
         DutyShiftList: {
             items: components["schemas"]["DutyShift"][];
+        };
+        /** @description Основание (приказ, распоряжение) без личных подробностей */
+        Reason: string;
+        Delegation: {
+            id: components["schemas"]["Id"];
+            /** Format: uuid */
+            serviceId: string | null;
+            personId: components["schemas"]["Id"];
+            personName: string;
+            kind: string;
+            /** @enum {string} */
+            state: "planned" | "active" | "ended";
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string | null;
+            reason: components["schemas"]["Reason"];
+            /** Format: uuid */
+            createdBy?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            endedAt: string | null;
+            /** Format: uuid */
+            endedBy?: string | null;
+            endReason?: string | null;
+        };
+        DelegationList: {
+            items: components["schemas"]["Delegation"][];
+        };
+        DelegationCreate: {
+            personId: components["schemas"]["Id"];
+            /** @description Код вида из справочника прав */
+            kind: string;
+            /**
+             * Format: uuid
+             * @description Служба, где действует полномочие; null — вся организация (если вид это допускает)
+             */
+            serviceId: string | null;
+            /**
+             * Format: date-time
+             * @description По умолчанию сейчас. Задним числом нельзя
+             */
+            startsAt?: string;
+            /**
+             * Format: date-time
+             * @description Нет — бессрочно
+             */
+            endsAt?: string;
+            reason: components["schemas"]["Reason"];
+        };
+        StandInEnd: {
+            reason: components["schemas"]["Reason"];
+        };
+        /**
+         * @description deputy — заместитель начальника, acceptance — мастер, которому поручена приёмка
+         * @enum {string}
+         */
+        StandInKind: "deputy" | "acceptance";
+        StandIn: {
+            id: components["schemas"]["Id"];
+            serviceId: components["schemas"]["Id"];
+            personId: components["schemas"]["Id"];
+            personName: string;
+            kind: components["schemas"]["StandInKind"];
+            /**
+             * @description planned — ещё не началось, active — действует, ended — закончилось или прекращено
+             * @enum {string}
+             */
+            state: "planned" | "active" | "ended";
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string | null;
+            reason: components["schemas"]["Reason"];
+            /** Format: uuid */
+            createdBy?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description Когда прекратили досрочно
+             */
+            endedAt: string | null;
+            /** Format: uuid */
+            endedBy?: string | null;
+            endReason?: string | null;
+        };
+        StandInList: {
+            items: components["schemas"]["StandIn"][];
+        };
+        StandInCreate: {
+            personId: components["schemas"]["Id"];
+            kind: components["schemas"]["StandInKind"];
+            /**
+             * Format: date-time
+             * @description По умолчанию сейчас. Задним числом нельзя
+             */
+            startsAt?: string;
+            /**
+             * Format: date-time
+             * @description Нет — бессрочно (только при охвате org)
+             */
+            endsAt?: string;
+            reason: components["schemas"]["Reason"];
+        };
+        DeputyOrder: {
+            items: {
+                personId: components["schemas"]["Id"];
+                personName: string;
+            }[];
+        };
+        DeputyOrderUpdate: {
+            /** @description По порядку; первый доступный замещает при внезапном отсутствии начальника */
+            personIds: components["schemas"]["Id"][];
+            reason: components["schemas"]["Reason"];
+        };
+        ResponsiblePerson: {
+            personId: components["schemas"]["Id"];
+            personName: string;
+            available: boolean;
+            /** @description Почему недоступен — вид отсутствия или offline («не на связи») */
+            reason: string | null;
+            /** @description Замещает по утверждённому порядку, потому что начальник недоступен */
+            automatic?: boolean;
+        };
+        Responsible: {
+            chiefs: components["schemas"]["ResponsiblePerson"][];
+            /** @description Назначенные заместители, затем замещающий по порядку */
+            deputies: components["schemas"]["ResponsiblePerson"][];
+            /** @description Кто сейчас вправе принять работу (свою — никто) */
+            acceptors: components["schemas"]["ResponsiblePerson"][];
         };
         /**
          * @description vacation — отпуск, sick — больничный, business_trip — командировка, day_off — отгул, other — другое
@@ -3644,6 +4274,11 @@ export interface components {
             items: components["schemas"]["JournalItem"][];
             nextCursor?: string | null;
         };
+        /**
+         * @description Кому подходит работа: достаточно одной из специальностей (`GET /people/specialties`). Пусто и работа не
+         *     универсальная — подбор не идёт, заявка у человека на ручном распределении
+         */
+        WorkSpecialties: string[];
         WorkType: {
             id: components["schemas"]["Id"];
             orgId: components["schemas"]["Id"];
@@ -3655,6 +4290,10 @@ export interface components {
             notification: boolean;
             /** @description Служба вида работ важнее участка дома */
             overHouse: boolean;
+            specialties: components["schemas"]["WorkSpecialties"];
+            /** @description Универсальная работа — может сделать любой исполнитель службы, специальность не нужна */
+            universal: boolean;
+            complexity: components["schemas"]["Complexity"];
         };
         WorkTypeList: {
             items: components["schemas"]["WorkType"][];
@@ -3680,6 +4319,13 @@ export interface components {
              * @default false
              */
             overHouse: boolean;
+            specialties?: components["schemas"]["WorkSpecialties"];
+            /**
+             * @description Универсальная работа — может сделать любой исполнитель службы, специальность не нужна
+             * @default false
+             */
+            universal: boolean;
+            complexity?: components["schemas"]["Complexity"];
         };
         WorkTypeUpdate: {
             title?: string;
@@ -3687,6 +4333,10 @@ export interface components {
             serviceId?: components["schemas"]["Id"] | null;
             notification?: boolean;
             overHouse?: boolean;
+            specialties?: components["schemas"]["WorkSpecialties"];
+            /** @description Универсальная работа — может сделать любой исполнитель службы, специальность не нужна */
+            universal?: boolean;
+            complexity?: components["schemas"]["Complexity"];
         };
         /**
          * @description new — в очереди службы, assigned — назначена, in_progress — в работе,
@@ -3712,6 +4362,34 @@ export interface components {
             kind: "manual" | "call" | "messenger";
             /** @description Номер исходной записи во внешней системе */
             externalId?: string | null;
+        };
+        /**
+         * @description queued — ставится в подбор или ждёт, пока исполнители ответят на прежние предложения;
+         *     waiting_shift — «Ожидает начала смены»; offering — предложена исполнителям;
+         *     alerted — никто не принял или все отказались, руководитель и диспетчер уведомлены;
+         *     manual — подобрать нельзя, исполнителя назначает человек
+         * @enum {string}
+         */
+        DispatchState: "queued" | "waiting_shift" | "offering" | "alerted" | "manual";
+        /**
+         * @description Почему понадобился человек: not_accepted — никто не принял вовремя; all_declined — все отказались;
+         *     no_candidates — смена идёт, подходящих нет; no_schedule — график не заполнен, ближайшая смена неизвестна;
+         *     no_specialty — виду работ не указана специальность; due_before_shift — срок истечёт до начала смены;
+         *     switched_off — распределение выключили, пока шёл подбор
+         * @enum {string}
+         */
+        DispatchReason: "not_accepted" | "all_declined" | "no_candidates" | "no_schedule" | "no_specialty" | "due_before_shift" | "switched_off";
+        Dispatch: {
+            state: components["schemas"]["DispatchState"];
+            /**
+             * Format: date-time
+             * @description Начало ближайшей подходящей смены (для waiting_shift)
+             */
+            waitingUntil: string | null;
+            /** @description Последняя причина, по которой понадобился человек */
+            reason: components["schemas"]["DispatchReason"] | null;
+            /** @description Скольким предложена и ещё ждёт ответа */
+            pending: number;
         };
         /**
          * @description `cutoff` — приостановить (отключить), `restore` — возобновить (подключить)
@@ -3771,13 +4449,13 @@ export interface components {
         /**
          * @description consultation — консультация, работа не нужна; solved_by_phone — решено по телефону.
          *     contacts_given — жителю дали контакты его организации; passed_to_partner — обращение приняла другая организация
-         *     (оба — только через `POST /tasks/{id}/handover`, выполненным ремонтом не считаются).
+         *     (оба — только через `POST /tasks/{id}/referral`, выполненным ремонтом не считаются).
          *     Передано аварийной или электрикам устно — это не закрытие, а передача (`transfer`)
          * @enum {string}
          */
         TaskResolutionKind: "consultation" | "solved_by_phone" | "contacts_given" | "passed_to_partner";
         /** @description Кому отдано обращение. Телефон — такой, какой дали жителю в тот момент */
-        Handover: {
+        Referral: {
             /** @enum {string} */
             kind: "contacts" | "passed";
             partnerId: components["schemas"]["Id"];
@@ -3792,6 +4470,31 @@ export interface components {
             at: string;
             /** @description Кто отдал; пусто — бот */
             byName: string | null;
+        };
+        /**
+         * @description gas — газ, carbon_monoxide — угарный газ, trapped — человек не может выйти, medical — человеку плохо, fire — огонь или дым,
+         *     electric_water — вода у электричества, burst — прорыв горячей воды, explosion — взрыв, lift_trapped — застряли в лифте,
+         *     reported — житель сам ответил, что есть опасность
+         * @enum {string}
+         */
+        HazardKind: "gas" | "carbon_monoxide" | "trapped" | "medical" | "fire" | "electric_water" | "burst" | "explosion" | "lift_trapped" | "reported";
+        PersonRef: {
+            id: components["schemas"]["Id"];
+            name: string;
+        };
+        Triage: {
+            by: components["schemas"]["PersonRef"];
+            /** Format: date-time */
+            at: string;
+        };
+        ReviewState: {
+            /**
+             * @description waiting — ждёт; reminded — напомнили ответственному и начальнику; digest — попала в сводку директору
+             * @enum {string}
+             */
+            level: "waiting" | "reminded" | "digest";
+            /** @description Кому ушёл сигнал о приёмке */
+            responsible: components["schemas"]["PersonRef"][];
         };
         Task: {
             id: components["schemas"]["Id"];
@@ -3825,10 +4528,16 @@ export interface components {
             needsAttention: boolean;
             /**
              * @description Код причины: unknown_topic — тема не распознана; no_one_on_duty — нет дежурного;
-             *     no_area — дом не закреплён за участком (или не найден), задача у диспетчера;
-             *     foreign_house — дом другой организации; house_unclear — неясно, чей дом, решает диспетчер
+             *     no_area — наш дом без участка (или дом не найден): ЖЭУ определяет диспетчер;
+             *     foreign_house — дом другой организации; house_unclear — неясно, чей дом, решает диспетчер;
+             *     при подборе исполнителя — причина из `DispatchReason` (например, no_specialty, not_accepted)
              */
             attentionReason?: string | null;
+            /** @description Подбор исполнителя, пока он идёт или ждёт человека; пусто — подбора нет или он закончен */
+            dispatch?: components["schemas"]["Dispatch"] | null;
+            complexity?: components["schemas"]["Complexity"];
+            /** @description Сложность этой заявки поправил человек (`PUT /tasks/{taskId}/complexity`); иначе она по виду работ */
+            complexityManual?: boolean;
             /**
              * @description Житель дописал в заявку или просит связаться, а сотрудник ещё не ответил (`GET /tasks/{id}/resident-messages`)
              * @default false
@@ -3888,7 +4597,7 @@ export interface components {
             /** @description Как закрыта без выезда (`POST /tasks/{id}/resolve`); пусто — обычным порядком */
             resolution?: components["schemas"]["TaskResolutionKind"] | null;
             /** @description Чьи контакты дали или кому передали; есть только при `contacts_given` и `passed_to_partner` */
-            handover?: components["schemas"]["Handover"] | null;
+            referral?: components["schemas"]["Referral"] | null;
             /**
              * @description Кому звонок передала внешняя система (как там написано). Это только факт передачи:
              *     «Аварийная» здесь не означает, что есть признаки аварии
@@ -3900,6 +4609,23 @@ export interface components {
             returnReason?: string | null;
             /** @description Почему последний раз передали в другую службу */
             transferReason?: string | null;
+            /** @description Признак опасности в тексте обращения. По нему идёт аварийный сигнал, даже если тема не распознана */
+            hazard?: components["schemas"]["HazardKind"] | null;
+            /** @description Аварию подтвердил человек (`POST /signals/{id}/confirm`) */
+            emergencyConfirmed?: boolean;
+            /** @description Текст обращения, каким он пришёл; правка описания его не меняет. У задач до версии 0.37.0 пусто */
+            originalText?: string | null;
+            /** @description Тема, какой она пришла (до указания вида работ) */
+            originalTopic?: string | null;
+            /** @description Кто сейчас разбирает задачу с нераспознанной темой */
+            triage?: components["schemas"]["Triage"] | null;
+            /**
+             * Format: date-time
+             * @description Когда ядро приняло отметку «выполнено»; от этого времени считается ожидание приёмки. Возврат на доработку очищает
+             */
+            doneAt?: string | null;
+            /** @description Ожидание приёмки; есть только у выполненной задачи */
+            review?: components["schemas"]["ReviewState"] | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -3979,8 +4705,12 @@ export interface components {
             /** Format: date-time */
             at: string;
             /**
-             * @description created, assign, take, start, complete, confirm, return, resolve, handover, transfer, cancel, classify, escalate,
-             *     note (промежуточный отчёт; текст — в `GET /tasks/{taskId}/notes`), edit (исправили адрес или описание)
+             * @description created, assign, take, start, complete, confirm, return, resolve, referral, transfer, cancel, classify, escalate,
+             *     note (промежуточный отчёт; текст — в `GET /tasks/{taskId}/notes`), edit (исправили адрес или описание),
+             *     offered (предложили исполнителям), offer_declined (отказ), offers_closed (предложения отозваны),
+             *     dispatch_waiting (ждёт начала смены), dispatch_alerted (подбору нужен человек), complexity (поправили сложность),
+             *     triage, triage_release (взяли на разбор, вернули), signal_accepted, signal_released, signal_handover (сигнал приняли,
+             *     передали, передан со сменой), emergency_confirmed, emergency_dismissed
              */
             action: string;
             /** @description Кто сделал; пусто — программа (приём звонка, подъём по сроку) */
@@ -3994,6 +4724,15 @@ export interface components {
             serviceName?: string | null;
             /** @description Уровень подъёма (для escalate) */
             level?: number | null;
+            /** @description Имена — для offered, offer_declined и offers_closed */
+            people?: string[];
+            /** @description Код причины — для offer_declined (`DeclineReason`), dispatch_alerted (`DispatchReason`) и offers_closed */
+            reason?: string | null;
+            /**
+             * Format: date-time
+             * @description Начало смены — для dispatch_waiting
+             */
+            until?: string | null;
             /** @description Для edit — что исправили. У описания from и to пустые (текст в журнал не пишется) */
             changes?: {
                 /** @enum {string} */
@@ -4036,7 +4775,7 @@ export interface components {
             note: string;
             expectedVersion?: components["schemas"]["ExpectedVersion"];
         };
-        HandoverInput: {
+        ReferralInput: {
             /** @enum {string} */
             kind: "contacts" | "passed";
             partnerId: components["schemas"]["Id"];
@@ -4065,6 +4804,41 @@ export interface components {
         };
         TaskVersionCheck: {
             expectedVersion?: components["schemas"]["ExpectedVersion"];
+        };
+        /**
+         * @description busy — занят на другой заявке; not_mine — не моя работа; no_parts — нет материалов или инструмента; shift_ends — не успею до конца смены; other — другое
+         * @enum {string}
+         */
+        DeclineReason: "busy" | "not_mine" | "no_parts" | "shift_ends" | "other";
+        TaskOffer: {
+            personId: components["schemas"]["Id"];
+            personName: string;
+            /**
+             * @description offered — ждёт ответа; accepted — принял; declined — отказался; withdrawn — предложение отозвано
+             * @enum {string}
+             */
+            status: "offered" | "accepted" | "declined" | "withdrawn";
+            /** Format: date-time */
+            offeredAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: date-time */
+            answeredAt: string | null;
+            reason: components["schemas"]["DeclineReason"] | null;
+            comment: string | null;
+        };
+        TaskOfferList: {
+            /** @description Предложения текущего подбора, по времени */
+            items: components["schemas"]["TaskOffer"][];
+        };
+        OfferDecline: {
+            reason: components["schemas"]["DeclineReason"];
+            /** @description Пояснение для руководителя и диспетчера */
+            comment?: string;
+        };
+        TaskComplexity: {
+            /** @description null — вернуть сложность по виду работ */
+            complexity: components["schemas"]["Complexity"] | null;
         };
         TaskPhoto: {
             id: components["schemas"]["Id"];
@@ -4113,6 +4887,117 @@ export interface components {
             /** @description Если не указана — служба вида работ, иначе служба по умолчанию */
             serviceId?: components["schemas"]["Id"];
             expectedVersion?: components["schemas"]["ExpectedVersion"];
+        };
+        TriageTake: {
+            /** @default false */
+            takeOver: boolean;
+        };
+        /**
+         * @description emergency — авария или признак опасности; overdue — срок прошёл; not_taken — не взяли в работу вовремя;
+         *     unclassified — тема или участок не распознаны; review — ждёт приёмки; not_accepted — никто из предложенных
+         *     не принял; needs_manual — распределить можно только вручную; report_confirm — работнику нужно подтвердить отчёт;
+         *     report_review — отчёт ждёт решения ответственного; transfer_request — другая служба просит принять заявку;
+         *     transfer_dispute — служба не приняла передачу, решает диспетчер; outage_check — срок отключения прошёл или не указан, уточнить
+         * @enum {string}
+         */
+        SignalKind: "emergency" | "overdue" | "not_taken" | "unclassified" | "review" | "not_accepted" | "needs_manual" | "report_confirm" | "report_review" | "transfer_request" | "transfer_dispute" | "outage_check";
+        /**
+         * @description duty_dispatcher — дежурный диспетчер (никто не дежурит — все доступные диспетчеры); all_dispatchers — все доступные диспетчеры;
+         *     service_lead — начальник службы, а если его нет на месте — заместитель; chief — начальник; deputy — заместитель;
+         *     master — мастера службы (нет мастеров — начальник); acceptor — кто вправе принять работу; dispatch_lead — начальник
+         *     диспетчерской службы или заместитель; director — директор; person — названный сотрудник (работник — по его отчёту, тот, кто вправе завершить, — по отключению); reserve — все ответственные,
+         *     когда по порядку не нашлось никого (в настройке не указывается)
+         * @enum {string}
+         */
+        SignalTarget: "duty_dispatcher" | "all_dispatchers" | "service_lead" | "chief" | "deputy" | "master" | "acceptor" | "dispatch_lead" | "director" | "person" | "reserve";
+        SignalRecipient: {
+            personId: components["schemas"]["Id"];
+            name: string;
+            reason: components["schemas"]["SignalTarget"];
+            step: number;
+            /**
+             * Format: date-time
+             * @description Когда сигнал появился у человека в панели и приложении (последний раз)
+             */
+            notifiedAt: string;
+            /**
+             * Format: date-time
+             * @description Когда ушло уведомление на телефон; пусто — телефона нет или ещё не отправлено. Это не принятие
+             */
+            sentAt: string | null;
+        };
+        Signal: {
+            id: components["schemas"]["Id"];
+            kind: components["schemas"]["SignalKind"];
+            subjectId: components["schemas"]["Id"];
+            /** @description Пусто, если сигнал не о задаче (например, об отключении — его номер в subjectId) */
+            taskId: components["schemas"]["Id"] | null;
+            taskNumber: number | null;
+            title: string;
+            /** @description Пусто, если задачу сотрудник не видит */
+            addressText?: string | null;
+            serviceId: components["schemas"]["Id"];
+            serviceName: string;
+            /** @enum {string} */
+            state: "open" | "accepted" | "ended";
+            /** @description На какой ступени порядка сигнал сейчас, с нуля */
+            step: number;
+            /** Format: date-time */
+            openedAt: string;
+            /**
+             * Format: date-time
+             * @description Открытый — когда пойдёт повтор или следующая ступень; принятый — когда ядро проверит, сдвинулось ли дело
+             */
+            nextAt: string | null;
+            acceptedBy: components["schemas"]["PersonRef"] | null;
+            /** Format: date-time */
+            acceptedAt: string | null;
+            /** Format: date-time */
+            endedAt: string | null;
+            /** @description Аварию подтвердил человек */
+            confirmed: boolean;
+            /** @description Сколько обращений стоит за сигналом */
+            reports: number;
+            /** @description На момент сигнала дежурного диспетчера не было */
+            noDuty: boolean;
+            /** @description Никто из предусмотренных людей не доступен — сигнал ушёл всем ответственным независимо от графика и повторяется */
+            unreached: boolean;
+            /** @description Передан от прежнего принявшего и ждёт нового */
+            handover: boolean;
+            mine: boolean;
+            canAccept: boolean;
+            canRelease: boolean;
+            /** @description Можно подтвердить аварию или снять пометку */
+            canConfirm: boolean;
+            recipients: components["schemas"]["SignalRecipient"][];
+        };
+        SignalList: {
+            items: components["schemas"]["Signal"][];
+        };
+        DigestItem: {
+            taskId: components["schemas"]["Id"];
+            number: number;
+            title: string;
+            serviceName: string;
+            /**
+             * Format: date-time
+             * @description Срок (просрочка), отметка «выполнено» (приёмка) или время сигнала
+             */
+            since: string;
+            waitingMinutes: number;
+            responsible: components["schemas"]["PersonRef"][];
+        };
+        SignalDigest: {
+            /** Format: date-time */
+            at: string;
+            overdueTotal: number;
+            reviewsTotal: number;
+            unansweredTotal: number;
+            /** @description Самые давние, не больше 100; полное число — overdueTotal */
+            overdue: components["schemas"]["DigestItem"][];
+            reviews: components["schemas"]["DigestItem"][];
+            /** @description Аварийные и другие сигналы, которые никто не принял */
+            unanswered: components["schemas"]["DigestItem"][];
         };
         TaskCancel: {
             reason: string;
@@ -4811,6 +5696,41 @@ export interface components {
             /** @description Рабочие даты в обычный выходной (перенос) */
             openDates: string[];
         };
+        SignalStep: {
+            /** @description Через сколько минут после прошлой ступени, если сигнал никто не принял */
+            afterMinutes: number;
+            to: ("duty_dispatcher" | "all_dispatchers" | "service_lead" | "chief" | "deputy" | "master" | "acceptor" | "dispatch_lead" | "director" | "person")[];
+            /** @description Присылать и в нерабочее время. Без этого вне рабочих часов сигнал получают только те, кто на смене, а остальные — с началом рабочего дня */
+            anyTime: boolean;
+        };
+        SignalRule: {
+            steps: components["schemas"]["SignalStep"][];
+            /** @description После последней ступени сигнал повторяется всем получателям с этим промежутком, пока его не примут */
+            repeatMinutes: number;
+            /** @description Через сколько минут после принятия проверить, сдвинулось ли дело */
+            controlMinutes: number;
+        };
+        /** @description Порядок и сроки сигналов организации. Меняется целиком */
+        SignalRules: {
+            emergency: components["schemas"]["SignalRule"];
+            overdue: components["schemas"]["SignalRule"];
+            notTaken: components["schemas"]["SignalRule"];
+            unclassified: components["schemas"]["SignalRule"];
+            review: components["schemas"]["SignalRule"];
+            reviewEmergency: components["schemas"]["SignalRule"];
+            notAccepted: components["schemas"]["SignalRule"];
+            needsManual: components["schemas"]["SignalRule"];
+            reportConfirm: components["schemas"]["SignalRule"];
+            reportReview: components["schemas"]["SignalRule"];
+            transferRequest: components["schemas"]["SignalRule"];
+            transferDispute: components["schemas"]["SignalRule"];
+            outageCheck: components["schemas"]["SignalRule"];
+            reviewDigestHours: number;
+            reviewEmergencyDigestHours: number;
+            /** @description Когда директору приходит сводка, по часовому поясу workHours */
+            digestAt: string;
+            workHours: components["schemas"]["BotHours"];
+        };
         OrgSettings: {
             /**
              * @description Учитывать отметку «закрыто диспетчером» из учётной системы: задача из такого обращения создаётся
@@ -4891,7 +5811,16 @@ export interface components {
              * @default 3
              */
             houseChatDailyTasks: number;
+            /**
+             * @description Предлагать заявки дежурным исполнителям службы с доставкой on_duty (правила — в `Service.offers`): двум наименее
+             *     загруженным подходящим, кто первым принял — за тем и закрепится. Без галочки (по умолчанию) — прежний порядок:
+             *     первому дежурному. Включать только после проверки мгновенных уведомлений на настоящем телефоне: без них
+             *     сотрудник увидит предложение с опозданием
+             * @default false
+             */
+            taskOffers: boolean;
             botHours?: components["schemas"]["BotHours"];
+            signalRules?: components["schemas"]["SignalRules"];
         };
         OrgSettingsUpdate: {
             honorDispatcherClosed?: boolean;
@@ -4905,12 +5834,14 @@ export interface components {
             residentAccounts?: boolean;
             meterReminders?: boolean;
             readingsExport?: boolean;
+            taskOffers?: boolean;
             houseChats?: boolean;
             houseChatReporters?: number;
             houseChatHazardReporters?: number;
             houseChatWindowMinutes?: number;
             houseChatDailyTasks?: number;
             botHours?: components["schemas"]["BotHours"];
+            signalRules?: components["schemas"]["SignalRules"];
         };
         HouseNotice: {
             id: components["schemas"]["Id"];
@@ -4998,7 +5929,7 @@ export interface components {
             houseIds: components["schemas"]["Id"][];
             workTypeIds: components["schemas"]["Id"][] | null;
             emergencyOnly: boolean;
-            handoverAllowed: boolean;
+            referralAllowed: boolean;
             basis: string;
             /** Format: date */
             validFrom: string;
@@ -5112,7 +6043,7 @@ export interface components {
              * @description Партнёр принимает обращения от нас. Только при `performer=partner`
              * @default false
              */
-            handoverAllowed: boolean;
+            referralAllowed: boolean;
             /** @description Основание: договор, письмо, устная договорённость с кем и когда */
             basis: string;
             /** Format: date */
@@ -5575,6 +6506,7 @@ export interface components {
         ShiftId: components["schemas"]["Id"];
         WorkTypeId: components["schemas"]["Id"];
         TaskId: components["schemas"]["Id"];
+        SignalId: components["schemas"]["Id"];
         LoginRequestId: components["schemas"]["Id"];
         DeviceId: components["schemas"]["Id"];
         DeviceStateFilter: "pending" | "approved" | "all";
@@ -6053,6 +6985,29 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listMyOffers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Предложения */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyOfferList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             default: components["responses"]["Error"];
         };
     };
@@ -7540,6 +8495,269 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listDelegations: {
+        parameters: {
+            query?: {
+                personId?: components["schemas"]["Id"];
+                serviceId?: components["schemas"]["Id"];
+                kind?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Полномочия */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DelegationList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    createDelegation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DelegationCreate"];
+            };
+        };
+        responses: {
+            /** @description Полномочие дано */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Delegation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    endDelegation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                delegationId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StandInEnd"];
+            };
+        };
+        responses: {
+            /** @description Прекращено */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Delegation"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listStandIns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: components["parameters"]["ServiceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Назначения */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandInList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    createStandIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: components["parameters"]["ServiceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StandInCreate"];
+            };
+        };
+        responses: {
+            /** @description Назначено */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandIn"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    endStandIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: components["parameters"]["ServiceId"];
+                standInId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StandInEnd"];
+            };
+        };
+        responses: {
+            /** @description Прекращено */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandIn"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getDeputyOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: components["parameters"]["ServiceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Список по порядку */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeputyOrder"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    setDeputyOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: components["parameters"]["ServiceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeputyOrderUpdate"];
+            };
+        };
+        responses: {
+            /** @description Список утверждён */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeputyOrder"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getResponsible: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: components["parameters"]["ServiceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ответственные на сейчас */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Responsible"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
     listAbsences: {
         parameters: {
             query?: {
@@ -8088,7 +9306,7 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
-    handOverTask: {
+    referTask: {
         parameters: {
             query?: never;
             header?: {
@@ -8105,7 +9323,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["HandoverInput"];
+                "application/json": components["schemas"]["ReferralInput"];
             };
         };
         responses: {
@@ -8224,6 +9442,141 @@ export interface operations {
         };
         responses: {
             /** @description Задача назначена мне */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listTaskOffers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Предложения */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskOfferList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    acceptTaskOffer: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Задача назначена мне */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    declineTaskOffer: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfferDecline"];
+            };
+        };
+        responses: {
+            /** @description Отказ принят */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyOfferList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    setTaskComplexity: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskComplexity"];
+            };
+        };
+        responses: {
+            /** @description Сложность изменена */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -8545,6 +9898,259 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    triageTask: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TriageTake"];
+            };
+        };
+        responses: {
+            /** @description Задача на разборе */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    releaseTriage: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Задача свободна для разбора */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listSignals: {
+        parameters: {
+            query?: {
+                scope?: "mine" | "all";
+                state?: "open" | "ended";
+                /** @description Только по этой задаче */
+                taskId?: components["schemas"]["Id"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ответ */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getSignalDigest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ответ */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalDigest"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    acceptSignal: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                signalId: components["parameters"]["SignalId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Сигнал принят */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Signal"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    releaseSignal: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                signalId: components["parameters"]["SignalId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Сигнал снова открыт */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Signal"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    confirmEmergency: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                signalId: components["parameters"]["SignalId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Авария подтверждена */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Signal"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    dismissEmergency: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                signalId: components["parameters"]["SignalId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Пометка снята */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Signal"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
