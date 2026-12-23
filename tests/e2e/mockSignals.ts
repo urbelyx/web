@@ -7,24 +7,29 @@ const who = (personId: string, name: string, reason: string, over: Record<string
 export function signal(id: string, over: Record<string, unknown> = {}) {
   return { id, kind: 'emergency', subjectId: 'g', taskId: 't1', taskNumber: 1401, title: 'Нет горячей воды', addressText: 'ул. Учебная, 12', serviceId: 's1', serviceName: 'ЖЭУ № 1',
     state: 'open', step: 0, openedAt: at(-4), nextAt: at(2), acceptedBy: null as null | { id: string; name: string }, acceptedAt: null as null | string, endedAt: null, confirmed: false, reports: 3,
-    noDuty: false, unreached: false, handover: false, mine: true, canAccept: true, canRelease: false, canConfirm: true,
+    noDuty: false, unreached: false, handover: false, mine: true, canAccept: true, canRelease: false, canConfirm: true, dangerAt: '2026-12-23T10:00:00.000Z', dangerNow: '2026-12-23T10:00:00.000Z',
     recipients: [who('u', 'Иванова Елена', 'duty_dispatcher'), who('c1', 'Сафин Р. Р.', 'service_lead', { sentAt: null })], ...over };
 }
 export type FakeSignal = ReturnType<typeof signal>;
 
 export async function mockSignals(page: Page, list: FakeSignal[]) {
-  const calls: { path: string; key: string | undefined }[] = [];
+  const calls: { path: string; key: string | undefined; body?: unknown }[] = [];
   await page.route('**/api/signals**', (r) => {
     const url = new URL(r.request().url());
-    const act = /signals\/(\w+)\/(accept|release|confirm|dismiss)$/.exec(url.pathname);
+    const act = /signals\/(\w+)\/(accept|release|confirm|dismiss|resolve)$/.exec(url.pathname);
     if (act) {
       const s = list.find((x) => x.id === act[1])!;
-      calls.push({ path: `${act[1]}/${act[2]}`, key: r.request().headers()['idempotency-key'] });
+      calls.push({ path: `${act[1]}/${act[2]}`, key: r.request().headers()['idempotency-key'], body: r.request().postDataJSON() });
+      const seen = (r.request().postDataJSON() as { dangerAt?: string } | null)?.dangerAt;
+      if ((act[2] === 'resolve' || act[2] === 'dismiss') && seen !== undefined && seen !== s.dangerNow) {
+        s.dangerAt = s.dangerNow;
+        return r.fulfill({ status: 409, json: { code: 'new_danger', message: 'Пока вы смотрели сигнал, назвали новую опасность. Обновите карточку и решите ещё раз' } });
+      }
       const take = { state: 'accepted', acceptedBy: { id: 'u', name: 'Иванова Елена' }, acceptedAt: at(0), nextAt: at(15), canAccept: false, canRelease: true };
       if (act[2] === 'accept') Object.assign(s, take);
       if (act[2] === 'confirm') Object.assign(s, take, { confirmed: true });
       if (act[2] === 'release') Object.assign(s, { state: 'open', acceptedBy: null, canAccept: true, canRelease: false, handover: true });
-      if (act[2] === 'dismiss') list.splice(list.indexOf(s), 1);
+      if (act[2] === 'dismiss' || act[2] === 'resolve') list.splice(list.indexOf(s), 1);
       return r.fulfill({ json: s });
     }
     if (url.pathname.endsWith('/digest')) {

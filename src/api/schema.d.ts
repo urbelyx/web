@@ -1563,8 +1563,7 @@ export interface paths {
         };
         /**
          * Нагрузка исполнителей службы: кому назначить
-         * @description Сотрудники службы, которым можно назначить заявку (право tasks.complete), с числом открытых задач и отметкой
-         *     «на смене сейчас». Дежурные первыми, затем по нагрузке.
+         * @description Сотрудники службы с числом открытых задач и отметкой «на смене сейчас». Дежурные первыми, затем по нагрузке.
          */
         get: operations["getTaskWorkload"];
         put?: never;
@@ -2241,11 +2240,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Назначить или переназначить исполнителя
-         * @description Исполнителем может быть только сотрудник службы заявки, которому роль разрешает выполнять работы (tasks.complete).
-         *     Иначе — 409: `not_in_service` — не состоит в службе или неактивен; `not_performer` — выполнять заявки не вправе (например, начальник).
-         */
+        /** Назначить или переназначить исполнителя */
         post: operations["assignTask"];
         delete?: never;
         options?: never;
@@ -2300,6 +2295,7 @@ export interface paths {
          * Подтвердить выполнение и закрыть
          * @description Свою работу принять нельзя при любой должности и любых ролях: если вошедший — исполнитель задачи
          *     или сам отметил её выполненной, ответ 403 `own_work`. Вернуть свою работу на доработку можно.
+         *     По заявке идёт авария — 409 `emergency_active`: сначала человек решает, устранена ли она (`POST /signals/{signalId}/resolve`).
          */
         post: operations["confirmTask"];
         delete?: never;
@@ -2491,6 +2487,28 @@ export interface paths {
          * @description Только для вида emergency. Снимает с задач пометку аварии, сигнал заканчивается. Задачи остаются и идут обычным порядком.
          */
         post: operations["dismissEmergency"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/signals/{signalId}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Авария устранена
+         * @description Только для вида emergency. Человек решил, что опасности больше нет: сигнал всей группы обращений заканчивается.
+         *     Заявки остаются, пометка опасности на них — история; ремонт может продолжаться. Новая опасность откроет новый сигнал.
+         *     Пока авария не устранена и не снята (`dismiss`), работу по заявке принять нельзя — 409 `emergency_active`.
+         */
+        post: operations["resolveEmergency"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3321,7 +3339,7 @@ export interface paths {
          * @description Одно или сразу несколько. Каждое обращение остаётся отдельной записью: закрывается с итогом `outage`,
          *     как выполненный ремонт не считается. Неподходящие пропускаются с причиной, остальные проходят.
          *     Должны совпасть дом, время, ресурс и зона; опасность, другой ресурс и своя неисправность не связываются никогда.
-         *     Неоднозначное обращение связывают по одному с `note`. Исправили адрес, описание или вид работ — связь проверяется заново.
+         *     Неоднозначное обращение связывают по одному с `note`. Исправили адрес, описание или вид работ, житель дописал — связь проверяется заново.
          *     Право проверяется и на каждую задачу. Список — `GET /tasks?outageId=…&outageLink=check`.
          */
         post: operations["linkOutageTasks"];
@@ -5374,7 +5392,8 @@ export interface components {
              *     report_received, report_held, report_confirmed, report_other_work, report_taken, report_opinion, report_accepted,
              *     report_rejected (отчёт с телефона, см. `GET /tasks/{taskId}/reports`),
              *     triage, triage_release (взяли на разбор, вернули), signal_accepted, signal_released, signal_handover (сигнал приняли,
-             *     передали, передан со сменой), emergency_confirmed, emergency_dismissed
+             *     передали, передан со сменой), emergency_confirmed, emergency_dismissed (не авария),
+             *     emergency_resolved (авария устранена)
              */
             action: string;
             /** @description Кто сделал; пусто — программа (приём звонка, подъём по сроку) */
@@ -5891,6 +5910,11 @@ export interface components {
             endedAt: string | null;
             /** @description Аварию подтвердил человек */
             confirmed: boolean;
+            /**
+             * Format: date-time
+             * @description Когда в последний раз назвали новую опасность. Верните в `resolve` и `dismiss`
+             */
+            dangerAt?: string | null;
             /** @description Сколько обращений стоит за сигналом */
             reports: number;
             /** @description На момент сигнала дежурного диспетчера не было */
@@ -5933,6 +5957,13 @@ export interface components {
             reviews: components["schemas"]["DigestItem"][];
             /** @description Аварийные и другие сигналы, которые никто не принял */
             unanswered: components["schemas"]["DigestItem"][];
+        };
+        EmergencyEnd: {
+            /**
+             * Format: date-time
+             * @description `Signal.dangerAt` из карточки, которую видел человек. За это время назвали новую опасность — 409 `new_danger`, ничего не меняется
+             */
+            dangerAt?: string | null;
         };
         TaskCancel: {
             reason: string;
@@ -7031,6 +7062,11 @@ export interface components {
             taskIds: components["schemas"]["Id"][];
             /** @description Почему обращение относится к отключению. Обязательна при коде `reason_needed`, указывается для одного обращения, хранится в истории отключения */
             note?: string;
+            /**
+             * @description Версия заявки, которую видел сотрудник; только для одного обращения, вместе с `note` обязательна.
+             *     Житель успел дописать или заявку исправили — код `stale_version`, связь не ставится.
+             */
+            expectedVersion?: number;
         };
         OutageTasksResult: {
             items: {
@@ -7040,6 +7076,8 @@ export interface components {
                  * @description Почему пропущено. `hazard_open` — признаки опасности, сначала разобрать аварию. `other_resource` — другой ресурс.
                  *     `own_fault` — признаки отдельной неисправности. `not_covered` — дом, подъезд, стояк или время вне отключения.
                  *     Эти четыре причиной не снимаются. `reason_needed` — неоднозначно: повторить для одного обращения с `note`.
+                 *     Дописанное жителем в переписке учитывается так же, как текст заявки; непонятное сообщение или фото — `reason_needed`.
+                 *     `stale_version` — заявка изменилась, посмотреть её заново.
                  *     Другие коды — обращения нет, нет прав, не то состояние.
                  */
                 code?: string;
@@ -11992,9 +12030,51 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EmergencyEnd"];
+            };
+        };
         responses: {
             /** @description Пометка снята */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Signal"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    resolveEmergency: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                signalId: components["parameters"]["SignalId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EmergencyEnd"];
+            };
+        };
+        responses: {
+            /** @description Авария закончена */
             200: {
                 headers: {
                     [name: string]: unknown;
