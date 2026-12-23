@@ -12,6 +12,7 @@ const ACTION: Record<string, string> = {
   emergency: 'Возможная авария: много обращений по дому', note: 'Запись о ходе работы',
   photo_added: 'Добавлено фото', photo_removed: 'Убрано фото', ai_suggested: 'Подсказка помощника', ai_decided: 'Решение по подсказке',
   edit: 'Исправлено', resident_reply: 'Ответ жителю', resident_message: 'Сообщение жителя', resident_rated: 'Житель оценил работу',
+  outage_link: 'Связана с отключением, закрыта', outage_repair: 'Направлена на ремонт',
 };
 
 function text(h: TaskHistoryItem): string {

@@ -16,11 +16,15 @@ const ACTION: Record<string, string> = {
   'people.created': 'Добавлен сотрудник', 'people.updated': 'Изменён сотрудник', 'duty.created': 'Добавлена смена', 'duty.deleted': 'Убрана смена',
   'absences.created': 'Отмечено отсутствие', 'absences.deleted': 'Убрано отсутствие', 'services.created': 'Добавлена служба', 'services.updated': 'Изменена служба',
   'settings.updated': 'Изменены правила', 'reference.saved': 'Изменена справка бота', 'notices.created': 'Черновик оповещения',
+  'tasks.outage_link': 'Связал с отключением', 'tasks.outage_repair': 'Направил на ремонт',
+  'outages.registered': 'Зарегистрировал отключение', 'outages.updated': 'Исправил отключение', 'outages.places_added': 'Дополнил отключение', 'outages.confirmed': 'Подтвердил отключение',
+  'outages.terms': 'Изменил сроки отключения', 'outages.restored': 'Отметил восстановление части', 'outages.finished': 'Завершил отключение', 'outages.cancelled': 'Отменил отключение',
+  'outages.overdue': 'Срок отключения прошёл', 'outages.tasks_linked': 'Связал обращения с отключением',
   'houses.services': 'Изменены участки домов', 'integration.topic_codes': 'Изменены темы СТЭК', 'integration.route_codes': 'Изменены адресаты СТЭК',
   'integration.topic_hints': 'Изменены сокращения', 'integration.topic_hints_timeout': 'Расшифровка сокращений не уложилась во время',
 };
 const SECTION: [string, string][] = [['tasks', 'Заявки'], ['auth', 'Вход'], ['people', 'Сотрудники'], ['duty', 'Дежурства'], ['absences', 'Отсутствия'],
-  ['services', 'Службы'], ['integration', 'Звонки СТЭК'], ['settings', 'Правила']];
+  ['services', 'Службы'], ['outages', 'Отключения'], ['integration', 'Звонки СТЭК'], ['settings', 'Правила']];
 const UP = ['', 'к мастеру', 'к начальнику', 'к директору'];
 
 // Подробности — только безопасные поля: без телефонов, текстов и ключей.

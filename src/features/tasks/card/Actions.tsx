@@ -6,6 +6,7 @@ import { Cancel } from '../actions/Cancel';
 import { Classify } from '../actions/Classify';
 import { Resolve } from '../actions/Resolve';
 import { Return } from '../actions/Return';
+import { OutageCheck } from '../actions/OutageCheck';
 import { actions } from '../actions/run';
 import { Transfer } from '../actions/Transfer';
 import { useRun } from '../actions/useRun';
@@ -45,6 +46,11 @@ function Secondary({ t, can, set }: { t: Task; can: Can; set: (m: Mode) => void 
 export function Actions({ t, st, can, onDone }: Props) {
   const [mode, setMode] = useState<Mode>('');
   const back = () => setMode('');
+  // Ждёт проверки или уже закрыта как отключение: сначала решение диспетчера, исполнителя пока не назначают.
+  const linked = t.outage?.link === 'linked' && t.status === 'closed' && can('tasks.assign');
+  if (linked || (t.outage?.link === 'check' && t.status === 'new' && mode !== 'cancel')) {
+    return <div className="foot"><OutageCheck t={t} st={st} can={can} onDone={onDone} />{!linked && can('tasks.cancel') && <div className="sec"><button className="btn sm warn" onClick={() => setMode('cancel')}>Отменить</button></div>}</div>;
+  }
   if (!isOpen(t)) return null;
   const form = { t, st, onDone, onBack: back };
   if (mode === 'assign') return <div className="foot"><Assign {...form} /></div>;

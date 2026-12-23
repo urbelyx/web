@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import type { Can } from './rights';
 
 // Разделы панели. Пункт меню виден только тому, у кого есть право (из GET /me); проверяет всё равно ядро.
-export type RouteKey = 'tasks' | 'duty' | 'notices' | 'people' | 'services' | 'houses' | 'reference' | 'calls' | 'absences' | 'journal' | 'settings' | 'debts' | 'power' | 'accounts' | 'profile' | 'help';
-export interface Route { key: RouteKey; title: string; icon: string; right: string; group: 'work' | 'org' | 'help' | 'me' }
+export type RouteKey = 'tasks' | 'duty' | 'outages' | 'people' | 'services' | 'houses' | 'reference' | 'calls' | 'absences' | 'journal' | 'settings' | 'debts' | 'power' | 'accounts' | 'profile' | 'help';
+export interface Route { key: RouteKey; title: string; icon: string; right: string; or?: string; group: 'work' | 'org' | 'help' | 'me' }
 
 export const ROUTES: Route[] = [
   { key: 'tasks', title: 'Заявки', icon: 'tasks', right: 'tasks.view', group: 'work' },
@@ -12,7 +12,7 @@ export const ROUTES: Route[] = [
   { key: 'accounts', title: 'Жители', icon: 'user', right: 'accounts.view', group: 'work' },
   { key: 'debts', title: 'Должники', icon: 'rub', right: 'debts.view', group: 'work' },
   { key: 'power', title: 'Свет должникам', icon: 'bolt', right: 'power.manage', group: 'work' },
-  { key: 'notices', title: 'Оповещения', icon: 'notices', right: 'tasks.view', group: 'work' },
+  { key: 'outages', title: 'Отключения', icon: 'notices', right: 'outages.view', or: 'standins.manage', group: 'work' },
   { key: 'people', title: 'Сотрудники', icon: 'people', right: 'people.view', group: 'org' },
   { key: 'services', title: 'Службы и сроки', icon: 'services', right: 'settings.manage', group: 'org' },
   { key: 'houses', title: 'Дома и участки', icon: 'houses', right: 'settings.manage', group: 'org' },
@@ -24,7 +24,7 @@ export const ROUTES: Route[] = [
   { key: 'profile', title: 'Профиль', icon: 'user', right: 'self.view', group: 'me' },
 ];
 
-export const routesFor = (can: Can) => ROUTES.filter((r) => can(r.right));
+export const routesFor = (can: Can) => ROUTES.filter((r) => can(r.right) || (!!r.or && can(r.or)));
 
 const read = (): string => window.location.hash.replace(/^#\/?/, '');
 

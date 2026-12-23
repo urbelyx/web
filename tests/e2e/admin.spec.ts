@@ -77,13 +77,6 @@ test('дома и участки: участок дома меняется, ос
   expect(put.items).toEqual([{ houseId: 'h1', serviceId: 's1' }, { houseId: 'h9', serviceId: 's1' }, { houseId: 'h2', serviceId: 's2' }]);
 });
 
-test('оповещения: черновик виден, жителям ничего не уходит', async ({ page }) => {
-  await mockAdmin(page, ALL);
-  await page.goto('/#/notices');
-  await expect(page.getByText('Плановое отключение ГВС')).toBeVisible();
-  await expect(page.getByText('Жителям пока ничего не отправляется')).toBeVisible();
-});
-
 test('профиль: смена своего пароля, ошибка текущего пароля понятна', async ({ page }) => {
   await mockAdmin(page, ALL);
   await page.goto('/');

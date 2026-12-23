@@ -25,7 +25,7 @@ export function Facts({ t, names, now }: { t: Task; names: Names; now: number })
         {t.escalationLevel > 0 && isActive(t) && <><br /><span className="dim">{UP[t.escalationLevel]}{t.escalatedAt ? ` в ${when(t.escalatedAt, now)}` : ''}</span></>}
         {ext && <><br /><span className="dim">в СТЭК: {ext}</span></>}
       </dd>
-      {t.resolution && <><dt>Без выезда</dt><dd>{t.resolution === 'consultation' ? 'консультация' : 'решено по телефону'}</dd></>}
+      {t.resolution && t.resolution !== 'outage' && <><dt>Без выезда</dt><dd>{t.resolution === 'consultation' ? 'консультация' : 'решено по телефону'}</dd></>}
       {t.cancelReason && t.status === 'cancelled' && <><dt>Почему отменена</dt><dd>{t.cancelReason}</dd></>}
       {t.returnReason && <><dt>Вернули</dt><dd>{t.returnReason}</dd></>}
       {t.transferReason && <><dt>Передали</dt><dd>{t.transferReason}</dd></>}
