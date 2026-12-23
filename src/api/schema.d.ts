@@ -349,6 +349,9 @@ export interface paths {
         /**
          * Предложенные мне заявки
          * @description Предложения, на которые я ещё не ответил, по заявкам, которые никто не взял. Без квартиры, телефона и текста жителя.
+         *     Отдельно (`open`) — заявки без исполнителя, которые я могу взять сам (`POST /tasks/{taskId}/take`).
+         *     Обе части проверяются по нынешним данным при каждом запросе. Поиска здесь нет: искать по скрытым данным нельзя.
+         *     Предложения, которые я сейчас принять не могу (специальность отозвана, смена кончилась, отпуск, «не на связи»), не приходят.
          */
         get: operations["listMyOffers"];
         put?: never;
@@ -1889,6 +1892,10 @@ export interface paths {
          * @description Новая задача без исполнителя из очереди службы, в которой состоит сотрудник. Становится назначенной ему.
          *     Если её уже взял или назначили другому — 409. Пока идёт подбор исполнителя, свободно взять нельзя
          *     (409 `offers_active`): заявку принимают по предложению (`POST /tasks/{taskId}/offer/accept`).
+         *     Никто не принял вовремя — взять может подходящий исполнитель службы (`MyOfferList.open`); условия проверяются
+         *     в ядре при каждом взятии: `not_in_service`, `not_qualified`, `off_shift`, `unavailable`, `offer_declined` (уже
+         *     отказался в этом подборе), `too_early` (время подбора не вышло), `manual_only` (отказались все или специальность
+         *     не указана — назначает начальник, заместитель или диспетчер). Все — 409. До взятия полная карточка закрыта.
          */
         post: operations["takeTask"];
         delete?: never;
@@ -1929,7 +1936,11 @@ export interface paths {
         /**
          * Принять предложенную заявку
          * @description Кто первым принял — тому и назначена, остальные предложения отзываются. Второму — 409 `already_taken`.
-         *     Подбор начат заново или предложение отозвано — 409 `offer_closed`. Повтор своего принятия возвращает задачу.
+         *     Ответ относится к одному предложению (`offerId`). Заявку существенно изменили, подбор начат заново или предложение
+         *     отозвано — 409 `offer_closed`: показать свежий список предложений и спросить снова. Повтор своего принятия возвращает задачу.
+         *     Перед назначением условия проверяются заново. Предложение больше не подходит — 409, оно отзывается, подбор идёт дальше:
+         *     `not_in_service` — не состою в службе исполнителем; `not_qualified` — нет нужной специальности;
+         *     `off_shift` — моя смена не идёт; `unavailable` — отпуск, больничный или «не на связи».
          */
         post: operations["acceptTaskOffer"];
         delete?: never;
@@ -1950,6 +1961,7 @@ export interface paths {
         /**
          * Отказаться от предложенной заявки
          * @description Заявка сразу предлагается следующему подходящему. Отказавшемуся в этом подборе она больше не предлагается.
+         *     Отказ относится к одному предложению (`offerId`): ответ на предложение прежнего подбора — 409 `offer_closed`.
          *     Ответ — мои оставшиеся предложения.
          */
         post: operations["declineTaskOffer"];
@@ -3304,7 +3316,7 @@ export interface paths {
          * @description Одно или сразу несколько. Каждое обращение остаётся отдельной записью: закрывается с итогом `outage`,
          *     как выполненный ремонт не считается. Неподходящие пропускаются с причиной, остальные проходят.
          *     Должны совпасть дом, время, ресурс и зона; опасность, другой ресурс и своя неисправность не связываются никогда.
-         *     Неоднозначное обращение связывают по одному с `note`. Исправили адрес или описание — связь проверяется заново.
+         *     Неоднозначное обращение связывают по одному с `note`. Исправили адрес, описание или вид работ — связь проверяется заново.
          *     Право проверяется и на каждую задачу. Список — `GET /tasks?outageId=…&outageLink=check`.
          */
         post: operations["linkOutageTasks"];
@@ -4094,19 +4106,61 @@ export interface components {
         SessionList: {
             items: components["schemas"]["SessionInfo"][];
         };
+        /**
+         * @description emergency — авария или опасность; raised — поднята выше по срокам; normal — обычная
+         * @enum {string}
+         */
+        Urgency: "emergency" | "raised" | "normal";
         /** @description Сложность работы — 1 простая, 2 обычная, 3 сложная. Столько же весит заявка в загрузке исполнителя */
         Complexity: number;
+        /**
+         * @description Заявка без исполнителя, которую я могу взять сам. Служба раздаёт предложениями — после `OfferRules.alertMinutes` без
+         *     принятия и только тому, кто состоит в службе исполнителем, на смене, на связи, имеет нужную специальность и не
+         *     отказался в этом подборе; если отказались все или виду работ не указана специальность — назначает человек.
+         *     В остальных службах — вся очередь службы. Вид до принятия тот же, что у предложения: без квартиры, телефона,
+         *     имени, фото и текста жителя. Полная карточка открывается после взятия
+         */
+        OpenTask: {
+            taskId: components["schemas"]["Id"];
+            /** @description Передать в `expectedVersion` при взятии — заявку могли изменить, пока человек читал карточку */
+            version: number;
+            number: number;
+            /** @description Вид работ из справочника или «Вид работ уточняется» */
+            title: string;
+            /** @description Специальности, которым подходит работа, названиями; пусто — не указаны */
+            categories: string[];
+            /** @description Уточнение из справочника тем («Протекает стояк»); текст жителя и оператора сюда не попадает */
+            detail: string | null;
+            urgency: components["schemas"]["Urgency"];
+            serviceName: string;
+            /** @description Улица и дом из реестра домов; пусто — дом не определён, показывать «Адрес уточняется» */
+            address: string | null;
+            /** Format: date-time */
+            dueAt: string;
+            complexity: components["schemas"]["Complexity"];
+        };
+        /**
+         * @description Номер предложения (`MyOffer.id`), на которое человек отвечает. При новом подборе предложение новое — ответ со старой
+         *     карточки ему не засчитывается
+         */
+        OfferId: components["schemas"]["Id"];
         /**
          * @description Предложение исполнителю до принятия: что за работа, срок, улица и дом. Квартиры, телефона и текста жителя
          *     здесь нет — они открываются после принятия
          */
         MyOffer: {
+            id: components["schemas"]["OfferId"];
             taskId: components["schemas"]["Id"];
             number: number;
-            /** @description Вид работ */
+            /** @description Вид работ из справочника или «Вид работ уточняется» */
             title: string;
+            /** @description Специальности, которым подходит работа, названиями; пусто — не указаны */
+            categories: string[];
+            /** @description Уточнение из справочника тем («Протекает стояк»); текст жителя и оператора сюда не попадает */
+            detail: string | null;
+            urgency: components["schemas"]["Urgency"];
             serviceName: string;
-            /** @description Улица и дом; пусто, если дом не определён */
+            /** @description Улица и дом из реестра домов; пусто — дом не определён, показывать «Адрес уточняется» */
             address: string | null;
             /** Format: date-time */
             dueAt: string;
@@ -4122,6 +4176,10 @@ export interface components {
             expired: boolean;
         };
         MyOfferList: {
+            /** @description Сколько всего заявок можно взять; в `open` — не больше 200 */
+            openTotal: number;
+            /** @description Можно взять самому. Аварийные, затем с ближайшим сроком */
+            open: components["schemas"]["OpenTask"][];
             /** @description Срочные сверху */
             items: components["schemas"]["MyOffer"][];
         };
@@ -5300,7 +5358,7 @@ export interface components {
             at: string;
             /**
              * @description created, assign, take, start, complete, confirm, return, resolve, referral, transfer, cancel, classify, escalate,
-             *     outage_check (совпало с отключением), outage_off (связь снята: исправили адрес или описание),
+             *     outage_check (совпало с отключением), outage_off (связь снята: исправили адрес, описание или вид работ),
              *     outage_link (связь подтверждена), outage_repair (направлена на ремонт),
              *     note (промежуточный отчёт; текст — в `GET /tasks/{taskId}/notes`), edit (исправили адрес или описание),
              *     handover_request (попросили другую службу), handover_decline (служба отказалась), handover_dispute (нет ответа
@@ -5541,7 +5599,11 @@ export interface components {
             /** @description Предложения текущего подбора, по времени */
             items: components["schemas"]["TaskOffer"][];
         };
+        OfferAccept: {
+            offerId: components["schemas"]["OfferId"];
+        };
         OfferDecline: {
+            offerId: components["schemas"]["OfferId"];
             reason: components["schemas"]["DeclineReason"];
             /** @description Пояснение для руководителя и диспетчера */
             comment?: string;
@@ -10131,7 +10193,7 @@ export interface operations {
                 quiet?: boolean;
                 /**
                  * @description Очередь своих служб, которую можно взять себе (`POST /tasks/{id}/take`): новые без исполнителя.
-                 *     Для работника с правом tasks.complete — даже если он видит только свои задачи
+                 *     Только задачи, которые сотрудник и так видит по праву tasks.view. Работник до взятия видит краткий вид — `GET /me/offers`
                  */
                 available?: boolean;
                 /** @description created — новые сверху (по умолчанию). due — срочные сверху: «возможная авария», затем по сроку */
@@ -10889,7 +10951,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfferAccept"];
+            };
+        };
         responses: {
             /** @description Задача назначена мне */
             200: {
@@ -10900,6 +10966,7 @@ export interface operations {
                     "application/json": components["schemas"]["Task"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
