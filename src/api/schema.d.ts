@@ -827,7 +827,11 @@ export interface paths {
         /** Сотрудники, видимые по правам */
         get: operations["listPeople"];
         put?: never;
-        /** Добавить сотрудника */
+        /**
+         * Добавить сотрудника
+         * @description Роли с пометкой `privileged` (администратор, директор, ответственный за сотрудников, подключения)
+         *     даёт только тот, у кого есть `people.privileged`, иначе 403 `privileged_role`.
+         */
         post: operations["createPerson"];
         delete?: never;
         options?: never;
@@ -866,7 +870,13 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Изменить сотрудника: роли, службы, активность */
+        /**
+         * Изменить сотрудника: роли, службы, активность
+         * @description Имя и телефон — `people.manage`. Менять роли, службы и активность может только `people.appoint`
+         *     и обязательно с основанием (`reason`), иначе 400 `reason_required`. Себе их не меняет никто: 403 `own_rights`.
+         *     Роли с пометкой `privileged` и сотрудников с ними ведёт только `people.privileged`:
+         *     403 `privileged_role` и `privileged_person`. В журнал пишутся значения до и после.
+         */
         patch: operations["updatePerson"];
         trace?: never;
     };
@@ -1234,6 +1244,100 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/services/{serviceId}/stand-ins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Замещения и поручения службы
+         * @description Вместе с законченными: это история назначений. Новые первыми, не больше 200.
+         */
+        get: operations["listStandIns"];
+        put?: never;
+        /**
+         * Назначить заместителя или поручить приёмку мастеру
+         * @description Охват org — любой сотрудник службы, на срок или бессрочно.
+         *     Охват service (начальник) — только временно, только заместителя и только из утверждённого списка
+         *     своей службы (`deputy-order`), иначе 403 `not_in_order` или 400 `end_required`.
+         *     Себя назначить нельзя: 403 `own_rights`. Приёмку поручают только мастеру этой службы: 409 `not_master`.
+         *     Права на время назначения — в справочнике прав, `standIns`. По окончании срока снимаются сами.
+         */
+        post: operations["createStandIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/services/{serviceId}/stand-ins/{standInId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Прекратить замещение досрочно
+         * @description Права снимаются сразу. Начальник прекращает только временное замещение в своей службе. Уже законченное — 409 `already_ended`.
+         */
+        post: operations["endStandIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/services/{serviceId}/deputy-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Утверждённый порядок замещения
+         * @description Кто и в каком порядке замещает начальника при внезапном отсутствии.
+         */
+        get: operations["getDeputyOrder"];
+        /**
+         * Утвердить порядок замещения
+         * @description Только с охватом org. Список заменяется целиком. В списке только сотрудники этой службы, кроме начальника.
+         *     Включить в список себя нельзя: 403 `own_rights`.
+         */
+        put: operations["setDeputyOrder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/services/{serviceId}/responsible": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Кто сейчас отвечает за службу
+         * @description Начальник, заместители и кто вправе принять работу — с учётом отпуска, больничного и «не на связи».
+         *     Свободная смена в графике недоступностью не считается.
+         */
+        get: operations["getResponsible"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/absences": {
         parameters: {
             query?: never;
@@ -1489,6 +1593,153 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tasks/{taskId}/handovers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Попросить другую службу принять задачу
+         * @description Просит начальник службы задачи или его заместитель. До принятия задача, исполнитель и срок не меняются.
+         *     Сразу к диспетчеру (`dispute`) уходит, если отвечать в той службе некому или по задаче уже была передача.
+         *     При «возможной аварии» диспетчер узнаёт сразу. 409: `handover_open` — уже есть открытая передача,
+         *     `same_service`, `bad_status`, `quiet_task`, `stale_version`.
+         */
+        post: operations["requestHandover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/handovers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Передачи между службами
+         * @description Диспетчер и директор видят все, начальник, заместитель и мастер — от своей службы и к ней.
+         *     Открытые — сначала споры и те, у кого раньше срок ответа; завершённые — новые сверху.
+         */
+        get: operations["listHandovers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/handovers/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Каким службам можно передать задачу
+         * @description Все службы организации, кроме службы по умолчанию (диспетчерской): номер и название, без остальных сведений.
+         *     Начальник видит в `GET /services` только свои службы, а просить может любую.
+         */
+        get: operations["listHandoverServices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/handovers/{handoverId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Принять задачу в свою службу
+         * @description Начальник принимающей службы или его заместитель. Задача переходит в службу, прежний исполнитель снимается,
+         *     доставка — по порядку службы. Срок исполнения прежний. 409 `handover_closed` — на передачу уже ответили.
+         */
+        post: operations["acceptHandover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/handovers/{handoverId}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Отказаться принять задачу
+         * @description Причина обязательна. Спор сразу уходит диспетчеру, задача остаётся у прежней службы.
+         */
+        post: operations["declineHandover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/handovers/{handoverId}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Отозвать просьбу
+         * @description Начальник службы, которая просила, или его заместитель; только пока ждут ответа (`waiting`).
+         */
+        post: operations["withdrawHandover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/handovers/{handoverId}/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Решить, какая служба делает
+         * @description Диспетчер (охват org), пока передача открыта. Решение подтверждать не нужно. Выбрана прежняя служба —
+         *     задача остаётся как была.
+         */
+        post: operations["settleHandover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tasks/{taskId}/transfer": {
         parameters: {
             query?: never;
@@ -1501,7 +1752,8 @@ export interface paths {
         /**
          * Передать в другую службу
          * @description Из new, assigned, in_progress. Исполнитель снимается, задача доставляется по порядку новой службы.
-         *     Право tasks.assign нужно над прежней и над новой службой. Срок прежний, если вид работ не меняется.
+         *     В другую службу сразу передаёт только диспетчер (право tasks.handover с охватом org), открытая передача этим
+         *     решается. Начальник просит через `requestHandover`: иначе 403 `needs_confirmation`. Срок исполнения прежний.
          */
         post: operations["transferTask"];
         delete?: never;
@@ -1656,7 +1908,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Подтвердить выполнение и закрыть */
+        /**
+         * Подтвердить выполнение и закрыть
+         * @description Свою работу принять нельзя при любой должности и любых ролях: если вошедший — исполнитель задачи
+         *     или сам отметил её выполненной, ответ 403 `own_work`. Вернуть свою работу на доработку можно.
+         */
         post: operations["confirmTask"];
         delete?: never;
         options?: never;
@@ -3296,6 +3552,8 @@ export interface components {
             /** @description Коды ролей из справочника прав */
             roles: string[];
             memberships?: components["schemas"]["Membership"][];
+            /** @description Основание (приказ, распоряжение) без личных подробностей. Попадает в журнал */
+            reason?: string;
         };
         Specialty: {
             code: string;
@@ -3310,6 +3568,8 @@ export interface components {
             roles?: string[];
             memberships?: components["schemas"]["Membership"][];
             active?: boolean;
+            /** @description Основание (приказ, распоряжение) без личных подробностей. Попадает в журнал */
+            reason?: string;
         };
         AvailabilityInput: {
             availability: components["schemas"]["Availability"];
@@ -3437,6 +3697,90 @@ export interface components {
             items: components["schemas"]["DutyShift"][];
         };
         /**
+         * @description deputy — заместитель начальника, acceptance — мастер, которому поручена приёмка
+         * @enum {string}
+         */
+        StandInKind: "deputy" | "acceptance";
+        /** @description Основание (приказ, распоряжение) без личных подробностей */
+        Reason: string;
+        StandIn: {
+            id: components["schemas"]["Id"];
+            serviceId: components["schemas"]["Id"];
+            personId: components["schemas"]["Id"];
+            personName: string;
+            kind: components["schemas"]["StandInKind"];
+            /**
+             * @description planned — ещё не началось, active — действует, ended — закончилось или прекращено
+             * @enum {string}
+             */
+            state: "planned" | "active" | "ended";
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string | null;
+            reason: components["schemas"]["Reason"];
+            /** Format: uuid */
+            createdBy?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description Когда прекратили досрочно
+             */
+            endedAt: string | null;
+            /** Format: uuid */
+            endedBy?: string | null;
+            endReason?: string | null;
+        };
+        StandInList: {
+            items: components["schemas"]["StandIn"][];
+        };
+        StandInCreate: {
+            personId: components["schemas"]["Id"];
+            kind: components["schemas"]["StandInKind"];
+            /**
+             * Format: date-time
+             * @description По умолчанию сейчас. Задним числом нельзя
+             */
+            startsAt?: string;
+            /**
+             * Format: date-time
+             * @description Нет — бессрочно (только при охвате org)
+             */
+            endsAt?: string;
+            reason: components["schemas"]["Reason"];
+        };
+        StandInEnd: {
+            reason: components["schemas"]["Reason"];
+        };
+        DeputyOrder: {
+            items: {
+                personId: components["schemas"]["Id"];
+                personName: string;
+            }[];
+        };
+        DeputyOrderUpdate: {
+            /** @description По порядку; первый доступный замещает при внезапном отсутствии начальника */
+            personIds: components["schemas"]["Id"][];
+            reason: components["schemas"]["Reason"];
+        };
+        ResponsiblePerson: {
+            personId: components["schemas"]["Id"];
+            personName: string;
+            available: boolean;
+            /** @description Почему недоступен — вид отсутствия или offline («не на связи») */
+            reason: string | null;
+            /** @description Замещает по утверждённому порядку, потому что начальник недоступен */
+            automatic?: boolean;
+        };
+        Responsible: {
+            chiefs: components["schemas"]["ResponsiblePerson"][];
+            /** @description Назначенные заместители, затем замещающий по порядку */
+            deputies: components["schemas"]["ResponsiblePerson"][];
+            /** @description Кто сейчас вправе принять работу (свою — никто) */
+            acceptors: components["schemas"]["ResponsiblePerson"][];
+        };
+        /**
          * @description vacation — отпуск, sick — больничный, business_trip — командировка, day_off — отгул, other — другое
          * @enum {string}
          */
@@ -3556,6 +3900,24 @@ export interface components {
             externalId?: string | null;
         };
         /**
+         * @description waiting — ждёт ответа принимающей службы; dispute — решает диспетчер; accepted — принята, задача в новой службе;
+         *     settled — решил диспетчер (в том числе передал сам); withdrawn — отозвана; closed — задачу закрыли или отменили раньше ответа.
+         *     Открытые — waiting и dispute: на задачу не больше одной
+         * @enum {string}
+         */
+        HandoverState: "waiting" | "dispute" | "accepted" | "settled" | "withdrawn" | "closed";
+        /** @description Открытая передача задачи в другую службу */
+        TaskHandover: {
+            id: components["schemas"]["Id"];
+            state: components["schemas"]["HandoverState"];
+            toServiceId: components["schemas"]["Id"];
+            toServiceName: string;
+            /** Format: date-time */
+            respondBy: string | null;
+        };
+        /** @description Открытая передача в другую службу (ждёт ответа или решения диспетчера); нет — null */
+        TaskHandoverOrNull: components["schemas"]["TaskHandover"] | null;
+        /**
          * @description `cutoff` — приостановить (отключить), `restore` — возобновить (подключить)
          * @enum {string}
          */
@@ -3651,6 +4013,7 @@ export interface components {
              *     no_area — дом не закреплён за участком (или не найден), задача у диспетчера
              */
             attentionReason?: string | null;
+            handover?: components["schemas"]["TaskHandoverOrNull"];
             /**
              * @description Житель дописал в заявку или просит связаться, а сотрудник ещё не ответил (`GET /tasks/{id}/resident-messages`)
              * @default false
@@ -3795,7 +4158,10 @@ export interface components {
             at: string;
             /**
              * @description created, assign, take, start, complete, confirm, return, resolve, transfer, cancel, classify, escalate,
-             *     note (промежуточный отчёт; текст — в `GET /tasks/{taskId}/notes`), edit (исправили адрес или описание)
+             *     note (промежуточный отчёт; текст — в `GET /tasks/{taskId}/notes`), edit (исправили адрес или описание),
+             *     handover_request (попросили другую службу), handover_decline (служба отказалась), handover_dispute (нет ответа
+             *     в срок, решает диспетчер), handover_withdraw (просьбу отозвали), handover_keep (диспетчер оставил у прежней службы),
+             *     handover_close (просьба закрыта вместе с задачей); принятая передача — transfer
              */
             action: string;
             /** @description Кто сделал; пусто — программа (приём звонка, подъём по сроку) */
@@ -3809,6 +4175,8 @@ export interface components {
             serviceName?: string | null;
             /** @description Уровень подъёма (для escalate) */
             level?: number | null;
+            /** @description Причина передачи, отказа или решения диспетчера */
+            reason?: string | null;
             /** @description Для edit — что исправили. У описания from и to пустые (текст в журнал не пишется) */
             changes?: {
                 /** @enum {string} */
@@ -3850,10 +4218,105 @@ export interface components {
             note: string;
             expectedVersion?: components["schemas"]["ExpectedVersion"];
         };
+        HandoverReason: string;
+        HandoverRequest: {
+            /** @description Какой службе передать */
+            serviceId: components["schemas"]["Id"];
+            reason: components["schemas"]["HandoverReason"];
+            expectedVersion?: components["schemas"]["ExpectedVersion"];
+        };
+        /**
+         * @description Почему решает диспетчер: declined — служба отказалась; no_answer — не ответила в срок; nobody — отвечать некому;
+         *     repeat — по этой задаче передача уже была; direct — диспетчер передал сразу
+         * @enum {string}
+         */
+        HandoverCause: "declined" | "no_answer" | "nobody" | "repeat" | "direct";
+        /**
+         * @description Сведения о задаче для решения. Телефона жителя здесь нет никогда, номер в тексте обращения скрыт:
+         *     принимающая служба увидит его только после принятия
+         */
+        HandoverTask: {
+            id: components["schemas"]["Id"];
+            number: number;
+            version: number;
+            title: string;
+            description?: string | null;
+            address: components["schemas"]["TaskAddress"];
+            status: components["schemas"]["TaskStatus"];
+            /** Format: date-time */
+            dueAt: string;
+            /** @description Пометка «возможная авария» */
+            emergency: boolean;
+        };
+        Handover: {
+            id: components["schemas"]["Id"];
+            state: components["schemas"]["HandoverState"];
+            cause: components["schemas"]["HandoverCause"] | null;
+            /** @description Служба, которая просит передать. Отвечает за задачу, пока передачу не приняли */
+            fromServiceId: components["schemas"]["Id"];
+            fromServiceName: string;
+            toServiceId: components["schemas"]["Id"];
+            toServiceName: string;
+            reason: string;
+            requestedBy: components["schemas"]["Id"];
+            requestedByName: string | null;
+            /** Format: date-time */
+            requestedAt: string;
+            /**
+             * Format: date-time
+             * @description До какого времени ждём ответа службы
+             */
+            respondBy: string | null;
+            /** @description Причина отказа */
+            answerReason: string | null;
+            answeredByName: string | null;
+            /** Format: date-time */
+            answeredAt: string | null;
+            /** @description Служба по решению диспетчера */
+            decidedServiceId: components["schemas"]["Id"] | null;
+            decidedServiceName: string | null;
+            decisionReason: string | null;
+            decidedByName: string | null;
+            /** Format: date-time */
+            decidedAt: string | null;
+            /** @description Вошедший может принять или отказаться */
+            canAnswer: boolean;
+            canWithdraw: boolean;
+            /** @description Вошедший может решить как диспетчер */
+            canSettle: boolean;
+            task: components["schemas"]["HandoverTask"];
+        };
+        HandoverList: {
+            items: components["schemas"]["Handover"][];
+            nextCursor: string | null;
+            /** @description Открытые передачи по своим правам */
+            counts: {
+                /** @description Ждут ответа вошедшего */
+                incoming: number;
+                /** @description Попросили свои службы, ответа ещё нет */
+                outgoing: number;
+                /** @description Ждут решения диспетчера */
+                disputes: number;
+            };
+        };
+        HandoverServiceList: {
+            items: {
+                id: components["schemas"]["Id"];
+                title: string;
+            }[];
+        };
+        HandoverDecline: {
+            reason: components["schemas"]["HandoverReason"];
+        };
+        HandoverSettle: {
+            /** @description Кто делает — прежняя служба, та, которую просили, или любая другая */
+            serviceId: components["schemas"]["Id"];
+            reason: components["schemas"]["HandoverReason"];
+        };
         TaskTransfer: {
             /** @description Новая служба (другой ЖЭУ, Аварийная, Электрослужба) */
             serviceId: components["schemas"]["Id"];
-            /** @description Новый вид работ, если тема другая. Срок тогда считается заново от поступления */
+            /** @description Новый вид работ, если тема другая. Срок исполнения не меняется */
             workTypeId?: components["schemas"]["Id"];
             reason: string;
             expectedVersion?: components["schemas"]["ExpectedVersion"];
@@ -4691,6 +5154,16 @@ export interface components {
              * @default 3
              */
             houseChatDailyTasks: number;
+            /**
+             * @description Сколько ждать ответа службы на передачу задачи; потом решает диспетчер
+             * @default 30
+             */
+            handoverMinutes: number;
+            /**
+             * @description То же при «возможной аварии»
+             * @default 10
+             */
+            handoverEmergencyMinutes: number;
             botHours?: components["schemas"]["BotHours"];
         };
         OrgSettingsUpdate: {
@@ -4710,6 +5183,8 @@ export interface components {
             houseChatHazardReporters?: number;
             houseChatWindowMinutes?: number;
             houseChatDailyTasks?: number;
+            handoverMinutes?: number;
+            handoverEmergencyMinutes?: number;
             botHours?: components["schemas"]["BotHours"];
         };
         HouseNotice: {
@@ -7178,6 +7653,181 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listStandIns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: components["parameters"]["ServiceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Назначения */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandInList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    createStandIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: components["parameters"]["ServiceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StandInCreate"];
+            };
+        };
+        responses: {
+            /** @description Назначено */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandIn"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    endStandIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: components["parameters"]["ServiceId"];
+                standInId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StandInEnd"];
+            };
+        };
+        responses: {
+            /** @description Прекращено */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandIn"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getDeputyOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: components["parameters"]["ServiceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Список по порядку */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeputyOrder"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    setDeputyOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: components["parameters"]["ServiceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeputyOrderUpdate"];
+            };
+        };
+        responses: {
+            /** @description Список утверждён */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeputyOrder"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getResponsible: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: components["parameters"]["ServiceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ответственные на сейчас */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Responsible"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
     listAbsences: {
         parameters: {
             query?: {
@@ -7714,6 +8364,243 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    requestHandover: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoverRequest"];
+            };
+        };
+        responses: {
+            /** @description Передача */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Handover"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listHandovers: {
+        parameters: {
+            query?: {
+                /** @description true (по умолчанию) — только открытые, false — только завершённые */
+                open?: boolean;
+                taskId?: components["schemas"]["Id"];
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Список */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoverList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listHandoverServices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Список */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoverServiceList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    acceptHandover: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                handoverId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Передача */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Handover"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    declineHandover: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                handoverId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoverDecline"];
+            };
+        };
+        responses: {
+            /** @description Передача */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Handover"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    withdrawHandover: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                handoverId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Передача */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Handover"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    settleHandover: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                handoverId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoverSettle"];
+            };
+        };
+        responses: {
+            /** @description Передача */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Handover"];
                 };
             };
             400: components["responses"]["BadRequest"];
