@@ -14,7 +14,7 @@ import { isOpen } from '../model';
 import type { TasksState } from '../useTasks';
 
 type Mode = '' | 'assign' | 'cancel' | 'resolve' | 'transfer' | 'ask' | 'return';
-interface Props { t: Task; st: TasksState; can: Can; onDone: (text: string) => void }
+interface Props { t: Task; st: TasksState; can: Can; onDone: (text: string) => void; onAsked: (text: string) => void }
 
 // Выполнена — подтвердить или вернуть. Права и состояние проверяет ядро; здесь только не показываем лишнего.
 function Done({ t, st, can, onDone, onReturn }: { t: Task; st: TasksState; can: Can; onDone: (text: string) => void; onReturn: () => void }) {
@@ -47,7 +47,7 @@ function Secondary({ t, st, can, set }: { t: Task; st: TasksState; can: Can; set
   );
 }
 
-export function Actions({ t, st, can, onDone }: Props) {
+export function Actions({ t, st, can, onDone, onAsked }: Props) {
   const [mode, setMode] = useState<Mode>('');
   const back = () => setMode('');
   if (!isOpen(t)) return null;
@@ -56,7 +56,7 @@ export function Actions({ t, st, can, onDone }: Props) {
   if (mode === 'cancel') return <div className="foot"><Cancel {...form} /></div>;
   if (mode === 'resolve') return <div className="foot"><Resolve {...form} /></div>;
   if (mode === 'transfer') return <div className="foot"><Transfer {...form} /></div>;
-  if (mode === 'ask') return <div className="foot"><AskTransfer {...form} /></div>;
+  if (mode === 'ask') return <div className="foot"><AskTransfer {...form} onDone={onAsked} /></div>;
   if (mode === 'return') return <div className="foot"><Return {...form} /></div>;
   if (t.status === 'done') return can.task('tasks.confirm', t) ? <Done t={t} st={st} can={can} onDone={onDone} onReturn={() => setMode('return')} /> : null;
   const canAssign = can.task('tasks.assign', t);

@@ -18,7 +18,7 @@ function Settle({ h, onDone, onStale, onBack }: Props & { onBack: () => void }) 
   const r = useRun(onStale);
   const names = new Map([[h.fromServiceId, h.fromServiceName], [h.toServiceId, h.toServiceName], ...(all.data ?? []).map((s) => [s.id, s.title] as const)]);
   return (
-    <div className="ask">
+    <div className="decide">
       <label>Кто делает
         <select value={svc} onChange={(e) => setSvc(e.target.value)}>
           <option value="">Выберите службу</option>
@@ -45,7 +45,7 @@ export function Decide({ h, onDone, onStale }: Props) {
   if (step === 'settle') return <Settle h={h} onDone={onDone} onStale={onStale} onBack={back} />;
   if (step === 'decline') {
     return (
-      <div className="ask">
+      <div className="decide">
         <Reason label="Почему отказываетесь" hint="Почему это не ваша работа" value={reason} set={setReason} />
         <p className="dim small">Дальше решит диспетчер. Он увидит вашу причину.</p>
         {r.error && <p className="t-late" role="alert">{r.error}</p>}
@@ -58,7 +58,7 @@ export function Decide({ h, onDone, onStale }: Props) {
   }
   if (!h.canAnswer && !h.canWithdraw && !h.canSettle) return null;
   return (
-    <div className="ask">
+    <div className="decide">
       {r.error && <p className="t-late" role="alert">{r.error}</p>}
       <span className="row2">
         {h.canAnswer && <button className="btn sm main" disabled={r.busy} onClick={() => void r.run((k) => handovers.accept(h.id, k), () => onDone(`Заявка №${h.task.number} теперь в вашей службе`))}>Принять</button>}

@@ -82,6 +82,6 @@ tr.click{cursor:pointer}tr.click:hover td{background:#f4f7fa}
 .card .form.edit .row{display:flex;gap:8px}
 /* Передача между службами: блок в карточке и список. */
 .handover{margin:0 0 14px;padding:10px 12px;border:1px solid #b9dde2;background:#f1f9fa;border-radius:10px;font-size:13.5px}.handover p{margin:4px 0 0;overflow-wrap:anywhere}
-.ask{display:flex;flex-direction:column;gap:6px;margin-top:8px}.ask p{margin:0}.ask label{display:flex;flex-direction:column;gap:3px;font-size:13px}
-.ask select{height:34px;border:1px solid #8494a3;border-radius:8px;padding:0 8px;font:inherit;font-size:14px;max-width:100%}.ask textarea{font:inherit;font-size:14px;border:1px solid #8494a3;border-radius:8px;padding:8px 10px;resize:vertical}
+.decide{display:flex;flex-direction:column;gap:6px;margin-top:8px}.decide p{margin:0}.decide label{display:flex;flex-direction:column;gap:3px;font-size:13px}
+.decide select{height:34px;border:1px solid #8494a3;border-radius:8px;padding:0 8px;font:inherit;font-size:14px;max-width:100%}.decide textarea{font:inherit;font-size:14px;border:1px solid #8494a3;border-radius:8px;padding:8px 10px;resize:vertical}
 .hands td{vertical-align:top;cursor:default}.hands td small,.hands td b{white-space:normal;overflow-wrap:anywhere}.hands .said{max-height:3.9em;overflow:hidden}

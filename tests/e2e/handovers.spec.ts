@@ -40,6 +40,7 @@ test('начальник просит другую службу: причина 
   const m = await enter(page, CHIEF, 'service');
   await page.route('**/api/tasks/t10/handovers', (r) => {
     m.calls.push({ method: 'POST', path: 'ask', body: r.request().postDataJSON(), key: r.request().headers()['idempotency-key'] });
+    Object.assign(m.tasks.find((t) => t.id === 't10')!, { handover: { id: 'x1', state: 'waiting', toServiceId: 's3', toServiceName: 'Аварийная', respondBy: soon(25) } });
     return r.fulfill({ status: 201, json: hand() });
   });
   await pick(page, 't10');
@@ -55,6 +56,10 @@ test('начальник просит другую службу: причина 
   expect(ask.body).toEqual({ serviceId: 's3', reason: 'Искрит щиток', expectedVersion: 1 });
   expect(ask.key).toBeTruthy();
   expect(m.calls.some((c) => c.path === '/tasks/t10/transfer')).toBe(false);
+  await page.locator('tr[data-id="t10"]').click();
+  await expect(card(page).getByText('Ждём ответа: Аварийная')).toBeVisible();
+  await expect(send).toHaveCount(0);
+  await expect(card(page).getByText('изменил другой сотрудник')).toHaveCount(0);
 });
 
 test('карточка с открытой просьбой: видно, кого ждём, второй раз просить нельзя, можно отозвать', async ({ page }) => {

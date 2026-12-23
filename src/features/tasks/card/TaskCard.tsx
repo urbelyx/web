@@ -65,7 +65,8 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload }: 
           <Notes t={t} now={st.now} onAdded={() => setNotes((n) => n + 1)} canAdd={(can.task('tasks.complete', t) || can.task('tasks.confirm', t)) && ['assigned', 'in_progress'].includes(t.status)} />
           <History key={notes} t={t} names={st.names} now={st.now} />
         </div>
-        <Actions key={`${t.id}:${t.version}`} t={t} st={st} can={can} onDone={(text) => { setSeen(t.version + 1); onDone(text); }} />
+        {/* Просьба передать не меняет саму заявку, поэтому и версия прежняя. */}
+        <Actions key={`${t.id}:${t.version}:${t.handover?.id ?? ''}`} t={t} st={st} can={can} onAsked={onDone} onDone={(text) => { setSeen(t.version + 1); onDone(text); }} />
       </aside>
     </>
   );

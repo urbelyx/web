@@ -20,6 +20,9 @@ export function resultText(h: Handover): string {
   return `${h.decidedServiceId === h.fromServiceId ? 'Оставлена' : 'Передана'}: ${h.decidedServiceName ?? ''}${who}`;
 }
 
-/** Сколько минут осталось на ответ; срока нет — null. */
-export const answerLeft = (h: Pick<Handover, 'respondBy'>, now: number): number | null =>
-  (h.respondBy ? Math.max(0, Math.ceil((Date.parse(h.respondBy) - now) / 60_000)) : null);
+/** Сколько минут осталось на ответ: 0 — время вышло, null — срока нет. */
+export function answerLeft(h: Pick<Handover, 'respondBy'>, now: number): number | null {
+  if (!h.respondBy) return null;
+  const ms = Date.parse(h.respondBy) - now;
+  return ms <= 0 ? 0 : Math.max(1, Math.round(ms / 60_000));
+}
