@@ -9,8 +9,13 @@ import { useLoad } from '../../app/useLoad';
 const ACTION: Record<string, string> = {
   'tasks.created': 'Заявка создана', 'tasks.create': 'Заявка создана', 'tasks.assign': 'Заявка отдана', 'tasks.take': 'Взял себе',
   'tasks.start': 'Начал работу', 'tasks.complete': 'Выполнил', 'tasks.confirm': 'Подтвердил, закрыта', 'tasks.return': 'Вернул на доработку',
-  'tasks.resolve': 'Закрыл без выезда', 'tasks.transfer': 'Передал в другую службу', 'tasks.cancel': 'Отменил', 'tasks.classify': 'Выбрал вид работ',
+  'tasks.resolve': 'Закрыл без выезда', 'tasks.referral': 'Отдал другой организации', 'tasks.transfer': 'Передал в другую службу', 'tasks.cancel': 'Отменил', 'tasks.classify': 'Выбрал вид работ',
   'tasks.escalated': 'Не взяли вовремя, поднята', 'tasks.possible_emergency': 'Возможная авария', 'tasks.photo_added': 'Добавил фото', 'tasks.photo_removed': 'Убрал фото',
+  'tasks.handover_requested': 'Попросил другую службу принять', 'tasks.handover_declined': 'Служба отказалась принять', 'tasks.handover_dispute': 'Служба не ответила в срок',
+  'tasks.handover_withdrawn': 'Отозвал просьбу о передаче', 'tasks.handover_kept': 'Оставил у прежней службы', 'tasks.handover_closed': 'Просьба о передаче закрыта',
+  'tasks.handover_emergency': 'Авария: диспетчеру сообщили о передаче', 'tasks.handover_worker': 'Исполнителю сообщили о передаче',
+  'standins.created': 'Назначил замещение', 'standins.ended': 'Прекратил замещение', 'standins.order': 'Утвердил порядок замещения',
+  'delegations.created': 'Дал полномочие', 'delegations.ended': 'Прекратил полномочие',
   'auth.login': 'Вошёл', 'auth.login_failed': 'Неудачный вход', 'auth.password_changed': 'Сменил пароль', 'auth.credentials_set': 'Выдан вход',
   'auth.test_session_issued': 'Выдан проверочный ключ входа', 'auth.agent_key_issued': 'Выдан ключ программы чтения СТЭК', 'auth.agent_key_revoked': 'Отозван ключ программы чтения СТЭК',
   'people.created': 'Добавлен сотрудник', 'people.updated': 'Изменён сотрудник', 'duty.created': 'Добавлена смена', 'duty.deleted': 'Убрана смена',
@@ -20,10 +25,12 @@ const ACTION: Record<string, string> = {
   'outages.registered': 'Зарегистрировал отключение', 'outages.updated': 'Исправил отключение', 'outages.places_added': 'Дополнил отключение', 'outages.confirmed': 'Подтвердил отключение',
   'outages.terms': 'Изменил сроки отключения', 'outages.restored': 'Отметил восстановление части', 'outages.finished': 'Завершил отключение', 'outages.cancelled': 'Отменил отключение',
   'outages.overdue': 'Срок отключения прошёл', 'outages.tasks_linked': 'Связал обращения с отключением',
+  'houses.owner': 'Решено, чей дом', 'partners.created': 'Добавлена организация', 'partners.updated': 'Изменена организация',
+  'agreements.created': 'Записана договорённость', 'agreements.ended': 'Закончена договорённость',
   'houses.services': 'Изменены участки домов', 'integration.topic_codes': 'Изменены темы СТЭК', 'integration.route_codes': 'Изменены адресаты СТЭК',
   'integration.topic_hints': 'Изменены сокращения', 'integration.topic_hints_timeout': 'Расшифровка сокращений не уложилась во время',
 };
-const SECTION: [string, string][] = [['tasks', 'Заявки'], ['auth', 'Вход'], ['people', 'Сотрудники'], ['duty', 'Дежурства'], ['absences', 'Отсутствия'],
+const SECTION: [string, string][] = [['tasks', 'Заявки'], ['auth', 'Вход'], ['people', 'Сотрудники'], ['duty', 'Дежурства'], ['standins', 'Замещения'], ['absences', 'Отсутствия'],
   ['services', 'Службы'], ['outages', 'Отключения'], ['integration', 'Звонки СТЭК'], ['settings', 'Правила']];
 const UP = ['', 'к мастеру', 'к начальнику', 'к директору'];
 

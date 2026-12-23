@@ -5,7 +5,7 @@ const now = Date.now();
 const at = (m: number) => new Date(now + m * 60000).toISOString();
 const S = { jeu1: 's1', jeu2: 's2', avar: 's3', disp: 's0' };
 const base = { orgId: 'o', description: null, source: { kind: 'call', externalId: null }, assigneeId: null, needsAttention: false,
-  attentionReason: null, quiet: false, escalationLevel: 0, escalatedAt: null, startedAt: null, externalDueAt: null,
+  attentionReason: null as string | null, quiet: false, escalationLevel: 0, escalatedAt: null, startedAt: null, externalDueAt: null,
   emergencyGroup: null, externalState: null, resultNote: null, closedAt: null, resolution: null, cancelReason: null,
   returnReason: null, transferReason: null, version: 1 };
 function t(i: number, over: Record<string, unknown>) {
@@ -35,7 +35,7 @@ const DIR = {
   houseService: Array.from({ length: 13 }, (_, i) => ({ houseId: `h${i}`, serviceId: i % 2 ? S.jeu2 : S.jeu1 })),
 };
 const ME = { userId: 'u', orgId: 'o', name: 'Иванова Елена', roles: ['dispatcher'],
-  grants: ['tasks.view', 'tasks.create', 'tasks.assign', 'tasks.cancel', 'tasks.resolve', 'people.view', 'services.view'].map((p) => ({ permission: p, scope: 'org' })) };
+  grants: ['self.view', 'tasks.view', 'tasks.create', 'tasks.assign', 'tasks.handover', 'tasks.cancel', 'tasks.resolve', 'people.view', 'services.view'].map((p) => ({ permission: p, scope: 'org' })) };
 
 // Справочники и состояние: ответы, которые не меняются от действий.
 function fixedRoute(path: string, opts: { stekDown?: boolean }): unknown {
@@ -49,6 +49,7 @@ function fixedRoute(path: string, opts: { stekDown?: boolean }): unknown {
   if (path === '/integration/status') return ({ items: [{ connector: 'accounting', lastHeartbeatAt: at(-40), sourceReachable: !opts.stekDown,
       stale: !!opts.stekDown, streams: [] }] });
   if (path === '/houses') return ({ items: [{ id: 'h12', addressText: 'ул. Учебная, 12', active: true }] });
+  if (path === '/handovers') return ({ items: [], nextCursor: null, counts: { incoming: 0, outgoing: 0, disputes: 0 } });
   if (path === '/houses/services') return ({ items: DIR.houseService });
   return undefined;
 }

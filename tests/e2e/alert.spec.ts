@@ -23,7 +23,7 @@ test('новая заявка «нужен человек»: звук и уве�
   await expect(page.getByRole('button', { name: 'Разрешить уведомления' })).toBeHidden();
   const before = await page.evaluate(() => (window as unknown as { __beeps: number }).__beeps);
   expect(await page.evaluate(() => (window as unknown as { __notes: string[] }).__notes)).toEqual([]);
-  m.tasks.push({ ...m.tasks[2]!, id: 't77', number: 1477, needsAttention: true, address: { text: 'ул. Учебная, 5', houseId: 'h5', premise: 'кв. 1', entrance: null } });
+  m.tasks.push({ ...m.tasks[2]!, id: 't77', number: 1477, needsAttention: true, attentionReason: 'no_one_on_duty', address: { text: 'ул. Учебная, 5', houseId: 'h5', premise: 'кв. 1', entrance: null } });
   await page.clock.runFor(21_000);
   await expect.poll(() => page.evaluate(() => (window as unknown as { __notes: string[] }).__notes)).toEqual(['Urbelyx: заявка ждёт диспетчера | №1477, ул. Учебная, 5']);
   expect(await page.evaluate(() => (window as unknown as { __beeps: number }).__beeps)).toBeGreaterThan(before);

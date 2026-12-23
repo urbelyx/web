@@ -2,28 +2,55 @@ import { useEffect, useState } from 'react';
 import { loadHistory } from '../../../api/load';
 import type { Task, TaskHistoryItem } from '../../../api/types';
 import { when } from '../format';
-import { UP, type Names } from '../model';
+import { declinedText } from '../dispatch';
+import { reasonText, UP, type Names } from '../model';
 import { Times } from './Facts';
 
 const ACTION: Record<string, string> = {
   created: 'Создана', assign: 'Отдана', take: 'Взята себе', start: 'Начата работа', complete: 'Выполнена',
-  confirm: 'Подтверждена, закрыта', return: 'Возвращена на доработку', resolve: 'Закрыта без выезда',
+  confirm: 'Подтверждена, закрыта', return: 'Возвращена на доработку', resolve: 'Закрыта без выезда', referral: 'Отдана другой организации',
   transfer: 'Передана в другую службу', cancel: 'Отменена', classify: 'Выбран вид работ', escalate: 'Не взяли вовремя',
   emergency: 'Возможная авария: много обращений по дому', note: 'Запись о ходе работы',
   photo_added: 'Добавлено фото', photo_removed: 'Убрано фото', ai_suggested: 'Подсказка помощника', ai_decided: 'Решение по подсказке',
+  triage: 'Взята на разбор', triage_release: 'Возвращена с разбора', signal_accepted: 'Сигнал принят', signal_released: 'Сигнал передан дальше',
+  signal_handover: 'Сигнал передан со сменой', emergency_confirmed: 'Авария подтверждена', emergency_dismissed: 'Пометка аварии снята',
+  handover_request: 'Просьба передать', handover_decline: 'Служба отказалась', handover_dispute: 'Нет ответа в срок, решает диспетчер',
+  handover_withdraw: 'Просьба о передаче отозвана', handover_keep: 'Диспетчер оставил у прежней службы', handover_close: 'Просьба о передаче закрыта вместе с заявкой',
   edit: 'Исправлено', resident_reply: 'Ответ жителю', resident_message: 'Сообщение жителя', resident_rated: 'Житель оценил работу',
   outage_link: 'Связана с отключением, закрыта', outage_repair: 'Направлена на ремонт',
+  complexity: 'Поправлена сложность',
+  report_received: 'Пришёл отчёт работника', report_held: 'Отчёт сохранён, ждёт решения', report_confirmed: 'Работник подтвердил отчёт',
+  report_other_work: 'Работник сделал другое', report_moved: 'Отчёт передан вместе с заявкой', report_opinion: 'Заключение по отчёту',
+  report_taken: 'Отчёт взяли на разбор', report_accepted: 'Отчёт принят', report_rejected: 'Отчёт не принят', report_replaced: 'Отчёт заменён исправленным',
 };
 
-function text(h: TaskHistoryItem): string {
+// Ход подбора: кому предложили, кто отказался, чего ждём.
+function dispatchLine(h: TaskHistoryItem, now: number): string | null {
+  const who = h.people?.join(', ') ?? '';
+  switch (h.action) {
+    case 'offered': return `Предложена: ${who}`;
+    case 'offer_declined': return `Отказ: ${who}, ${declinedText(h.reason)}`;
+    case 'offers_closed': return `Предложение отозвано: ${who}`;
+    case 'dispatch_waiting': return `Ожидает начала смены${h.until ? `, ${when(h.until, now)}` : ''}`;
+    case 'dispatch_alerted': return `Сообщили ответственным: ${reasonText(h.reason).toLowerCase()}`;
+    default: return null;
+  }
+}
+
+// В этих записях важно, о какой службе речь.
+const SERVICE = new Set(['transfer', 'classify', 'handover_request', 'handover_decline']);
+
+function text(h: TaskHistoryItem, now: number): string {
+  const line = dispatchLine(h, now);
+  if (line) return line;
   if (h.action === 'escalate') return h.level && UP[h.level] ? `Не взяли вовремя, ${UP[h.level]}` : ACTION.escalate!;
   if (h.action === 'edit' && h.changes?.length) {
     const parts = h.changes.map((c) => (c.field === 'description' ? 'описание' : c.from && c.to ? `адрес: ${c.from} → ${c.to}` : 'адрес'));
     return `Исправлено ${parts.join(', ')}${h.serviceName ? `; служба: ${h.serviceName}` : ''}`;
   }
   const base = ACTION[h.action] ?? h.action;
-  const to = h.action === 'assign' || h.action === 'take' ? h.assigneeName : h.action === 'transfer' || h.action === 'classify' ? h.serviceName : null;
-  return to ? `${base}: ${to}` : base;
+  const to = SERVICE.has(h.action) ? h.serviceName : h.action === 'assign' || h.action === 'take' ? h.assigneeName : null;
+  return [to ? `${base}: ${to}` : base, h.reason].filter(Boolean).join('. ');
 }
 
 // История из ядра. Если ядро её не отдало — отметки времени из самой заявки.
@@ -40,7 +67,7 @@ export function History({ t, names, now }: { t: Task; names: Names; now: number 
     <div className="hist">
       <h3>История</h3>
       {!items ? <div className="dim">Загружается…</div> : items.map((h, i) => (
-        <div key={i}><span>{when(h.at, now)}</span><span>{text(h)} <span className="who">· {h.actorName ?? 'программа'}</span></span></div>
+        <div key={i}><span>{when(h.at, now)}</span><span>{text(h, now)} <span className="who">· {h.actorName ?? 'программа'}</span></span></div>
       ))}
       {t.resultNote && <div><span /><span>Отчёт: {t.resultNote}</span></div>}
     </div>

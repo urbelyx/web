@@ -1,8 +1,9 @@
 import type { Page, Route } from '@playwright/test';
 
 // Выдуманное ядро для разделов «Сотрудники», «Дежурства», «Службы и сроки». Имена и телефоны ненастоящие.
+const offers = { count: 2, widenMinutes: 5, alertMinutes: 10, minShiftMinutes: 60, maxPending: 3 };
 const esc = { notTakenMinutes: 30, directorAfterMinutes: 1440 };
-const svc = (id: string, title: string, isDefault = false) => ({ id, orgId: 'o', title, deliveryMode: 'manual', isDefault, escalation: { ...esc }, createdAt: '2026-12-01T00:00:00Z' });
+const svc = (id: string, title: string, isDefault = false) => ({ id, orgId: 'o', title, deliveryMode: 'manual', isDefault, escalation: { ...esc }, offers: { ...offers }, createdAt: '2026-12-01T00:00:00Z' });
 const person = (id: string, name: string, serviceId: string, hasLogin = true) => ({ id, orgId: 'o', name, phone: null, roles: ['worker'], active: true, hasLogin,
   memberships: [{ serviceId, position: 'worker' }], createdAt: '2026-12-01T00:00:00Z' });
 
@@ -12,7 +13,7 @@ export async function mockAdmin(page: Page, grants: string[]): Promise<AdminMock
   const m: AdminMock = { calls: [] };
   const services = [svc('s0', 'Диспетчерская', true), svc('s1', 'ЖЭУ № 1'), svc('s2', 'Аварийная')];
   const people: (ReturnType<typeof person> & { lockedUntil?: string | null })[] = [{ ...person('p1', 'Петров А. С.', 's1'), lockedUntil: new Date(Date.now() + 10 * 60000).toISOString() }, person('p2', 'Хасанов Т. М.', 's1', false)];
-  const workTypes = [{ id: 'w1', orgId: 'o', code: 'hot', title: 'Нет горячей воды', dueMinutes: 4320, serviceId: null, notification: false, overHouse: false }];
+  const workTypes = [{ id: 'w1', orgId: 'o', code: 'hot', title: 'Нет горячей воды', dueMinutes: 4320, serviceId: null, notification: false, overHouse: false, specialties: [] as string[], universal: false, complexity: 2 }];
   const topics = [{ code: 'meter_readings', title: 'Как передать показания', hint: null, answer: null, buttons: [], status: 'draft', updatedAt: '2026-12-01T00:00:00Z' }];
   const links = [{ houseId: 'h1', serviceId: 's1' }, { houseId: 'h9', serviceId: 's1' }];
   const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -28,7 +29,7 @@ export async function mockAdmin(page: Page, grants: string[]): Promise<AdminMock
     if (path === '/services' && method === 'GET') return json({ items: services });
     if (path === '/people' && method === 'GET') return json({ items: people });
     if (path === '/services' && method === 'POST') { const x = { ...svc(`s${services.length}`, body.title), ...body }; services.push(x); return json(x, 201); }
-    if (path === '/work-types' && method === 'POST') { const x = { id: `w${workTypes.length + 1}`, orgId: 'o', serviceId: null, notification: false, overHouse: false, ...body }; workTypes.push(x); return json(x, 201); }
+    if (path === '/work-types' && method === 'POST') { const x = { id: `w${workTypes.length + 1}`, orgId: 'o', serviceId: null, notification: false, overHouse: false, specialties: [], universal: false, complexity: 2, ...body }; workTypes.push(x); return json(x, 201); }
     if (path === '/work-types') return json({ items: workTypes });
     if (path === '/people' && method === 'POST') { const p = { ...person(`p${people.length + 1}`, body.name, ''), ...body, hasLogin: false }; people.push(p); return json(p, 201); }
     if (/^\/people\/p\d+\/lock$/.test(path)) { people.find((p) => path.includes(`/${p.id}/`))!.lockedUntil = null; return route.fulfill({ status: 204 }); }

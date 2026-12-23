@@ -18,7 +18,7 @@ async function loadAll() {
 export type PeopleData = Awaited<ReturnType<typeof loadAll>>;
 
 function Row({ p, d, on, onPick }: { p: Person; d: PeopleData; on: boolean; onPick: () => void }) {
-  const where = p.memberships.map((m) => `${d.services.find((s) => s.id === m.serviceId)?.title ?? '—'}, ${POSITION[m.position] ?? m.position}`).join('; ');
+  const where = p.memberships.map((m) => `${d.services.find((s) => s.id === m.serviceId)?.title ?? 'другая служба'}, ${POSITION[m.position] ?? m.position}`).join('; ');
   return (
     <tr className={`${on ? 'on' : ''} ${p.active ? '' : 'off'}`} onClick={onPick} tabIndex={-1}>
       <td><b>{p.name}</b>{p.availability === 'offline' && <span className="badge b-need"> не на связи</span>}{p.lockedUntil && Date.parse(p.lockedUntil) > d.at && <span className="badge b-need"> вход закрыт</span>}<small>{p.roles.map((r) => ROLE[r] ?? r).join(', ') || 'без роли'}</small></td>
@@ -29,7 +29,7 @@ function Row({ p, d, on, onPick }: { p: Person; d: PeopleData; on: boolean; onPi
   );
 }
 
-// «Сотрудники»: список, служба и должность, роль, телефон для связи, вход. Править может тот, у кого people.manage.
+// «Сотрудники»: список, служба и должность, роль, телефон для связи, вход. Имя, телефон и вход ведёт people.manage, роли и службы — people.appoint.
 export function PeopleScreen({ can }: { can: Can }) {
   const data = useLoad(loadAll);
   const toast = useToast();
@@ -51,7 +51,7 @@ export function PeopleScreen({ can }: { can: Can }) {
           <option value="">Все службы</option>
           {d?.services.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
         </select>
-        <div className="r">{can('people.manage') && <button className="btn main sm" onClick={() => setSel('new')}>Добавить сотрудника</button>}</div>
+        <div className="r">{can('people.appoint') && <button className="btn main sm" onClick={() => setSel('new')}>Добавить сотрудника</button>}</div>
       </div>
       <div className="content">
         <div className="mainc">

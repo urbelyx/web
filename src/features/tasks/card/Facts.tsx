@@ -1,9 +1,15 @@
 import type { Task } from '../../../api/types';
 import { duration, when } from '../format';
-import { clarification, isActive, minutesLeft, saidByResident, SOURCE, UP, type Names } from '../model';
+import { clarification, isActive, minutesLeft, OTHER_UNIT, RESOLUTION, saidByResident, SOURCE, UP, type Names } from '../model';
 
 // Телефон службы («Позвонить в ЖЭУ»).
 const phoneOf = (t: Task): string => t.servicePhone ?? '';
+
+// Кому отдали обращение. Телефон тот, что дали жителю тогда.
+function Given({ h, now }: { h: NonNullable<Task['referral']>; now: number }) {
+  const who = [h.partnerTitle, h.kind === 'contacts' ? h.phone : null, h.acceptedBy && `принял: ${h.acceptedBy}${h.acceptedAt ? `, ${when(h.acceptedAt, now)}` : ''}`].filter(Boolean).join(', ');
+  return <><br /><span className="dim">{who}{h.byName ? '' : ' · ответил бот'}</span></>;
+}
 
 export function Facts({ t, names, now }: { t: Task; names: Names; now: number }) {
   const m = minutesLeft(t, now);
@@ -16,7 +22,7 @@ export function Facts({ t, names, now }: { t: Task; names: Names; now: number })
     <dl>
       <dt>Вид работ</dt><dd>{wt || <span className="gap">не выбран</span>}</dd>
       <dt>Уточнение</dt><dd>{clar ?? (saidByResident(t) ? 'в тексте жителя' : open ? <span className="gap">нет — уточните {t.aiCreated ? 'в чате дома' : 'у жителя'}</span> : '—')}</dd>
-      <dt>ЖЭУ дома</dt><dd>{unit ?? <span className={open ? 'gap' : ''}>{t.address.houseId ? 'дом не в списке ЖЭУ (274 дома)' : 'дом не определён по адресу'}</span>}</dd>
+      <dt>ЖЭУ дома</dt><dd>{unit === OTHER_UNIT ? 'другое ЖЭУ' : unit ?? <span className={open ? 'gap' : ''}>{t.address.houseId ? 'дом не в списке ЖЭУ (274 дома)' : 'дом не определён по адресу'}</span>}</dd>
       <dt>Служба</dt><dd>{names.service(t.serviceId) || t.serviceName || 'не выбрана'}{phoneOf(t) && <> · <a href={`tel:${phoneOf(t).replace(/[^\d+]/g, '')}`}>{phoneOf(t)}</a></>}</dd>
       <dt>Исполнитель</dt><dd>{names.person(t.assigneeId) || t.assigneeName || 'не назначен'}</dd>
       <dt>Срок</dt>
@@ -25,10 +31,13 @@ export function Facts({ t, names, now }: { t: Task; names: Names; now: number })
         {t.escalationLevel > 0 && isActive(t) && <><br /><span className="dim">{UP[t.escalationLevel]}{t.escalatedAt ? ` в ${when(t.escalatedAt, now)}` : ''}</span></>}
         {ext && <><br /><span className="dim">в СТЭК: {ext}</span></>}
       </dd>
-      {t.resolution && t.resolution !== 'outage' && <><dt>Без выезда</dt><dd>{t.resolution === 'consultation' ? 'консультация' : 'решено по телефону'}</dd></>}
+      {t.resolution && t.resolution !== 'outage' && <><dt>Без выезда</dt><dd>{RESOLUTION[t.resolution] ?? 'другой результат'}{t.referral && <Given h={t.referral} now={now} />}</dd></>}
+      {t.externalRoute && <><dt>В СТЭК передали</dt><dd>{t.externalRoute}</dd></>}
       {t.cancelReason && t.status === 'cancelled' && <><dt>Почему отменена</dt><dd>{t.cancelReason}</dd></>}
       {t.returnReason && <><dt>Вернули</dt><dd>{t.returnReason}</dd></>}
       {t.transferReason && <><dt>Передали</dt><dd>{t.transferReason}</dd></>}
+      {t.originalText && t.originalText !== t.description && <><dt>Исходный текст</dt><dd>{t.originalText}</dd></>}
+      {t.originalTopic && t.originalTopic !== wt && <><dt>Тема сначала</dt><dd>{t.originalTopic}</dd></>}
       <dt>Источник</dt><dd>{t.aiCreated ? <>домовой чат MAX <span className="badge b-ai">Создано ИИ</span></> : SOURCE[t.source.kind]}{t.source.kind === 'call' && t.source.externalId ? `, № ${t.source.externalId.split(':').pop()}` : ''}</dd>
     </dl>
   );
