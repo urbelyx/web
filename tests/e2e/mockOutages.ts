@@ -13,11 +13,13 @@ function outage(id: string, over: Record<string, unknown>) {
 type O = ReturnType<typeof outage>;
 const task = (id: string, number: number, flat: string) => ({ id, number, orgId: 'o', title: 'Нет воды', description: 'нет холодной воды', workTypeId: null, serviceId: 's1', status: 'new', assigneeId: null, needsAttention: true,
   attentionReason: 'outage_check', quiet: false, version: 1, address: { text: 'ул. Учебная, 1', houseId: 'h1', premise: flat, entrance: null }, applicantPhone: null, source: { kind: 'call', externalId: null },
-  receivedAt: at(-20), createdAt: at(-20), dueAt: at(300), escalationLevel: 0, resolution: null, outage: { id: 'o1', link: 'check' } });
+  residentWaiting: false, receivedAt: at(-20), createdAt: at(-20), dueAt: at(300), escalationLevel: 0, resolution: null, outage: { id: 'o1', link: 'check' } });
 
 export interface OutageMock { calls: { method: string; path: string; body: Record<string, unknown> | null }[]; outages: O[];
   /** Чем ядро отвечает на связь обращения: пусто — связано. */
   refuse: Record<string, { code: string; message: string }>;
+  /** Житель дописал к заявке: версия выросла, стоит отметка. */
+  wrote: (id: string) => void;
 }
 const DISPATCHER = ['tasks.view', 'tasks.assign', 'tasks.resolve', 'tasks.cancel', 'people.view', 'services.view', 'outages.view', 'outages.register', 'outages.confirm', 'outages.close'];
 
@@ -45,13 +47,15 @@ function directory(path: string, grants: string[]): unknown {
 }
 
 /** Что ядро пропустит: причина снимает только reason_needed. */
-function sorted(m: OutageMock, { taskIds, note }: { taskIds: string[]; note?: string }) {
+function sorted(m: OutageMock, waiting: { id: string; version: number }[], { taskIds, note, expectedVersion }: { taskIds: string[]; note?: string; expectedVersion?: number }) {
+  const stale = waiting.find((t) => t.id === taskIds[0] && expectedVersion !== undefined && expectedVersion !== t.version);
+  if (stale) return { taskIds, skipped: taskIds, ids: [] as string[], stale: { code: 'stale_version', message: 'Заявка изменилась' } };
   const skipped = taskIds.filter((id) => m.refuse[id] && !(m.refuse[id].code === 'reason_needed' && note));
-  return { taskIds, skipped, ids: taskIds.filter((id) => !skipped.includes(id)) };
+  return { taskIds, skipped, ids: taskIds.filter((id) => !skipped.includes(id)), stale: null };
 }
 
 export async function mockOutages(page: Page, grants = DISPATCHER): Promise<OutageMock> {
-  const m: OutageMock = { calls: [], refuse: {}, outages: [
+  const m: OutageMock = { calls: [], refuse: {}, wrote: (id) => { waiting = waiting.map((t) => (t.id === id ? { ...t, version: t.version + 1, residentWaiting: true } : t)); }, outages: [
     outage('o1', { places: [place('a', 1), place('b', 2, 'entrance', '3')], reports: { check: 3, linked: 2 } }),
     outage('o2', { resource: 'heating', reason: 'Замена задвижки', plannedEndAt: at(-30), overdue: true, places: [place('c', 3)] }),
     outage('o3', { state: 'draft', active: false, kind: 'planned', resource: 'electricity', reason: 'Работы на подстанции', plannedStartAt: at(1000), actualStartAt: null, plannedEndAt: null, confirmed: null, can: { ...ALL, edit: true, confirm: true, terms: false, restore: false } }),
@@ -83,10 +87,10 @@ export async function mockOutages(page: Page, grants = DISPATCHER): Promise<Outa
       if (one[2] === 'history') return json({ items: [{ at: at(-90), action: 'registered', actorId: 'p1', actorName: 'Петров А. С.', note: null, places: ['ул. Учебная, 1'], changes: [] },
         { at: at(-60), action: 'terms', actorId: 'p1', actorName: 'Петров А. С.', note: 'Нет детали', places: [], changes: [{ field: 'reason', from: 'Авария', to: 'Порыв на вводе' }] }] });
       if (one[2] === 'tasks') {
-        const { taskIds, skipped, ids } = sorted(m, body as { taskIds: string[]; note?: string });
+        const { taskIds, skipped, ids, stale } = sorted(m, waiting, body as { taskIds: string[]; note?: string; expectedVersion?: number });
         waiting = waiting.filter((t) => !ids.includes(t.id));
         o.reports = { check: waiting.length, linked: o.reports.linked + ids.length };
-        return json({ items: taskIds.map((taskId) => (skipped.includes(taskId) ? { taskId, linked: false, ...m.refuse[taskId] } : { taskId, linked: true })) });
+        return json({ items: taskIds.map((taskId) => (skipped.includes(taskId) ? { taskId, linked: false, ...(stale ?? m.refuse[taskId]) } : { taskId, linked: true })) });
       }
       if (!one[2]) return json(o);
       const [b, status] = change(o, one[2], (body ?? {}) as Record<string, unknown>);
