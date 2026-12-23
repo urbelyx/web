@@ -18,7 +18,7 @@ const EMPTY: Record<'mine' | 'all' | 'ended', [string, string]> = {
   ended: ['Завершённых сигналов нет', 'Сигнал завершается сам, когда причина исчезла.'],
 };
 
-function Row({ s, now, onOpen, onDone }: { s: Signal; now: number; onOpen: (id: string) => void; onDone: (t: string) => void }) {
+function Row({ s, now, onOpen, onDone, onStale }: { s: Signal; now: number; onOpen: (id: string) => void; onDone: (t: string) => void; onStale: () => void }) {
   const [full, setFull] = useState(false);
   return (
     <tr className={`sig ${s.kind === 'emergency' && s.state !== 'ended' ? 'emg' : ''}`}>
@@ -33,7 +33,7 @@ function Row({ s, now, onOpen, onDone }: { s: Signal; now: number; onOpen: (id: 
         <button className="lnk who" aria-expanded={full} onClick={() => setFull(!full)}>{full ? 'Скрыть' : `Кому сообщили: ${s.recipients.length}`}</button>
         {full && <Recipients s={s} now={now} />}
       </td>
-      <td style={{ width: 300 }}><Buttons s={s} onDone={onDone} /></td>
+      <td style={{ width: 300 }}><Buttons s={s} onDone={onDone} onStale={onStale} /></td>
     </tr>
   );
 }
@@ -47,7 +47,7 @@ function List({ tab, onOpen, say }: { tab: 'mine' | 'all' | 'ended'; onOpen: (id
   return <>
     {data.error != null && <div className="err" role="status"><span>Нет связи с сервером. Список мог измениться.</span></div>}
     {!list.length && <div className="empty"><b>{EMPTY[tab][0]}</b>{EMPTY[tab][1]}</div>}
-    {list.length > 0 && <table aria-label={TITLE[tab]}><tbody>{list.map((s) => <Row key={s.id} s={s} now={now} onOpen={onOpen} onDone={(t) => { say(t); void data.reload(); }} />)}</tbody></table>}
+    {list.length > 0 && <table aria-label={TITLE[tab]}><tbody>{list.map((s) => <Row key={s.id} s={s} now={now} onOpen={onOpen} onDone={(t) => { say(t); void data.reload(); }} onStale={() => void data.reload()} />)}</tbody></table>}
   </>;
 }
 
