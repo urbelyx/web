@@ -42,6 +42,24 @@ test('авария: снять пометку только после подтв
   await expect(row(page, 'Учебная, 7')).toHaveCount(0);
 });
 
+test('авария устранена: сначала вопрос; назвали новую опасность — отказ, решение заново по свежей карточке', async ({ page }) => {
+  const { calls } = await enter(page, [signal('a', { dangerNow: '2026-12-23T10:05:00.000Z' })], '/#/signals');
+  const a = row(page, 'Учебная, 12');
+  await a.getByRole('button', { name: 'Авария устранена' }).click();
+  await expect(a.getByText('Опасности больше нет?')).toBeVisible();
+  expect(calls).toHaveLength(0);
+  await shot(page, 'signals-resolve');
+  await a.getByRole('button', { name: 'Да, устранена' }).click();
+  await expect(a.getByRole('alert')).toContainText('назвали новую опасность');
+  await expect(a.getByText('Опасности больше нет?')).toHaveCount(0);
+  await a.getByRole('button', { name: 'Авария устранена' }).click();
+  await a.getByRole('button', { name: 'Да, устранена' }).click();
+  await expect(a).toHaveCount(0);
+  expect(calls).toHaveLength(2);
+  expect(calls[0]).toMatchObject({ path: 'a/resolve', body: { dangerAt: '2026-12-23T10:00:00.000Z' } });
+  expect(calls.at(-1)).toMatchObject({ path: 'a/resolve', body: { dangerAt: '2026-12-23T10:05:00.000Z' } });
+});
+
 test('из сигнала открывается его заявка, в карточке тот же сигнал и кнопки', async ({ page }) => {
   await enter(page, [signal('a', { kind: 'unclassified', taskId: 't3', taskNumber: 1403, addressText: 'ул. Учебная, 4', canConfirm: false })], '/#/signals');
   await page.getByRole('button', { name: 'ул. Учебная, 4' }).click();

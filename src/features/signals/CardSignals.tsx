@@ -43,7 +43,7 @@ export function CardSignals({ t, can, at, onDone }: { t: Task; can: Can; at: num
           <div className="st"><State s={s} now={now} /><Warnings s={s} /></div>
           <button className="lnk who" aria-expanded={full === s.id} onClick={() => setFull(full === s.id ? '' : s.id)}>{full === s.id ? 'Скрыть' : `Кому сообщили: ${s.recipients.length}`}</button>
           {full === s.id && <Recipients s={s} now={now} />}
-          <Buttons s={s} onDone={done} />
+          <Buttons s={s} onDone={done} onStale={done} />
         </section>))}
       <Triage t={t} can={can} free={free} now={now} onDone={done} />
     </div>
