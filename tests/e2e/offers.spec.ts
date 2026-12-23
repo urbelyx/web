@@ -45,9 +45,11 @@ test('администратор: специальности и сложност
   await page.screenshot({ path: 'test-results/offers-services.png', fullPage: true });
   await page.getByRole('button', { name: 'Сохранить' }).click();
   await expect.poll(() => m.calls.find((c) => c.method === 'PATCH' && c.path === '/work-types/w1')?.body).toMatchObject({ specialties: ['plumber'], universal: false, complexity: 3 });
+  await expect(page.getByRole('button', { name: 'Сохранить' })).toHaveCount(0);
   await page.getByLabel('Как доходит заявка').nth(1).selectOption({ label: 'Предложить дежурным' });
   await page.getByRole('button', { name: 'Сохранить' }).click();
   const rules = page.getByLabel('Предложение заявок: ЖЭУ № 1');
+  await expect(page.getByRole('button', { name: 'Сохранить' })).toHaveCount(0);
   await rules.getByLabel(/Сообщить руководителю/).fill('4');
   await expect(rules.getByRole('alert')).toContainText('позже, чем предлагаем остальным');
   await rules.getByLabel(/Сообщить руководителю/).fill('15');
