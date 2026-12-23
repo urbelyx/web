@@ -120,15 +120,9 @@ export function sortTasks(list: Task[], now: number): Task[] {
   return [...list].sort((a, b) => rank(a, now) - rank(b, now) || Date.parse(b.receivedAt) - Date.parse(a.receivedAt));
 }
 
-/** Сколько работа ждёт приёмки: 1 — больше суток (напоминание), 2 — больше трёх (сводка директору). Владелец, 23.12. */
-export function waitLevel(doneAt: string, now: number): 0 | 1 | 2 {
-  const hours = (now - Date.parse(doneAt)) / 3600_000;
-  return hours >= 72 ? 2 : hours >= 24 ? 1 : 0;
-}
-
-/** Порядок приёмки: возможные аварии, затем кто ждёт дольше; время ещё не известно — в конец. */
-export function acceptOrder(list: Task[], doneAt: (t: Task) => string | null | undefined): Task[] {
-  const at = (t: Task) => Date.parse(doneAt(t) ?? '') || Infinity;
+/** Порядок приёмки: возможные аварии, затем кто ждёт дольше; время неизвестно — в конец. */
+export function acceptOrder(list: Task[]): Task[] {
+  const at = (t: Task) => Date.parse(t.doneAt ?? '') || Infinity;
   return [...list].sort((a, b) => Number(isEmergency(b)) - Number(isEmergency(a)) || (at(a) === at(b) ? 0 : at(a) - at(b)));
 }
 

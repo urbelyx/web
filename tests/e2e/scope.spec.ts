@@ -85,18 +85,16 @@ test('новая заявка: дом другого ЖЭУ не отправл�
 
 test('приёмка: отдельный список, дольше всех ждёт — сверху, свою работу принять нельзя', async ({ page }) => {
   const m = await enter(page, 'master', MASTER, 'service', 'p1');
-  const done = (id: string, number: number, assigneeId: string) => ({ ...TASKS[6]!, id, number, assigneeId, status: 'done', resultNote: 'Заменили кран' });
-  m.tasks.push(done('t50', 1450, 'p2') as never, done('t51', 1451, 'p2') as never);
-  const hours: Record<string, number> = { t7: 2, t50: 30, t51: 80 };
-  await page.route('**/api/tasks/*/history', (r) => {
-    const id = /tasks\/(t\d+)/.exec(r.request().url())![1]!;
-    return r.fulfill({ json: { items: [{ at: new Date(Date.now() - (hours[id] ?? 0) * 3600_000).toISOString(), action: 'complete', actorId: 'p2', actorName: 'Х' }] } });
-  });
+  const done = (id: string, number: number, assigneeId: string, hours: number, level: string) => ({ ...TASKS[6]!, id, number, assigneeId, status: 'done', resultNote: 'Заменили кран',
+    doneAt: new Date(Date.now() - hours * 3600_000).toISOString(), review: { level, responsible: [{ id: 'p9', name: 'Начальников Н. Н.' }] } });
+  m.tasks[m.tasks.findIndex((x) => x.id === 't7')] = done('t7', 1407, 'p1', 2, 'waiting') as never;
+  m.tasks.push(done('t50', 1450, 'p2', 30, 'reminded') as never, done('t51', 1451, 'p2', 80, 'digest') as never);
   await page.reload();
   const table = page.getByRole('table', { name: 'Работы, ожидающие приёмки' });
   await expect(table.locator('tbody tr b.wt')).toHaveCount(3);
   await expect.poll(() => table.locator('tbody tr').evaluateAll((x) => x.map((e) => e.getAttribute('data-id')))).toEqual(['t51', 't50', 't7']);
   await expect(table.locator('tr[data-id="t51"] .t-late')).toHaveText('3 дн');
+  await expect(table.locator('tr[data-id="t51"]')).toContainText('Начальников Н. Н.');
   await expect(table.locator('tr[data-id="t50"] .t-soon')).toHaveText('30 ч');
   await table.locator('tr[data-id="t7"]').click();
   await expect(card(page).getByText('Это ваша работа')).toBeVisible();

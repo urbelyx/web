@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { duration, flat, plural } from './format';
-import { acceptOrder, gaps, inTab, makeNames, OTHER_UNIT, sameHouse, sortTasks, tabsFor, waitLevel } from './model';
+import { acceptOrder, gaps, inTab, makeNames, OTHER_UNIT, sameHouse, sortTasks, tabsFor } from './model';
 import { min, NOW, task } from './fixtures';
 
 describe('вкладки', () => {
@@ -82,13 +82,10 @@ describe('уточнение', () => {
 });
 
 describe('приёмка', () => {
-  it('больше суток и больше трёх', () => {
-    expect([min(-23 * 60), min(-24 * 60), min(-72 * 60)].map((x) => waitLevel(x, NOW))).toEqual([0, 1, 2]);
-  });
   it('сверху авария, затем кто ждёт дольше, без времени — в конце', () => {
-    const at: Record<string, string | null> = { a: min(-10), b: min(-500), c: null, d: min(-1) };
-    const list = ['c', 'a', 'b'].map((id) => task({ id, status: 'done' })).concat(task({ id: 'd', status: 'done', emergencyGroup: 'g' }));
-    expect(acceptOrder(list, (t) => at[t.id]).map((t) => t.id)).toEqual(['d', 'b', 'a', 'c']);
+    const list = [task({ id: 'c', status: 'done', doneAt: null }), task({ id: 'a', status: 'done', doneAt: min(-10) }), task({ id: 'b', status: 'done', doneAt: min(-500) }),
+      task({ id: 'd', status: 'done', doneAt: min(-1), emergencyGroup: 'g' })];
+    expect(acceptOrder(list).map((t) => t.id)).toEqual(['d', 'b', 'a', 'c']);
   });
 });
 
