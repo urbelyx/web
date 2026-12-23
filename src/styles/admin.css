@@ -16,6 +16,7 @@ tr.off td{color:#5b6b7a}
 .form.inline label{min-width:160px}
 .form .two{display:flex;gap:10px}
 .chks{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+.chks.one{grid-template-columns:1fr}.chks.one label{display:flex}
 .chks label{flex-direction:row;align-items:center;gap:6px;color:#1f2d3a;font-size:14px}
 .ms{display:flex;flex-direction:column;gap:6px}
 .mrow{display:flex;align-items:center;gap:8px}.mrow span{flex:1}

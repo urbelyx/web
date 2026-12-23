@@ -1282,6 +1282,7 @@ export interface paths {
          * Дать именное полномочие
          * @description Только с охватом org. Себе — нельзя: 403 `own_rights`. Состоять в службе не нужно, если вид этого не требует.
          *     Неизвестный вид — 400 `unknown_kind`; недопустимый охват — 400 `bad_scope`.
+         *     `toDeputy` вместе с `serviceId: null` — 400 `org_not_transferable`: на всю организацию заместителю не передаётся.
          *     Заместителя и приёмку назначают через `/services/{serviceId}/stand-ins`: здесь 400 `use_stand_ins`.
          */
         post: operations["createDelegation"];
@@ -4295,6 +4296,8 @@ export interface components {
             personId: components["schemas"]["Id"];
             personName: string;
             kind: string;
+            /** @description Переходит заместителю на время замещения */
+            toDeputy: boolean;
             /** @enum {string} */
             state: "planned" | "active" | "ended";
             /** Format: date-time */
@@ -4334,6 +4337,11 @@ export interface components {
              * @description Нет — бессрочно
              */
             endsAt?: string;
+            /**
+             * @description Разрешить передачу заместителю начальника на время замещения. Только для полномочия в службе
+             * @default false
+             */
+            toDeputy: boolean;
             reason: components["schemas"]["Reason"];
         };
         StandInEnd: {
@@ -4460,6 +4468,7 @@ export interface components {
             objectId?: string | null;
             /** @description Номер задачи, если запись о задаче */
             taskNumber?: number | null;
+            /** @description `deputyIn` — номера служб, где сотрудник сделал это как заместитель начальника. Нет поля — действовал по своим правам. */
             details?: {
                 [key: string]: unknown;
             };

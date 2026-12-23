@@ -20,6 +20,13 @@ const REASON: Record<string, string> = {
   no_area: 'Не указано ЖЭУ',
   foreign_house: 'Чужой дом',
   house_unclear: 'Неясно, чей дом',
+  not_accepted: 'Никто не принял',
+  all_declined: 'Все отказались',
+  no_candidates: 'Подходящих нет на смене',
+  no_schedule: 'График не заполнен',
+  no_specialty: 'Назначьте исполнителя',
+  due_before_shift: 'Срок раньше смены',
+  switched_off: 'Назначьте исполнителя',
 };
 export const reasonText = (code: string | null | undefined) => (code ? (REASON[code] ?? 'Нужен человек') : 'Нужен человек');
 
@@ -87,7 +94,7 @@ export function gaps(t: Task, names: Names): Gap[] {
 /** Сколько минут осталось до срока (меньше нуля — просрочено). */
 export const minutesLeft = (t: Task, now: number) => Math.round((Date.parse(t.dueAt) - now) / 60000);
 export const isLate = (t: Task, now: number) => isActive(t) && minutesLeft(t, now) < 0;
-export const isEmergency = (t: Task) => isOpen(t) && !!t.emergencyGroup && !t.quiet;
+export const isEmergency = (t: Task) => isOpen(t) && !!(t.emergencyGroup || t.hazard) && !t.quiet;
 export const needsPerson = (t: Task) => isOpen(t) && t.needsAttention;
 
 export type TabKey = 'need' | 'wrote' | 'emg' | 'free' | 'late' | 'work' | 'done' | 'all';

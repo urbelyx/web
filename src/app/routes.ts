@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import type { Can } from './rights';
 
 // Разделы панели. Пункт меню виден только тому, у кого есть право (из GET /me); проверяет всё равно ядро.
-export type RouteKey = 'tasks' | 'duty' | 'notices' | 'people' | 'services' | 'houses' | 'partners' | 'reference' | 'calls' | 'absences' | 'journal' | 'settings' | 'debts' | 'power' | 'accounts' | 'profile' | 'help';
+export type RouteKey = 'tasks' | 'signals' | 'duty' | 'notices' | 'people' | 'services' | 'houses' | 'partners' | 'reference' | 'calls' | 'absences' | 'journal' | 'settings' | 'debts' | 'power' | 'accounts' | 'profile' | 'help';
 export interface Route { key: RouteKey; title: string; icon: string; right: string; group: 'work' | 'org' | 'help' | 'me' }
 
 export const ROUTES: Route[] = [
   { key: 'tasks', title: 'Заявки', icon: 'tasks', right: 'tasks.view', group: 'work' },
+  { key: 'signals', title: 'Сигналы', icon: 'signal', right: 'self.view', group: 'work' },
   { key: 'duty', title: 'Дежурства', icon: 'duty', right: 'services.view', group: 'work' },
   { key: 'absences', title: 'Отсутствия', icon: 'away', right: 'services.view', group: 'work' },
   { key: 'accounts', title: 'Жители', icon: 'user', right: 'accounts.view', group: 'work' },
@@ -29,15 +30,16 @@ export const routesFor = (can: Can) => ROUTES.filter((r) => can(r.right));
 
 const read = (): string => window.location.hash.replace(/^#\/?/, '');
 
-// Раздел в адресе (#/people): обновление страницы и «назад» в браузере работают как ожидается.
-export function useRoute(allowed: Route[]): [RouteKey, (k: RouteKey) => void] {
+// Раздел в адресе (#/people), для заявок ещё и сама заявка (#/tasks/номер в ядре): обновление страницы и «назад» в браузере работают как ожидается.
+export function useRoute(allowed: Route[]): [RouteKey, (k: RouteKey, item?: string) => void, string | null] {
   const [hash, setHash] = useState(read);
   useEffect(() => {
     const on = () => setHash(read());
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
-  const found = allowed.find((r) => r.key === hash) ?? allowed[0];
-  const go = (k: RouteKey) => { window.location.hash = `/${k}`; };
-  return [found?.key ?? 'tasks', go];
+  const [key, item] = hash.split('/');
+  const found = allowed.find((r) => r.key === key) ?? allowed[0];
+  const go = (k: RouteKey, id?: string) => { window.location.hash = id ? `/${k}/${id}` : `/${k}`; };
+  return [found?.key ?? 'tasks', go, found?.key === key && item ? item : null];
 }

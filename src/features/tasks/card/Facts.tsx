@@ -36,6 +36,8 @@ export function Facts({ t, names, now }: { t: Task; names: Names; now: number })
       {t.cancelReason && t.status === 'cancelled' && <><dt>Почему отменена</dt><dd>{t.cancelReason}</dd></>}
       {t.returnReason && <><dt>Вернули</dt><dd>{t.returnReason}</dd></>}
       {t.transferReason && <><dt>Передали</dt><dd>{t.transferReason}</dd></>}
+      {t.originalText && t.originalText !== t.description && <><dt>Исходный текст</dt><dd>{t.originalText}</dd></>}
+      {t.originalTopic && t.originalTopic !== wt && <><dt>Тема сначала</dt><dd>{t.originalTopic}</dd></>}
       <dt>Источник</dt><dd>{t.aiCreated ? <>домовой чат MAX <span className="badge b-ai">Создано ИИ</span></> : SOURCE[t.source.kind]}{t.source.kind === 'call' && t.source.externalId ? `, № ${t.source.externalId.split(':').pop()}` : ''}</dd>
     </dl>
   );

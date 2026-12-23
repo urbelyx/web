@@ -10,14 +10,17 @@ import { Facts } from './Facts';
 import { History } from './History';
 import { Helper } from './Helper';
 import { Notes } from './Notes';
+import { Complexity, Offers } from './Offers';
 import { Reply } from './Reply';
 import { Talk } from './Talk';
 import { useFeatures } from '../../../app/features';
 import { Standing } from './Standing';
 import { Photos } from './Photos';
 import { Edit } from './Edit';
+import { CardReports } from '../reports/Lists';
+import { CardSignals } from '../../signals/CardSignals';
 
-interface Props { task: Task | null; st: TasksState; can: Can; open: boolean; onClose: () => void; onDone: (text: string) => void; onReload: () => void }
+interface Props { task: Task | null; st: TasksState; can: Can; open: boolean; onClose: () => void; onDone: (text: string) => void; onReload: () => void; reportTick: number; onReport: (id: string) => void }
 
 function Phone({ phone }: { phone: string }) {
   const [copied, setCopied] = useState(false);
@@ -31,7 +34,7 @@ function Changed({ t, seen, onOk }: { t: Task; seen: number; onOk: () => void })
   return <div className="note" role="alert">Заявку только что изменил другой сотрудник, ниже — как она выглядит сейчас. Если вы что-то выбирали, выберите заново. <button className="lnk" onClick={onOk}>Понятно</button></div>;
 }
 
-export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload }: Props) {
+export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload, reportTick, onReport }: Props) {
   const [full, setFull] = useState(false);
   const [seen, setSeen] = useState(t?.version ?? 0);
   const f = useFeatures();
@@ -56,11 +59,15 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload }: 
           <StateBadge t={t} />{isEmergency(t) && <> <span className={`badge ${STATUS[t.status][1]}`}>{STATUS[t.status][0]}</span></>}
           <div className={`q ${full ? 'full' : ''}`}>{text}</div>
           {text.length > 220 && !full && <button className="lnk more" onClick={() => setFull(true)}>Показать полностью</button>}
+          <CardSignals t={t} can={can} at={st.tasks.at} onDone={onReload} />
           <Facts t={t} names={st.names} now={st.now} />
           {can('services.view') && can.task('tasks.assign', t) && <Standing key={`h${t.address.houseId}:${t.workTypeId}`} t={t} st={st} can={can} />}
+          {can.task('tasks.assign', t) && <Complexity t={t} canEdit={can.task('tasks.resolve', t)} onDone={onReload} />}
+          {can.task('tasks.assign', t) && <Offers t={t} now={st.now} />}
           {can.task('tasks.assign', t) && <Helper t={t} onDone={onReload} />}
           <Talk t={t} now={st.now} at={st.tasks.at} canAct={can.task('tasks.assign', t)} onDone={onReload} />
           {f.residentReplies && can.task('tasks.assign', t) && <Reply key={t.id} t={t} onDone={onReload} />}
+          <CardReports t={t} now={st.now} tick={reportTick} onOpen={onReport} />
           <Photos t={t} now={st.now} />
           <Notes t={t} now={st.now} onAdded={() => setNotes((n) => n + 1)} canAdd={(can.task('tasks.complete', t) || can.task('tasks.confirm', t)) && ['assigned', 'in_progress'].includes(t.status)} />
           <History key={notes} t={t} names={st.names} now={st.now} />
