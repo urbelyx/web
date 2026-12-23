@@ -1489,6 +1489,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tasks/{taskId}/handover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Дать контакты или передать другой организации
+         * @description Закрывает задачу без нашего ремонта, результат — `contacts_given` или `passed_to_partner`. Из статусов new и assigned.
+         *     `contacts` — жителю дали телефон организации; телефон должен быть проверен (иначе 409 `contact_not_checked`).
+         *     `passed` — обращение приняла другая организация; нужна действующая договорённость с передачей
+         *     по этому дому и виду работ (иначе 409 `no_agreement`) и кто принял.
+         *     Возможную аварию так закрыть нельзя (409 `emergency_task`).
+         */
+        post: operations["handOverTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tasks/{taskId}/transfer": {
         parameters: {
             query?: never;
@@ -2365,6 +2389,139 @@ export interface paths {
          */
         put: operations["replaceHouseServices"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/houses/{houseId}/standing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Чей дом и кто его обслуживает
+         * @description Решение диспетчера важнее записей учётной системы. Записи разных организаций по одному адресу —
+         *     `unclear`, пока диспетчер не решит. Дома при этом не склеиваются.
+         */
+        get: operations["getHouseStanding"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/houses/{houseId}/owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Решить, чей дом
+         * @description Нужен охват на всю организацию (диспетчер). Решение действует на все записи этого адреса.
+         *     Прежнее решение не стирается: у него появляется дата окончания.
+         */
+        post: operations["setHouseOwner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/partners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Справочник организаций
+         * @description Обслуживающие организации и подрядчики — один справочник. Архивные — только с `archived=true`.
+         */
+        get: operations["listPartners"];
+        put?: never;
+        /**
+         * Добавить организацию
+         * @description Телефон можно не заполнять. Жителю его дают только после отметки «проверен» (`contactChecked`).
+         */
+        post: operations["createPartner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/partners/{partnerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Изменить организацию
+         * @description Смена телефона или часов снимает отметку «проверен», если в том же запросе её не поставили снова.
+         *     Организация не удаляется, а уходит в архив (`active=false`): история обращений остаётся.
+         */
+        patch: operations["updatePartner"];
+        trace?: never;
+    };
+    "/agreements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Договорённости об обслуживании
+         * @description Действующие и прошлые. У одного дома их может быть несколько: по видам работ и по срокам.
+         */
+        get: operations["listAgreements"];
+        put?: never;
+        /**
+         * Записать договорённость
+         * @description `performer=us` — наша служба работает на домах партнёра: обычные заявки по этим домам и видам работ идут ей.
+         *     `performer=partner` — работу делает партнёр: диспетчер видит его в карточке, а при `handoverAllowed` может передать ему обращение.
+         *     Записанная договорённость не правится: её закрывают датой и заводят новую, чтобы история осталась.
+         */
+        post: operations["createAgreement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agreements/{agreementId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Закончить договорённость
+         * @description Последний день действия — `validTo`. Уже созданные задачи не меняются.
+         */
+        post: operations["endAgreement"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3612,10 +3769,29 @@ export interface components {
         };
         /**
          * @description consultation — консультация, работа не нужна; solved_by_phone — решено по телефону.
+         *     contacts_given — жителю дали контакты его организации; passed_to_partner — обращение приняла другая организация
+         *     (оба — только через `POST /tasks/{id}/handover`, выполненным ремонтом не считаются).
          *     Передано аварийной или электрикам устно — это не закрытие, а передача (`transfer`)
          * @enum {string}
          */
-        TaskResolutionKind: "consultation" | "solved_by_phone";
+        TaskResolutionKind: "consultation" | "solved_by_phone" | "contacts_given" | "passed_to_partner";
+        /** @description Кому отдано обращение. Телефон — такой, какой дали жителю в тот момент */
+        Handover: {
+            /** @enum {string} */
+            kind: "contacts" | "passed";
+            partnerId: components["schemas"]["Id"];
+            partnerTitle: string;
+            phone: string | null;
+            hours: string | null;
+            acceptedBy: string | null;
+            /** Format: date-time */
+            acceptedAt: string | null;
+            note: string | null;
+            /** Format: date-time */
+            at: string;
+            /** @description Кто отдал; пусто — бот */
+            byName: string | null;
+        };
         Task: {
             id: components["schemas"]["Id"];
             /** @description Короткий номер для людей, по порядку в организации («№1495») */
@@ -3648,7 +3824,8 @@ export interface components {
             needsAttention: boolean;
             /**
              * @description Код причины: unknown_topic — тема не распознана; no_one_on_duty — нет дежурного;
-             *     no_area — дом не закреплён за участком (или не найден), задача у диспетчера
+             *     no_area — дом не закреплён за участком (или не найден), задача у диспетчера;
+             *     foreign_house — дом другой организации; house_unclear — неясно, чей дом, решает диспетчер
              */
             attentionReason?: string | null;
             /**
@@ -3709,6 +3886,13 @@ export interface components {
             fieldWork?: components["schemas"]["FieldWork"] | null;
             /** @description Как закрыта без выезда (`POST /tasks/{id}/resolve`); пусто — обычным порядком */
             resolution?: components["schemas"]["TaskResolutionKind"] | null;
+            /** @description Чьи контакты дали или кому передали; есть только при `contacts_given` и `passed_to_partner` */
+            handover?: components["schemas"]["Handover"] | null;
+            /**
+             * @description Кому звонок передала внешняя система (как там написано). Это только факт передачи:
+             *     «Аварийная» здесь не означает, что есть признаки аварии
+             */
+            externalRoute?: string | null;
             /** @description Причина отмены */
             cancelReason?: string | null;
             /** @description Почему последний раз вернули на доработку */
@@ -3794,7 +3978,7 @@ export interface components {
             /** Format: date-time */
             at: string;
             /**
-             * @description created, assign, take, start, complete, confirm, return, resolve, transfer, cancel, classify, escalate,
+             * @description created, assign, take, start, complete, confirm, return, resolve, handover, transfer, cancel, classify, escalate,
              *     note (промежуточный отчёт; текст — в `GET /tasks/{taskId}/notes`), edit (исправили адрес или описание)
              */
             action: string;
@@ -3845,9 +4029,24 @@ export interface components {
         /** @description Версия задачи, которую видел человек (`Task.version`). Не совпала — 409 `stale_version` */
         ExpectedVersion: number;
         TaskResolve: {
-            kind: components["schemas"]["TaskResolutionKind"];
+            /** @enum {string} */
+            kind: "consultation" | "solved_by_phone";
             /** @description Что ответили или что сделано */
             note: string;
+            expectedVersion?: components["schemas"]["ExpectedVersion"];
+        };
+        HandoverInput: {
+            /** @enum {string} */
+            kind: "contacts" | "passed";
+            partnerId: components["schemas"]["Id"];
+            /** @description Кто принял обращение; обязателен при `passed` */
+            acceptedBy?: string;
+            /**
+             * Format: date-time
+             * @description Когда приняли; по умолчанию сейчас
+             */
+            acceptedAt?: string;
+            note?: string;
             expectedVersion?: components["schemas"]["ExpectedVersion"];
         };
         TaskTransfer: {
@@ -4764,6 +4963,166 @@ export interface components {
          */
         HouseServiceList: {
             items: components["schemas"]["HouseService"][];
+        };
+        /**
+         * @description house_service — обслуживает дома; contractor — подрядчик на отдельные работы
+         * @enum {string}
+         */
+        PartnerKind: "house_service" | "contractor";
+        Partner: {
+            id: components["schemas"]["Id"];
+            title: string;
+            kinds: components["schemas"]["PartnerKind"][];
+            phone: string | null;
+            hours: string | null;
+            note: string | null;
+            sections: string[];
+            /**
+             * Format: date-time
+             * @description Пусто — телефон не проверен и жителям не даётся
+             */
+            contactCheckedAt: string | null;
+            active: boolean;
+        };
+        Agreement: {
+            id: components["schemas"]["Id"];
+            partnerId: components["schemas"]["Id"];
+            partnerTitle: string;
+            /** @enum {string} */
+            performer: "us" | "partner";
+            serviceId: components["schemas"]["Id"] | null;
+            /** @enum {string} */
+            houses: "partner" | "own" | "listed";
+            houseIds: components["schemas"]["Id"][];
+            workTypeIds: components["schemas"]["Id"][] | null;
+            emergencyOnly: boolean;
+            handoverAllowed: boolean;
+            basis: string;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo: string | null;
+        };
+        HouseOwnerRecord: {
+            id: components["schemas"]["Id"];
+            /** @enum {string} */
+            kind: "own" | "partner";
+            partnerId: components["schemas"]["Id"] | null;
+            partnerTitle: string | null;
+            /** Format: date-time */
+            validFrom: string;
+            /** Format: date-time */
+            validTo: string | null;
+            basis: string;
+            createdByName: string | null;
+        };
+        HouseStanding: {
+            /**
+             * @description own — наш; foreign — другой организации; unclear — должен решить диспетчер
+             * @enum {string}
+             */
+            kind: "own" | "foreign" | "unclear";
+            /**
+             * @description decision — решил диспетчер; records — по записям учётной системы
+             * @enum {string}
+             */
+            source: "decision" | "records";
+            /** @description Наш участок; у чужого и неясного дома пусто */
+            serviceId: components["schemas"]["Id"] | null;
+            /** @description Управляющая организация дома, если известна. Кто фактически работает на доме — в `serving` */
+            partner: components["schemas"]["Partner"] | null;
+            /** @description Действующие сегодня договорённости по этому дому (и виду работ из запроса) */
+            serving: components["schemas"]["Agreement"][];
+            /** @description Решения о принадлежности, новые сверху */
+            history: components["schemas"]["HouseOwnerRecord"][];
+        };
+        HouseOwnerInput: {
+            /**
+             * @description own — наш дом; partner — дом другой организации; by_records — снять решение и снова смотреть записи учётной системы
+             * @enum {string}
+             */
+            kind: "own" | "partner" | "by_records";
+            /** @description Обязателен при `partner` */
+            partnerId?: components["schemas"]["Id"];
+            /**
+             * Format: date-time
+             * @description С какого времени; по умолчанию сейчас. Не в будущем и не раньше начала прежнего решения
+             */
+            validFrom?: string;
+            /** @description Откуда это известно */
+            basis: string;
+        };
+        PartnerList: {
+            items: components["schemas"]["Partner"][];
+        };
+        PartnerInput: {
+            title: string;
+            kinds: components["schemas"]["PartnerKind"][];
+            /** @description Телефон для жителей */
+            phone?: string | null;
+            /** @description Когда отвечают, например «пн–пт 8:00–17:00» */
+            hours?: string | null;
+            /** @description Только для сотрудников */
+            note?: string | null;
+            /** @description Разделы учётной системы с домами этой организации (начало адреса до запятой). Один раздел — у одной организации */
+            sections?: string[];
+            /** @description Телефон и часы проверены — их можно давать жителям */
+            contactChecked?: boolean;
+        };
+        PartnerPatch: {
+            title?: string;
+            kinds?: components["schemas"]["PartnerKind"][];
+            phone?: string | null;
+            hours?: string | null;
+            note?: string | null;
+            sections?: string[];
+            contactChecked?: boolean;
+            /** @description false — в архив */
+            active?: boolean;
+        };
+        AgreementList: {
+            items: components["schemas"]["Agreement"][];
+        };
+        AgreementInput: {
+            partnerId: components["schemas"]["Id"];
+            /**
+             * @description Кто фактически делает работу — наша служба или партнёр. Одна наша служба может работать на домах нескольких организаций
+             * @enum {string}
+             */
+            performer: "us" | "partner";
+            /** @description При `us` — наша служба; пусто — участок из карточки дома, а если его нет, служба, которой передала внешняя система. При `partner` не указывается */
+            serviceId?: components["schemas"]["Id"] | null;
+            /**
+             * @description partner — все дома этого партнёра; own — все свои дома; listed — только из `houseIds`
+             * @enum {string}
+             */
+            houses: "partner" | "own" | "listed";
+            houseIds?: components["schemas"]["Id"][];
+            /** @description Виды работ; пусто — все */
+            workTypeIds?: components["schemas"]["Id"][] | null;
+            /**
+             * @description Только аварии — обычные заявки по ней не идут
+             * @default false
+             */
+            emergencyOnly: boolean;
+            /**
+             * @description Партнёр принимает обращения от нас. Только при `performer=partner`
+             * @default false
+             */
+            handoverAllowed: boolean;
+            /** @description Основание: договор, письмо, устная договорённость с кем и когда */
+            basis: string;
+            /** Format: date */
+            validFrom: string;
+            /**
+             * Format: date
+             * @description Последний день действия; пусто — без срока
+             */
+            validTo?: string | null;
+        };
+        AgreementEnd: {
+            /** Format: date */
+            validTo: string;
         };
         /**
          * @description Мессенджер
@@ -7423,6 +7782,8 @@ export interface operations {
                 residentWaiting?: boolean;
                 /** @description Только задачи, поднятые выше (просрочены или не взяты вовремя) */
                 escalated?: boolean;
+                /** @description Как закрыты без выезда; `repair` — только закрытые обычным порядком (выполненная работа) */
+                resolution?: "consultation" | "solved_by_phone" | "contacts_given" | "passed_to_partner" | "repair";
                 /** @description Только открытые задачи с пометкой «возможная авария» */
                 emergency?: boolean;
             };
@@ -7708,6 +8069,44 @@ export interface operations {
         };
         responses: {
             /** @description Задача закрыта без выезда */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    handOverTask: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoverInput"];
+            };
+        };
+        responses: {
+            /** @description Задача закрыта */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -9320,6 +9719,245 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getHouseStanding: {
+        parameters: {
+            query?: {
+                /** @description Для какого вида работ показать обслуживающих; без него — по всем */
+                workTypeId?: components["schemas"]["Id"];
+            };
+            header?: never;
+            path: {
+                houseId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Принадлежность дома */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseStanding"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    setHouseOwner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                houseId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HouseOwnerInput"];
+            };
+        };
+        responses: {
+            /** @description Решение записано */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseStanding"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listPartners: {
+        parameters: {
+            query?: {
+                kind?: components["schemas"]["PartnerKind"];
+                archived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Организации */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    createPartner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerInput"];
+            };
+        };
+        responses: {
+            /** @description Организация добавлена */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Partner"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    updatePartner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partnerId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerPatch"];
+            };
+        };
+        responses: {
+            /** @description Организация изменена */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Partner"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listAgreements: {
+        parameters: {
+            query?: {
+                partnerId?: components["schemas"]["Id"];
+                /** @description Только действующие сегодня */
+                current?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Договорённости */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreementList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    createAgreement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgreementInput"];
+            };
+        };
+        responses: {
+            /** @description Договорённость записана */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Agreement"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    endAgreement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agreementId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgreementEnd"];
+            };
+        };
+        responses: {
+            /** @description Дата окончания записана */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Agreement"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             default: components["responses"]["Error"];
         };
     };

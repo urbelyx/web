@@ -18,8 +18,16 @@ const REASON: Record<string, string> = {
   unknown_topic: 'Тема не распознана',
   no_one_on_duty: 'Нет дежурного',
   no_area: 'Дом не за участком',
+  foreign_house: 'Чужой дом',
+  house_unclear: 'Неясно, чей дом',
 };
 export const reasonText = (code: string | null | undefined) => (code ? (REASON[code] ?? 'Нужен человек') : 'Нужен человек');
+
+/** Чем закончилась заявка без нашего выезда. Контакты и передача ремонтом не считаются. */
+export const RESOLUTION: Record<string, string> = {
+  consultation: 'Консультация', solved_by_phone: 'Решено по телефону',
+  contacts_given: 'Предоставлены контакты', passed_to_partner: 'Передано другой организации',
+};
 
 export const SOURCE: Record<string, string> = { call: 'Звонок', messenger: 'MAX', manual: 'Вручную' };
 export const UP = ['', 'поднята к мастеру', 'поднята к начальнику', 'поднята к директору'];

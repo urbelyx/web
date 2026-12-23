@@ -4,6 +4,7 @@ import type { Can } from '../../../app/rights';
 import { Assign } from '../actions/Assign';
 import { Cancel } from '../actions/Cancel';
 import { Classify } from '../actions/Classify';
+import { Handover } from '../actions/Handover';
 import { Resolve } from '../actions/Resolve';
 import { Return } from '../actions/Return';
 import { actions } from '../actions/run';
@@ -12,7 +13,7 @@ import { useRun } from '../actions/useRun';
 import { isOpen } from '../model';
 import type { TasksState } from '../useTasks';
 
-type Mode = '' | 'assign' | 'cancel' | 'resolve' | 'transfer' | 'return';
+type Mode = '' | 'assign' | 'cancel' | 'resolve' | 'handover' | 'transfer' | 'return';
 interface Props { t: Task; st: TasksState; can: Can; onDone: (text: string) => void }
 
 // Выполнена — подтвердить или вернуть. Права и состояние проверяет ядро; здесь только не показываем лишнего.
@@ -33,12 +34,14 @@ function Done({ t, st, can, onDone, onReturn }: { t: Task; st: TasksState; can: 
 function Secondary({ t, st, can, set }: { t: Task; st: TasksState; can: Can; set: (m: Mode) => void }) {
   const transfer = t.status !== 'done' && transferTargets(t, st, can).length > 0;
   const resolve = can.task('tasks.resolve', t) && (t.status === 'new' || t.status === 'assigned');
+  const other = resolve && can('services.view') && !t.quiet && !t.emergencyGroup;
   const cancel = can.task('tasks.cancel', t);
   if (!transfer && !resolve && !cancel) return null;
   return (
     <div className="sec">
       {transfer && <button className="btn sm" onClick={() => set('transfer')}>Другая служба</button>}
       {resolve && <button className="btn sm" onClick={() => set('resolve')}>Без выезда</button>}
+      {other && <button className="btn sm" onClick={() => set('handover')}>Другая организация</button>}
       {cancel && <button className="btn sm warn" onClick={() => set('cancel')}>Отменить</button>}
     </div>
   );
@@ -52,6 +55,7 @@ export function Actions({ t, st, can, onDone }: Props) {
   if (mode === 'assign') return <div className="foot"><Assign {...form} /></div>;
   if (mode === 'cancel') return <div className="foot"><Cancel {...form} /></div>;
   if (mode === 'resolve') return <div className="foot"><Resolve {...form} /></div>;
+  if (mode === 'handover') return <div className="foot"><Handover t={t} st={st} onDone={onDone} onBack={back} /></div>;
   if (mode === 'transfer') return <div className="foot"><Transfer {...form} /></div>;
   if (mode === 'return') return <div className="foot"><Return {...form} /></div>;
   if (t.status === 'done') return can.task('tasks.confirm', t) ? <Done t={t} st={st} can={can} onDone={onDone} onReturn={() => setMode('return')} /> : null;

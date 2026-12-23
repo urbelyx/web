@@ -13,6 +13,7 @@ import { Notes } from './Notes';
 import { Reply } from './Reply';
 import { Talk } from './Talk';
 import { useFeatures } from '../../../app/features';
+import { Standing } from './Standing';
 import { Photos } from './Photos';
 import { Edit } from './Edit';
 
@@ -56,6 +57,7 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload }: 
           <div className={`q ${full ? 'full' : ''}`}>{text}</div>
           {text.length > 220 && !full && <button className="lnk more" onClick={() => setFull(true)}>Показать полностью</button>}
           <Facts t={t} names={st.names} now={st.now} />
+          {can('services.view') && can.task('tasks.assign', t) && <Standing key={`h${t.address.houseId}:${t.workTypeId}`} t={t} st={st} can={can} />}
           {can.task('tasks.assign', t) && <Helper t={t} onDone={onReload} />}
           <Talk t={t} now={st.now} at={st.tasks.at} canAct={can.task('tasks.assign', t)} onDone={onReload} />
           {f.residentReplies && can.task('tasks.assign', t) && <Reply key={t.id} t={t} onDone={onReload} />}

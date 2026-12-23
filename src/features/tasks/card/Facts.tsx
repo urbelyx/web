@@ -1,9 +1,15 @@
 import type { Task } from '../../../api/types';
 import { duration, when } from '../format';
-import { clarification, isActive, minutesLeft, OTHER_UNIT, saidByResident, SOURCE, UP, type Names } from '../model';
+import { clarification, isActive, minutesLeft, OTHER_UNIT, RESOLUTION, saidByResident, SOURCE, UP, type Names } from '../model';
 
 // Телефон службы («Позвонить в ЖЭУ»).
 const phoneOf = (t: Task): string => t.servicePhone ?? '';
+
+// Кому отдали обращение. Телефон тот, что дали жителю тогда.
+function Given({ h, now }: { h: NonNullable<Task['handover']>; now: number }) {
+  const who = [h.partnerTitle, h.kind === 'contacts' ? h.phone : null, h.acceptedBy && `принял: ${h.acceptedBy}${h.acceptedAt ? `, ${when(h.acceptedAt, now)}` : ''}`].filter(Boolean).join(', ');
+  return <><br /><span className="dim">{who}{h.byName ? '' : ' · ответил бот'}</span></>;
+}
 
 export function Facts({ t, names, now }: { t: Task; names: Names; now: number }) {
   const m = minutesLeft(t, now);
@@ -25,7 +31,8 @@ export function Facts({ t, names, now }: { t: Task; names: Names; now: number })
         {t.escalationLevel > 0 && isActive(t) && <><br /><span className="dim">{UP[t.escalationLevel]}{t.escalatedAt ? ` в ${when(t.escalatedAt, now)}` : ''}</span></>}
         {ext && <><br /><span className="dim">в СТЭК: {ext}</span></>}
       </dd>
-      {t.resolution && <><dt>Без выезда</dt><dd>{t.resolution === 'consultation' ? 'консультация' : 'решено по телефону'}</dd></>}
+      {t.resolution && <><dt>Без выезда</dt><dd>{RESOLUTION[t.resolution] ?? 'другой результат'}{t.handover && <Given h={t.handover} now={now} />}</dd></>}
+      {t.externalRoute && <><dt>В СТЭК передали</dt><dd>{t.externalRoute}</dd></>}
       {t.cancelReason && t.status === 'cancelled' && <><dt>Почему отменена</dt><dd>{t.cancelReason}</dd></>}
       {t.returnReason && <><dt>Вернули</dt><dd>{t.returnReason}</dd></>}
       {t.transferReason && <><dt>Передали</dt><dd>{t.transferReason}</dd></>}

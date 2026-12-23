@@ -1,10 +1,11 @@
 import type { Task } from '../../../api/types';
 import { duration, flat, when } from '../format';
-import { clarification, gaps, isActive, isEmergency, minutesLeft, needsPerson, reasonText, sameHouse, SOURCE, STATUS, UP, UP_SHORT, type Names } from '../model';
+import { clarification, gaps, isActive, isEmergency, minutesLeft, needsPerson, reasonText, RESOLUTION, sameHouse, SOURCE, STATUS, UP, UP_SHORT, type Names } from '../model';
 
 export function StateBadge({ t }: { t: Task }) {
   if (isEmergency(t)) return <span className="badge b-emg">Возможная авария</span>;
   if (needsPerson(t)) return <span className="badge b-need">{reasonText(t.attentionReason)}</span>;
+  if (t.status === 'closed' && t.handover) return <span className="badge b-closed">{RESOLUTION[t.resolution ?? ''] ?? 'Закрыта'}</span>;
   const [text, cls] = STATUS[t.status];
   return <span className={`badge ${cls}`}>{text}</span>;
 }

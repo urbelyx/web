@@ -10,6 +10,7 @@ import { DebtsScreen } from '../features/debts/DebtsScreen';
 import { PowerScreen } from '../features/power/PowerScreen';
 import { DutyScreen } from '../features/duty/DutyScreen';
 import { HousesScreen } from '../features/houses/HousesScreen';
+import { PartnersScreen } from '../features/partners/PartnersScreen';
 import { NoticesScreen } from '../features/notices/NoticesScreen';
 import { ProfileScreen } from '../features/profile/ProfileScreen';
 import { ReferenceScreen } from '../features/reference/ReferenceScreen';
@@ -56,6 +57,7 @@ function Screen({ at, me, can, onNeed }: { at: RouteKey; me: Me; can: Can; onNee
   if (at === 'people') return <PeopleScreen can={can} />;
   if (at === 'services') return <ServicesScreen />;
   if (at === 'houses') return <HousesScreen />;
+  if (at === 'partners') return <PartnersScreen />;
   if (at === 'notices') return <NoticesScreen />;
   if (at === 'absences') return <AbsencesScreen can={can} />;
   if (at === 'journal') return <JournalScreen />;

@@ -80,3 +80,6 @@ tr.click{cursor:pointer}tr.click:hover td{background:#f4f7fa}
 .card .form.edit{display:flex;flex-direction:column;gap:8px;margin:6px 0 12px;padding:12px;border:1px solid #d9e3ec;border-radius:10px}
 .card .form.edit .two label{flex:1}
 .card .form.edit .row{display:flex;gap:8px}
+.stand{margin:12px 0;font-size:14px;display:flex;flex-direction:column;gap:4px}.stand .lnk{margin-left:8px}
+.stand details{font-size:13px;color:#5b6b7a}.stand summary{cursor:pointer}
+.stand .form,.foot .form{margin:8px 0 4px}.foot .sel{max-width:none;width:100%}.foot .form label:has(input){width:100%}

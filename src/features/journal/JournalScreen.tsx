@@ -9,13 +9,15 @@ import { useLoad } from '../../app/useLoad';
 const ACTION: Record<string, string> = {
   'tasks.created': 'Заявка создана', 'tasks.create': 'Заявка создана', 'tasks.assign': 'Заявка отдана', 'tasks.take': 'Взял себе',
   'tasks.start': 'Начал работу', 'tasks.complete': 'Выполнил', 'tasks.confirm': 'Подтвердил, закрыта', 'tasks.return': 'Вернул на доработку',
-  'tasks.resolve': 'Закрыл без выезда', 'tasks.transfer': 'Передал в другую службу', 'tasks.cancel': 'Отменил', 'tasks.classify': 'Выбрал вид работ',
+  'tasks.resolve': 'Закрыл без выезда', 'tasks.handover': 'Отдал другой организации', 'tasks.transfer': 'Передал в другую службу', 'tasks.cancel': 'Отменил', 'tasks.classify': 'Выбрал вид работ',
   'tasks.escalated': 'Не взяли вовремя, поднята', 'tasks.possible_emergency': 'Возможная авария', 'tasks.photo_added': 'Добавил фото', 'tasks.photo_removed': 'Убрал фото',
   'auth.login': 'Вошёл', 'auth.login_failed': 'Неудачный вход', 'auth.password_changed': 'Сменил пароль', 'auth.credentials_set': 'Выдан вход',
   'auth.test_session_issued': 'Выдан проверочный ключ входа', 'auth.agent_key_issued': 'Выдан ключ программы чтения СТЭК', 'auth.agent_key_revoked': 'Отозван ключ программы чтения СТЭК',
   'people.created': 'Добавлен сотрудник', 'people.updated': 'Изменён сотрудник', 'duty.created': 'Добавлена смена', 'duty.deleted': 'Убрана смена',
   'absences.created': 'Отмечено отсутствие', 'absences.deleted': 'Убрано отсутствие', 'services.created': 'Добавлена служба', 'services.updated': 'Изменена служба',
   'settings.updated': 'Изменены правила', 'reference.saved': 'Изменена справка бота', 'notices.created': 'Черновик оповещения',
+  'houses.owner': 'Решено, чей дом', 'partners.created': 'Добавлена организация', 'partners.updated': 'Изменена организация',
+  'agreements.created': 'Записана договорённость', 'agreements.ended': 'Закончена договорённость',
   'houses.services': 'Изменены участки домов', 'integration.topic_codes': 'Изменены темы СТЭК', 'integration.route_codes': 'Изменены адресаты СТЭК',
   'integration.topic_hints': 'Изменены сокращения', 'integration.topic_hints_timeout': 'Расшифровка сокращений не уложилась во время',
 };

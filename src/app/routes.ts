@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Can } from './rights';
 
 // Разделы панели. Пункт меню виден только тому, у кого есть право (из GET /me); проверяет всё равно ядро.
-export type RouteKey = 'tasks' | 'duty' | 'notices' | 'people' | 'services' | 'houses' | 'reference' | 'calls' | 'absences' | 'journal' | 'settings' | 'debts' | 'power' | 'accounts' | 'profile' | 'help';
+export type RouteKey = 'tasks' | 'duty' | 'notices' | 'people' | 'services' | 'houses' | 'partners' | 'reference' | 'calls' | 'absences' | 'journal' | 'settings' | 'debts' | 'power' | 'accounts' | 'profile' | 'help';
 export interface Route { key: RouteKey; title: string; icon: string; right: string; group: 'work' | 'org' | 'help' | 'me' }
 
 export const ROUTES: Route[] = [
@@ -16,6 +16,7 @@ export const ROUTES: Route[] = [
   { key: 'people', title: 'Сотрудники', icon: 'people', right: 'people.view', group: 'org' },
   { key: 'services', title: 'Службы и сроки', icon: 'services', right: 'settings.manage', group: 'org' },
   { key: 'houses', title: 'Дома и участки', icon: 'houses', right: 'settings.manage', group: 'org' },
+  { key: 'partners', title: 'Организации', icon: 'org', right: 'partners.manage', group: 'org' },
   { key: 'calls', title: 'Звонки СТЭК', icon: 'calls', right: 'settings.manage', group: 'org' },
   { key: 'reference', title: 'Справка бота', icon: 'book', right: 'settings.manage', group: 'org' },
   { key: 'settings', title: 'Возможности', icon: 'toggle', right: 'settings.manage', group: 'org' },
