@@ -3,7 +3,7 @@ import { reports, type TaskReport } from '../../../api/reports';
 import type { Task } from '../../../api/types';
 import { useLoad } from '../../../app/useLoad';
 import { plural, when } from '../format';
-import { HOLD, STATE } from './text';
+import { HOLD, incomplete, STATE } from './text';
 
 /** Отчёты, которые ждут работника или решения. Стоят над списком, пока не разобраны: сама заявка может быть уже в другой службе. */
 export function WaitingReports({ tick, onOpen }: { tick: number; onOpen: (id: string) => void }) {
@@ -21,13 +21,13 @@ export function WaitingReports({ tick, onOpen }: { tick: number; onOpen: (id: st
       <button className="btn" onClick={() => setOpen(!open)}>{open ? 'Скрыть' : 'Показать'}</button>
       {open && <ul>{list.map((r) => <li key={r.id}>
         <div><b><button className="lnk" onClick={() => onOpen(r.id)}>Отчёт по №{r.taskNumber}</button></b><span className="dim"> · {[r.authorName, r.serviceName].filter(Boolean).join(', ')} · пришёл {when(r.receivedAt, now)}</span></div>
-        <div>{STATE[r.state][0]}{r.holdReason && `. ${HOLD[r.holdReason]}`}</div>
+        <div>{STATE[r.state][0]}{r.holdReason && `. ${HOLD[r.holdReason]}`}{incomplete(r) && `. ${incomplete(r)}`}</div>
       </li>)}</ul>}
     </div>
   );
 }
 
-const SHOWN: TaskReport['state'][] = ['uploading', 'awaiting_worker', 'awaiting_review', 'accepted', 'rejected', 'replaced'];
+const SHOWN: TaskReport['state'][] = ['uploading', 'awaiting_worker', 'awaiting_review', 'accepted', 'rejected', 'replaced', 'recheck'];
 
 /** Отчёты в карточке заявки, все версии. Обычный отчёт виден в «Ходе работы», второй раз его не показываем. */
 export function CardReports({ t, now, tick, onOpen }: { t: Task; now: number; tick: number; onOpen: (id: string) => void }) {

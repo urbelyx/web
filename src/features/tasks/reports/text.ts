@@ -12,6 +12,7 @@ export const STATE: Record<TaskReport['state'], [string, string]> = {
   rejected: ['Не принят', 'b-emg'],
   submitted: ['Отправлен', 'b-done'],
   replaced: ['Заменён исправленным', 'b-closed'],
+  recheck: ['Повторная проверка', 'b-work'],
 };
 
 export const HOLD: Record<Hold, string> = {
@@ -22,6 +23,7 @@ export const HOLD: Record<Hold, string> = {
   cancelled: 'Заявка отменена',
   closed: 'Заявка уже закрыта',
   already_done: 'По заявке уже есть отчёт о выполнении',
+  author_off: 'Работника отключили, сама работа не сдана',
 };
 
 export const FIELD: Record<Field, string> = {
@@ -48,6 +50,10 @@ export function acceptEffect(r: TaskReport): string {
   if (asksCurrentWork(r)) return 'Нынешний исполнитель уже приступил. Решите, что с его работой.';
   return 'Заявка закроется этим отчётом.';
 }
+
+/** Отчёт отключённого, фото которого уже не дойдут: сколько есть и сколько ждали. */
+export const incomplete = (r: TaskReport): string | null =>
+  r.authorOffAt && r.photosUploaded < r.photosExpected ? `Отчёт неполный: получено ${r.photosUploaded} из ${r.photosExpected} фото` : null;
 
 /** Часы телефона расходятся с сервером: порядок событий может обманывать. Меньше пяти минут — не показываем. */
 export function clockNote(r: TaskReport): string | null {

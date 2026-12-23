@@ -10,16 +10,16 @@ const REPORT = { id: 'r1', taskId: 't6', taskNumber: 1406, workTypeTitle: 'За�
   timeline: [{ event: 'performed', at: at(-120), clock: 'phone' }, { event: 'reassigned', at: at(-60), clock: 'server' }, { event: 'received', at: at(-5), clock: 'server' }],
   opinion: null, opinionByName: null, opinionAt: null, decidedByName: null, decidedAt: null, decisionNote: null, allowed: ['accept', 'reject', 'opinion'] };
 
-async function mockReports(page: Page, conflict = false) {
+async function mockReports(page: Page, conflict = false, over: Record<string, unknown> = {}) {
   await mockCore(page);
   const sent: { path: string; body: unknown; key?: string }[] = [];
-  let r: Record<string, unknown> = { ...REPORT };
+  let r: Record<string, unknown> = { ...REPORT, ...over };
   await page.route(/\/api\/(task-reports|tasks\/t\d+\/reports)/, (route) => {
     const path = new URL(route.request().url()).pathname.replace('/api', '');
     if (route.request().method() === 'POST') {
       sent.push({ path, body: route.request().postDataJSON(), key: route.request().headers()['idempotency-key'] });
       if (conflict) { r = { ...r, text: 'Прочистил стояк и лежак' }; return route.fulfill({ status: 409, json: { code: 'bad_state', message: 'По отчёту уже есть решение' } }); }
-      r = { ...r, state: path.endsWith('/accept') ? 'accepted' : 'rejected', allowed: [], decidedByName: 'Иванова Елена' };
+      r = { ...r, state: path.endsWith('/accept') ? 'accepted' : path.endsWith('/recheck') ? 'recheck' : 'rejected', allowed: [], decidedByName: 'Иванова Елена' };
       return route.fulfill({ json: r });
     }
     if (path === '/task-reports/r1') return route.fulfill({ json: r });
@@ -71,4 +71,40 @@ test('в карточке заявки отчёт виден и открывае
   await expect(page.getByLabel('Отчёт работника')).toContainText('Прочистил стояк');
   await page.getByRole('button', { name: 'Закрыть отчёт' }).click();
   await expect(page.getByLabel('Карточка заявки')).toBeVisible();
+});
+
+// Работника отключили во время отправки: из трёх фото дошло одно.
+const OFF = { holdReason: 'author_off', authorOffAt: at(-4), photosExpected: 3, photosUploaded: 1, changes: [], currentWorkStarted: false };
+
+test('отчёт отключённого: видно, что неполный; диспетчер назначает повторную проверку, но не принимает', async ({ page }) => {
+  const sent = await mockReports(page, false, { ...OFF, allowed: ['recheck'] });
+  await page.route(/\/api\/tasks\/t6$/, (route) => route.fulfill({ json: { id: 't6', serviceId: 's1' } }));
+  const waiting = page.getByRole('status').filter({ hasText: 'Отчёты с телефонов ждут' });
+  await waiting.getByRole('button', { name: 'Показать' }).click();
+  await expect(waiting).toContainText('Отчёт неполный: получено 1 из 3 фото');
+  await page.getByRole('button', { name: 'Отчёт по №1406' }).click();
+  const side = page.getByLabel('Отчёт работника');
+  await expect(side).toContainText('Работника отключили, сама работа не сдана');
+  await expect(side.getByRole('button', { name: 'Принять', exact: true })).toHaveCount(0);
+  await side.getByRole('button', { name: 'Повторная проверка' }).click();
+  await expect(side.getByRole('button', { name: 'Назначить проверку' })).toBeDisabled();
+  await expect(side.getByLabel('Петров А. С.')).toHaveCount(0);
+  await side.getByRole('radio').first().check();
+  await side.getByLabel('Что проверить').fill('Проверить стояк');
+  await page.screenshot({ path: 'test-results/shots/recheck.png' });
+  await side.getByRole('button', { name: 'Назначить проверку' }).click();
+  await expect(side).toContainText('Решил');
+  expect(sent).toHaveLength(1);
+  expect(sent[0]).toMatchObject({ path: '/task-reports/r1/recheck', body: { note: 'Проверить стояк' } });
+});
+
+test('отчёт отключённого: начальник принимает и неполный', async ({ page }) => {
+  const sent = await mockReports(page, false, { ...OFF, allowed: ['accept', 'reject', 'recheck'] });
+  await page.getByRole('status').filter({ hasText: 'Отчёты с телефонов ждут' }).getByRole('button', { name: 'Показать' }).click();
+  await page.getByRole('button', { name: 'Отчёт по №1406' }).click();
+  const side = page.getByLabel('Отчёт работника');
+  await side.getByRole('button', { name: 'Принять', exact: true }).click();
+  await side.getByRole('button', { name: 'Принять отчёт' }).click();
+  await expect(side).toContainText('Решил');
+  expect(sent[0]).toMatchObject({ path: '/task-reports/r1/accept', body: {} });
 });

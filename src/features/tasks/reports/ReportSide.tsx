@@ -5,7 +5,7 @@ import { useLoad } from '../../../app/useLoad';
 import { when } from '../format';
 import { Gallery, type Fetch } from '../card/Gallery';
 import { Decide } from './Decide';
-import { clockNote, EVENT, FIELD, HOLD, STATE } from './text';
+import { clockNote, EVENT, FIELD, HOLD, incomplete, STATE } from './text';
 
 const blank = (x: string | null) => x || 'не указано';
 
@@ -38,14 +38,16 @@ function Body({ r, now }: { r: TaskReport; now: number }) {
   return <>
     <span className={`badge ${STATE[r.state][1]}`}>{STATE[r.state][0]}</span>
     {r.holdReason && r.state !== 'accepted' && r.state !== 'rejected' && <p className="need">{HOLD[r.holdReason]}</p>}
+    {incomplete(r) && <p className="need">{incomplete(r)}</p>}
     {r.state === 'uploading' && <p className="dim">Принять отчёт можно, когда придут все фото.</p>}
     <div className="q full">{r.text || 'Работник не описал, что сделано.'}</div>
     <dl>
       <dt>Работник</dt><dd>{[r.authorName, r.serviceName].filter(Boolean).join(', ')}</dd>
+      {r.authorOffAt && <><dt>Отключён</dt><dd>{when(r.authorOffAt, now)}</dd></>}
       {r.otherWork && <><dt>Сделал другое</dt><dd>{r.otherWork}</dd></>}
       {r.opinion && <><dt>Заключение</dt><dd>{r.opinion}{r.opinionByName && <span className="dim"> · {r.opinionByName}</span>}</dd></>}
       {r.decidedByName && <><dt>Решил</dt><dd>{r.decidedByName}{r.decidedAt && `, ${when(r.decidedAt, now)}`}</dd></>}
-      {r.decisionNote && <><dt>Причина</dt><dd>{r.decisionNote}</dd></>}
+      {r.decisionNote && <><dt>{r.state === 'recheck' ? 'Что проверить' : 'Причина'}</dt><dd>{r.decisionNote}</dd></>}
     </dl>
     <Changes r={r} />
     <Pictures r={r} now={now} />

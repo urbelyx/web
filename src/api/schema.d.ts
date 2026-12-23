@@ -2201,7 +2201,8 @@ export interface paths {
         /**
          * Принять отчёт
          * @description Только тот, кому поручена приёмка в службе, где задача сейчас. Свой отчёт и отчёт по задаче, где решающий сам
-         *     исполнитель, принять нельзя (403 `own_work`). Пришли не все фото — 409 `photos_incomplete`.
+         *     исполнитель, принять нельзя (403 `own_work`). Пришли не все фото — 409 `photos_incomplete`,
+         *     кроме отчёта отключённого сотрудника (`authorOffAt`).
          *     Открытая задача закрывается этим отчётом, кроме двух случаев: работник сделал другое — задача остаётся как есть;
          *     нынешний исполнитель приступил — решает поле `currentWork`. Отменённая и закрытая задача статус не меняет.
          */
@@ -2226,6 +2227,28 @@ export interface paths {
          * @description Автор узнаёт причину и может прислать исправленную версию.
          */
         post: operations["rejectReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/task-reports/{reportId}/recheck": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Назначить повторную проверку
+         * @description Только по отчёту сотрудника, которого отключили (`authorOffAt`), иначе 409 `author_working`. Назначает тот, кому
+         *     поручена приёмка, или диспетчер. Диспетчер отчёт не принимает и не отклоняет. Задача переходит названному
+         *     исполнителю службы и дальше идёт обычным порядком; отчёт и фото остаются.
+         */
+        post: operations["recheckReport"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5372,7 +5395,7 @@ export interface components {
              *     offered (предложили исполнителям), offer_declined (отказ), offers_closed (предложения отозваны),
              *     dispatch_waiting (ждёт начала смены), dispatch_alerted (подбору нужен человек), complexity (поправили сложность),
              *     report_received, report_held, report_confirmed, report_other_work, report_taken, report_opinion, report_accepted,
-             *     report_rejected (отчёт с телефона, см. `GET /tasks/{taskId}/reports`),
+             *     report_rejected, report_recheck (отчёт с телефона, см. `GET /tasks/{taskId}/reports`),
              *     triage, triage_release (взяли на разбор, вернули), signal_accepted, signal_released, signal_handover (сигнал приняли,
              *     передали, передан со сменой), emergency_confirmed, emergency_dismissed
              */
@@ -5643,17 +5666,19 @@ export interface components {
         /**
          * @description `uploading` — пришли не все фото; `awaiting_worker` — содержание заявки изменилось, ждём подтверждения работника;
          *     `awaiting_review` — ждёт решения ответственного; `accepted` — принят; `rejected` — не принят, автор может прислать
-         *     исправленный; `submitted` — ушёл как обычный отчёт, заявка выполнена; `replaced` — автор прислал другую версию.
+         *     исправленный; `submitted` — ушёл как обычный отчёт, заявка выполнена; `replaced` — автор прислал другую версию;
+         *     `recheck` — автора отключили, назначена повторная проверка другим исполнителем: отчёт и фото сохранены.
          * @enum {string}
          */
-        TaskReportState: "uploading" | "awaiting_worker" | "awaiting_review" | "accepted" | "rejected" | "submitted" | "replaced";
+        TaskReportState: "uploading" | "awaiting_worker" | "awaiting_review" | "accepted" | "rejected" | "submitted" | "replaced" | "recheck";
         /**
          * @description Почему отчёт удержан: содержание изменилось (`content_changed`), работник сделал другое (`other_work`),
          *     заявка у другого исполнителя (`reassigned`), в другой службе (`transferred`), отменена (`cancelled`),
-         *     закрыта (`closed`), уже отмечена выполненной (`already_done`)
+         *     закрыта (`closed`), уже отмечена выполненной (`already_done`),
+         *     автора отключили, пока отчёт отправлялся или ждал его (`author_off`)
          * @enum {string}
          */
-        TaskReportHold: "content_changed" | "other_work" | "reassigned" | "transferred" | "cancelled" | "closed" | "already_done";
+        TaskReportHold: "content_changed" | "other_work" | "reassigned" | "transferred" | "cancelled" | "closed" | "already_done" | "author_off";
         TaskReportChange: {
             /** @enum {string} */
             field: "address" | "premise" | "entrance" | "work_type" | "title" | "description";
@@ -5726,10 +5751,16 @@ export interface components {
             decidedByName?: string | null;
             /** Format: date-time */
             decidedAt?: string | null;
-            /** @description Почему не принят */
+            /** @description Почему не принят или что проверить повторно */
             decisionNote?: string | null;
+            /**
+             * Format: date-time
+             * @description Когда автора отключили после получения отчёта и до решения. Такой отчёт сам не проводится. Дошли не все фото
+             *     (`photosUploaded` меньше `photosExpected`) — отчёт неполный, решение по нему всё равно принимает ответственный.
+             */
+            authorOffAt?: string | null;
             /** @description Что сейчас может сделать вошедший. `correct` — только у последней версии отклонённого отчёта */
-            allowed: ("upload" | "confirm" | "correct" | "take_over" | "opinion" | "accept" | "reject")[];
+            allowed: ("upload" | "confirm" | "correct" | "take_over" | "opinion" | "accept" | "reject" | "recheck")[];
         };
         TaskReportList: {
             items: components["schemas"]["TaskReport"][];
@@ -5805,6 +5836,11 @@ export interface components {
         };
         TaskReportReject: {
             reason: string;
+        };
+        TaskReportRecheck: {
+            assigneeId: components["schemas"]["Id"];
+            /** @description Что проверить. Попадает в записи к задаче */
+            note?: string;
         };
         TaskAssign: {
             assigneeId: components["schemas"]["Id"];
@@ -11538,6 +11574,45 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["TaskReportReject"];
+            };
+        };
+        responses: {
+            /** @description Отчёт после действия */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskReport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    recheckReport: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                reportId: components["parameters"]["ReportId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskReportRecheck"];
             };
         };
         responses: {

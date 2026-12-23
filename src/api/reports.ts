@@ -1,4 +1,5 @@
 import { api } from './client';
+import { loadWorkload } from './load';
 import type { components } from './schema';
 
 type S = components['schemas'];
@@ -24,6 +25,11 @@ export const reports = {
   takeOver: async (id: string, key: string) => take(await api.POST('/task-reports/{reportId}/take-over', p(id, key))),
   opinion: async (id: string, key: string, text: string) => take(await api.POST('/task-reports/{reportId}/opinion', { ...p(id, key), body: { text } })),
   reject: async (id: string, key: string, reason: string) => take(await api.POST('/task-reports/{reportId}/reject', { ...p(id, key), body: { reason } })),
+  recheck: async (id: string, key: string, assigneeId: string, note: string) =>
+    take(await api.POST('/task-reports/{reportId}/recheck', { ...p(id, key), body: { assigneeId, ...(note && { note }) } })),
+  /** Сотрудники службы, где заявка сейчас: служба отчёта могла быть другой. */
+  whoCanRecheck: async (taskId: string) =>
+    loadWorkload(take(await api.GET('/tasks/{taskId}', { params: { path: { taskId } } })).serviceId),
   accept: async (id: string, key: string, currentWork?: CurrentWork) =>
     take(await api.POST('/task-reports/{reportId}/accept', { ...p(id, key), body: currentWork ? { currentWork } : {} })),
 };
