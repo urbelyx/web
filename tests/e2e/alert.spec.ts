@@ -19,6 +19,8 @@ test('новая заявка «нужен человек»: звук и уве�
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/');
   await expect(page.getByRole('tab', { name: /Нужен человек/ })).toBeVisible();
+  // Вкладки видны раньше списка. Новой считается заявка, которой не было в первом ответе, — его и ждём.
+  await expect(page.locator('tbody tr').filter({ hasText: 'ул. Учебная' }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Разрешить уведомления' }).click();
   await expect(page.getByRole('button', { name: 'Разрешить уведомления' })).toBeHidden();
   const before = await page.evaluate(() => (window as unknown as { __beeps: number }).__beeps);
