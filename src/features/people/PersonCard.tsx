@@ -44,7 +44,7 @@ function Active({ p, onSaved }: { p: Person; onSaved: Props['onSaved'] }) {
   return (
     <div className="form">
       <Reason value={reason} set={setReason} />
-      {p.active && <div className="dim">Войти сотрудник не сможет. Его заявки останутся за ним, передайте их заранее.</div>}
+      {p.active && <div className="dim">Войти сотрудник не сможет. Его заявки сами никому не перейдут, передайте их заранее. О непереданных диспетчер получит сигнал.</div>}
       {r.error && <div className="note" role="alert">{r.error}</div>}
       <span className="row2">
         <button className={`btn sm ${p.active ? 'warn' : 'main'}`} disabled={!reason.trim() || r.busy}

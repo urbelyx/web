@@ -37,6 +37,16 @@ test('кто отвечает сейчас: отпуск начальника, �
   await expect(table.locator('tr', { hasText: 'Аварийная' })).toContainText('Принять некому');
 });
 
+test('в службе некому принимать работу: предупреждение здесь и в «Сотрудниках»; отпуск начальника его не вызывает', async ({ page }) => {
+  await open(page, 'org');
+  const warning = page.getByRole('status', { name: 'Некому принимать работу' });
+  await expect(warning).toContainText('Некому принимать работу: Диспетчерская, Аварийная.');
+  await expect(warning).not.toContainText('ЖЭУ № 1');
+  await page.goto('/#/people');
+  await expect(page.getByRole('heading', { name: 'Сотрудники' })).toBeVisible();
+  await expect(warning).toContainText('Некому принимать работу: Диспетчерская, Аварийная.');
+});
+
 test('ответственный: назначить бессрочно, прекратить, утвердить порядок — всё с основанием', async ({ page }) => {
   const m = await open(page, 'org');
   await page.getByRole('button', { name: 'ЖЭУ № 1' }).click();

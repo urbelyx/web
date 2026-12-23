@@ -2,18 +2,17 @@ import { useState } from 'react';
 import { admin } from '../../api/admin';
 import { errorText } from '../../api/errors';
 import { KIND } from '../../api/staff';
-import { standIns, type Responsible, type ResponsiblePerson } from '../../api/standIns';
+import type { Responsible, ResponsiblePerson } from '../../api/standIns';
 import type { Person } from '../../api/types';
 import type { Can } from '../../app/rights';
 import { useLoad } from '../../app/useLoad';
 import { Toast, useToast } from '../../ui/Toast';
+import { NoAcceptor, responsibleOf } from './NoAcceptor';
 import { ServiceCard } from './ServiceCard';
 
 async function load(can: Can) {
   const [services, people] = await Promise.all([admin.services(), can('people.view') ? admin.people() : Promise.resolve<Person[]>([])]);
-  // По одному запросу на службу: их единицы, и каждая отвечает за себя.
-  const now = await Promise.all(services.map((s) => standIns.responsible(s.id).catch(() => null)));
-  return { people, rows: services.map((service, i) => ({ service, now: now[i] ?? null })) };
+  return { people, rows: await responsibleOf(services) };
 }
 
 const away = (p: ResponsiblePerson): string => (p.available ? '' : p.reason === 'offline' ? 'не на связи' : (KIND[p.reason as keyof typeof KIND] ?? 'отсутствует').toLowerCase());
@@ -41,6 +40,7 @@ export function StandInsScreen({ can }: { can: Can }) {
       <div className="content">
         <div className="mainc">
           {data.error != null && <div className="err" role="alert"><span>{errorText(data.error)}</span><button className="btn sm" onClick={() => void data.reload()}>Повторить</button></div>}
+          {d && <NoAcceptor rows={d.rows} />}
           <div className="box">
             <h1 className="h">Замещения</h1>
             <table aria-label="Кто отвечает за службы">

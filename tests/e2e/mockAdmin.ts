@@ -40,6 +40,7 @@ export async function mockAdmin(page: Page, grants: string[]): Promise<AdminMock
       return json({ items: shifts.filter((s) => path.includes(`/${s.serviceId}/`)) });
     }
     if (/^\/services\/s\d+\/duty\/d\d+$/.test(path)) { shifts.splice(shifts.findIndex((s) => path.endsWith(s.id)), 1); return route.fulfill({ status: 204 }); }
+    if (/^\/services\/s\d+\/responsible$/.test(path)) return json({ chiefs: [], deputies: [], acceptors: [{ personId: 'c1', personName: 'Начальников П. П.', available: true, reason: null }] });
     if (/^\/services\/s\d+$/.test(path)) { Object.assign(services.find((s) => path.endsWith(s.id))!, body); return json({}); }
     if (/^\/work-types\/w\d+$/.test(path)) { Object.assign(workTypes.find((w) => path.endsWith(w.id))!, body); return json({}); }
     if (path === '/houses') return json({ items: [{ id: 'h1', addressText: 'ул. Учебная, 1', active: true, entrances: 4, floors: 5 }, { id: 'h2', addressText: 'ул. Учебная, 2', active: true }] });

@@ -6,6 +6,7 @@ import type { Can } from '../../app/rights';
 import { useLoad } from '../../app/useLoad';
 import { Icon } from '../../ui/icons';
 import { Toast, useToast } from '../../ui/Toast';
+import { NoAcceptor, responsibleOf } from '../standins/NoAcceptor';
 import { PersonCard } from './PersonCard';
 import { PendingDevices } from './Devices';
 import { RequiredRoles } from './RequiredRoles';
@@ -13,7 +14,7 @@ import { POSITION, ROLE } from './roles';
 
 async function loadAll() {
   const [people, services] = await Promise.all([admin.people(), admin.services()]);
-  return { people, services, at: Date.now() };
+  return { people, services, responsible: await responsibleOf(services), at: Date.now() };
 }
 export type PeopleData = Awaited<ReturnType<typeof loadAll>>;
 
@@ -56,6 +57,7 @@ export function PeopleScreen({ can }: { can: Can }) {
       <div className="content">
         <div className="mainc">
           {data.error != null && <div className="err" role="alert"><span>{errorText(data.error)}</span><button className="btn sm" onClick={() => void data.reload()}>Повторить</button></div>}
+          {d && <NoAcceptor rows={d.responsible} />}
           {can('people.manage') && <PendingDevices onDone={(t) => saved(t)} />}
           <div className="box">
             <h1 className="h">Сотрудники{d && <span className="dim"> · {list.length}</span>}</h1>
