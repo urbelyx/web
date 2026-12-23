@@ -50,6 +50,21 @@ test('дежурства: смена на сегодня видна, добав�
   await page.screenshot({ path: 'test-results/shots/dezhurstva-1366.png' });
 });
 
+test('дежурства: смену диспетчера можно поставить', async ({ page }) => {
+  const m = await mockAdmin(page, ALL);
+  await page.goto('/#/duty');
+  await expect(page.getByLabel('Служба').locator('option')).toHaveText(['ЖЭУ № 1', 'Аварийная', 'Диспетчерская', 'Все службы и отсутствия']);
+  await expect(page.getByLabel('Служба')).toHaveValue('s1');
+  await page.getByLabel('Служба').selectOption({ label: 'Диспетчерская' });
+  await expect(page.getByText('Дежурного диспетчера в этот день нет.').first()).toBeVisible();
+  await expect(page.getByLabel('Кто').locator('option')).toHaveText(['Иванова Е. П.']);
+  await page.getByRole('button', { name: 'Добавить', exact: true }).click();
+  await expect.poll(() => m.calls.find((c) => c.method === 'POST')?.path).toBe('/services/s0/duty');
+  await expect(page.locator('.shift')).toContainText(['Иванова Е. П.']);
+  await page.getByLabel('Служба').selectOption({ label: 'Все службы и отсутствия' });
+  await expect(page.locator('table.cal tr', { hasText: 'Иванова Е. П.' }).locator('.sh').first()).toContainText('Диспетчерская');
+});
+
 test('службы и сроки: срок вида работ в часах уходит в минутах', async ({ page }) => {
   const m = await mockAdmin(page, ALL);
   await page.setViewportSize({ width: 1366, height: 768 });

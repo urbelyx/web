@@ -7,6 +7,7 @@ import { Classify } from '../actions/Classify';
 import { Referral } from '../actions/Referral';
 import { Resolve } from '../actions/Resolve';
 import { Return } from '../actions/Return';
+import { canWork, Complete, OwnWork } from '../actions/OwnWork';
 import { OutageCheck } from '../actions/OutageCheck';
 import { actions } from '../actions/run';
 import { AskTransfer } from '../actions/AskTransfer';
@@ -15,7 +16,7 @@ import { useRun } from '../actions/useRun';
 import { isEmergency, isOpen } from '../model';
 import type { TasksState } from '../useTasks';
 
-type Mode = '' | 'assign' | 'cancel' | 'resolve' | 'referral' | 'transfer' | 'ask' | 'return';
+type Mode = '' | 'assign' | 'cancel' | 'resolve' | 'referral' | 'transfer' | 'ask' | 'return' | 'complete';
 interface Props { t: Task; st: TasksState; can: Can; onDone: (text: string) => void; onAsked: (text: string) => void }
 
 // Выполнена — подтвердить или вернуть. Права и состояние проверяет ядро; здесь только не показываем лишнего.
@@ -68,13 +69,16 @@ export function Actions({ t, st, can, onDone, onAsked }: Props) {
   if (mode === 'transfer') return <div className="foot"><Transfer {...form} /></div>;
   if (mode === 'ask') return <div className="foot"><AskTransfer {...form} onDone={onAsked} /></div>;
   if (mode === 'return') return <div className="foot"><Return {...form} /></div>;
+  const own = canWork(t, can);
+  if (mode === 'complete' && own) return <div className="foot"><Complete t={t} st={st} onDone={onDone} onBack={back} /></div>;
   if (t.status === 'done') return can.task('tasks.confirm', t) ? <Done t={t} st={st} can={can} onDone={onDone} onReturn={() => setMode('return')} /> : null;
   const canAssign = can.task('tasks.assign', t);
   if (!t.workTypeId && canAssign) return <div className="foot"><Classify t={t} st={st} can={can} onDone={onDone} /><Secondary t={t} st={st} can={can} set={setMode} /></div>;
   const main = canAssign && t.status !== 'in_progress';
   return (
     <div className="foot">
-      {main && <button className="btn main" onClick={() => setMode('assign')}>{t.assigneeId ? 'Отдать другому' : 'Отдать исполнителю'}</button>}
+      {own && <OwnWork t={t} st={st} onDone={onDone} onComplete={() => setMode('complete')} />}
+      {main && <button className={own ? 'btn' : 'btn main'} onClick={() => setMode('assign')}>{t.assigneeId ? 'Отдать другому' : 'Отдать исполнителю'}</button>}
       <Secondary t={t} st={st} can={can} set={setMode} />
     </div>
   );

@@ -111,7 +111,7 @@ export async function mockCore(page: Page, opts: { signedIn?: boolean; fail?: bo
     if (extra) return extra;
     const hist = /^\/tasks\/(t\d+)\/history$/.exec(path);
     if (hist) return json({ items: [{ at: at(-30), action: 'created', actorId: null, actorName: null }, { at: at(-5), action: 'assign', actorId: 'u', actorName: 'Иванова Елена', assigneeName: 'Петров А. С.' }] });
-    const act = /^\/tasks\/(t\d+)\/(classify|assign|cancel|confirm|resolve|transfer|return)$/.exec(path);
+    const act = /^\/tasks\/(t\d+)\/(classify|assign|start|complete|cancel|confirm|resolve|transfer|return)$/.exec(path);
     if (act) {
       const x = m.tasks.find((y) => y.id === act[1])!;
       const body = route.request().postDataJSON?.() ?? {};
@@ -120,6 +120,7 @@ export async function mockCore(page: Page, opts: { signedIn?: boolean; fail?: bo
       const closed = { closedAt: new Date().toISOString() };
       if (act[2] === 'classify') Object.assign(x, { workTypeId: body.workTypeId, serviceId: body.serviceId ?? S.jeu1, needsAttention: false, attentionReason: null });
       if (act[2] === 'assign') Object.assign(x, { assigneeId: body.assigneeId, status: 'assigned' });
+      if (act[2] === 'start' || act[2] === 'complete') Object.assign(x, act[2] === 'start' ? { status: 'in_progress' } : { status: 'done', resultNote: body.note });
       if (act[2] === 'cancel') Object.assign(x, { status: 'cancelled', cancelReason: body.reason, ...closed });
       if (act[2] === 'resolve') Object.assign(x, { status: 'closed', resolution: body.kind, resultNote: body.note, ...closed });
       if (act[2] === 'transfer') Object.assign(x, { serviceId: body.serviceId, assigneeId: null, status: 'new', transferReason: body.reason });

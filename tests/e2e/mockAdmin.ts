@@ -12,7 +12,7 @@ export interface AdminMock { calls: { method: string; path: string; body: unknow
 export async function mockAdmin(page: Page, grants: string[]): Promise<AdminMock> {
   const m: AdminMock = { calls: [] };
   const services = [svc('s0', 'Диспетчерская', true), svc('s1', 'ЖЭУ № 1'), svc('s2', 'Аварийная')];
-  const people: (ReturnType<typeof person> & { lockedUntil?: string | null })[] = [{ ...person('p1', 'Петров А. С.', 's1'), lockedUntil: new Date(Date.now() + 10 * 60000).toISOString() }, person('p2', 'Хасанов Т. М.', 's1', false)];
+  const people: (ReturnType<typeof person> & { lockedUntil?: string | null })[] = [{ ...person('p1', 'Петров А. С.', 's1'), lockedUntil: new Date(Date.now() + 10 * 60000).toISOString() }, person('p2', 'Хасанов Т. М.', 's1', false), person('p9', 'Иванова Е. П.', 's0')];
   const workTypes = [{ id: 'w1', orgId: 'o', code: 'hot', title: 'Нет горячей воды', dueMinutes: 4320, serviceId: null, notification: false, overHouse: false, specialties: [] as string[], universal: false, complexity: 2 }];
   const topics = [{ code: 'meter_readings', title: 'Как передать показания', hint: null, answer: null, buttons: [], status: 'draft', updatedAt: '2026-12-01T00:00:00Z' }];
   const links = [{ houseId: 'h1', serviceId: 's1' }, { houseId: 'h9', serviceId: 's1' }];
@@ -36,7 +36,7 @@ export async function mockAdmin(page: Page, grants: string[]): Promise<AdminMock
     if (/^\/people\/p\d+\/credentials$/.test(path)) { people.find((p) => path.includes(`/${p.id}/`))!.hasLogin = true; return route.fulfill({ status: 204 }); }
     if (/^\/people\/p\d+$/.test(path)) { Object.assign(people.find((p) => path.endsWith(p.id))!, body); return json({}); }
     if (/^\/services\/s\d+\/duty$/.test(path)) {
-      if (method === 'POST') { shifts.push({ id: `d${shifts.length + 1}`, serviceId: 's1', ...body }); return json({}, 201); }
+      if (method === 'POST') { shifts.push({ id: `d${shifts.length + 1}`, serviceId: path.split('/')[2]!, ...body }); return json({}, 201); }
       return json({ items: shifts.filter((s) => path.includes(`/${s.serviceId}/`)) });
     }
     if (/^\/services\/s\d+\/duty\/d\d+$/.test(path)) { shifts.splice(shifts.findIndex((s) => path.endsWith(s.id)), 1); return route.fulfill({ status: 204 }); }

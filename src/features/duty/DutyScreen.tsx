@@ -12,7 +12,8 @@ import { useRun } from '../tasks/actions/useRun';
 
 async function loadBase() {
   const [services, people] = await Promise.all([admin.services(), admin.people().catch((): Person[] => [])]);
-  return { services: services.filter((s) => !s.isDefault), people };
+  // Диспетчерская (служба по умолчанию) тоже дежурит, ставим её последней: чаще правят смены участков.
+  return { services: [...services].sort((a, b) => Number(a.isDefault) - Number(b.isDefault)), people };
 }
 
 // Смены выбранной службы за неделю; перечитываются при смене службы или недели и раз в минуту.
@@ -37,9 +38,9 @@ function Remove({ serviceId, shiftId, onDone }: { serviceId: string; shiftId: st
   return <button className="lnk" title={r.error || 'Убрать смену'} disabled={r.busy} onClick={() => void r.run(() => admin.removeShift(serviceId, shiftId), onDone)}>Убрать</button>;
 }
 
-interface DaysProps { days: ReturnType<typeof byDay>; now: number; name: (id: string) => string; edit: boolean; service: string; onChange: (t: string) => void }
+interface DaysProps { days: ReturnType<typeof byDay>; now: number; name: (id: string) => string; edit: boolean; service: string; dispatch: boolean; onChange: (t: string) => void }
 
-function Days({ days, now, name, edit, service, onChange: changed }: DaysProps) {
+function Days({ days, now, name, edit, service, dispatch, onChange: changed }: DaysProps) {
   return (
             <div className="days">
               {days.map(({ day, items }) => (
@@ -54,7 +55,7 @@ function Days({ days, now, name, edit, service, onChange: changed }: DaysProps) 
                         {edit && <Remove serviceId={service} shiftId={s.id} onDone={() => changed('Смена убрана')} />}
                       </div>
                     );
-                  }) : <div className="dim">Никого. Новые заявки этой службы будут ждать в «Нужен человек».</div>}
+                  }) : <div className="dim">{dispatch ? 'Никого. Дежурного диспетчера в этот день нет.' : 'Никого. Новые заявки этой службы будут ждать в «Нужен человек».'}</div>}
                 </section>
               ))}
             </div>
@@ -94,7 +95,7 @@ export function DutyScreen({ can }: { can: Can }) {
           <div className="box">
             <h1 className="h">Дежурства</h1>
             {all && base.data ? <Calendar key={from} services={base.data.services} people={base.data.people} from={from} />
-              : <Days days={days} now={shifts.at} name={name} edit={edit} service={service} onChange={changed} />}
+              : <Days days={days} now={shifts.at} name={name} edit={edit} service={service} dispatch={!!base.data?.services.find((s) => s.id === service)?.isDefault} onChange={changed} />}
           </div>
         </div>
       </div>
