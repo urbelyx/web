@@ -1,5 +1,5 @@
 {
-  "contract": "0.38.0",
+  "contract": "0.41.0",
   "permissions": [
     {
       "code": "self.view",
@@ -28,6 +28,14 @@
     {
       "code": "tasks.assign",
       "title": "Назначать и переназначать исполнителя",
+      "scopes": [
+        "service",
+        "org"
+      ]
+    },
+    {
+      "code": "tasks.handover",
+      "title": "Передавать задачи между службами (service — просить и отвечать за свою службу, org — решать споры)",
       "scopes": [
         "service",
         "org"
@@ -244,6 +252,10 @@
           "scope": "org"
         },
         {
+          "permission": "tasks.handover",
+          "scope": "org"
+        },
+        {
           "permission": "tasks.resolve",
           "scope": "org"
         },
@@ -325,6 +337,10 @@
         },
         {
           "permission": "tasks.assign",
+          "scope": "service"
+        },
+        {
+          "permission": "tasks.handover",
           "scope": "service"
         },
         {
@@ -552,6 +568,7 @@
         "tasks.view",
         "tasks.create",
         "tasks.assign",
+        "tasks.handover",
         "tasks.confirm",
         "tasks.resolve",
         "tasks.cancel",
@@ -698,6 +715,13 @@
       "method": "DELETE",
       "path": "/me/sessions/{sessionId}",
       "permission": "self.view",
+      "public": false
+    },
+    {
+      "operationId": "listMyOffers",
+      "method": "GET",
+      "path": "/me/offers",
+      "permission": "tasks.complete",
       "public": false
     },
     {
@@ -1268,6 +1292,55 @@
       "public": false
     },
     {
+      "operationId": "requestHandover",
+      "method": "POST",
+      "path": "/tasks/{taskId}/handovers",
+      "permission": "tasks.handover",
+      "public": false
+    },
+    {
+      "operationId": "listHandovers",
+      "method": "GET",
+      "path": "/handovers",
+      "permission": "tasks.view",
+      "public": false
+    },
+    {
+      "operationId": "listHandoverServices",
+      "method": "GET",
+      "path": "/handovers/services",
+      "permission": "tasks.handover",
+      "public": false
+    },
+    {
+      "operationId": "acceptHandover",
+      "method": "POST",
+      "path": "/handovers/{handoverId}/accept",
+      "permission": "tasks.handover",
+      "public": false
+    },
+    {
+      "operationId": "declineHandover",
+      "method": "POST",
+      "path": "/handovers/{handoverId}/decline",
+      "permission": "tasks.handover",
+      "public": false
+    },
+    {
+      "operationId": "withdrawHandover",
+      "method": "POST",
+      "path": "/handovers/{handoverId}/withdraw",
+      "permission": "tasks.handover",
+      "public": false
+    },
+    {
+      "operationId": "settleHandover",
+      "method": "POST",
+      "path": "/handovers/{handoverId}/settle",
+      "permission": "tasks.handover",
+      "public": false
+    },
+    {
       "operationId": "transferTask",
       "method": "POST",
       "path": "/tasks/{taskId}/transfer",
@@ -1286,6 +1359,34 @@
       "method": "POST",
       "path": "/tasks/{taskId}/take",
       "permission": "tasks.complete",
+      "public": false
+    },
+    {
+      "operationId": "listTaskOffers",
+      "method": "GET",
+      "path": "/tasks/{taskId}/offers",
+      "permission": "tasks.assign",
+      "public": false
+    },
+    {
+      "operationId": "acceptTaskOffer",
+      "method": "POST",
+      "path": "/tasks/{taskId}/offer/accept",
+      "permission": "tasks.complete",
+      "public": false
+    },
+    {
+      "operationId": "declineTaskOffer",
+      "method": "POST",
+      "path": "/tasks/{taskId}/offer/decline",
+      "permission": "tasks.complete",
+      "public": false
+    },
+    {
+      "operationId": "setTaskComplexity",
+      "method": "PUT",
+      "path": "/tasks/{taskId}/complexity",
+      "permission": "tasks.resolve",
       "public": false
     },
     {

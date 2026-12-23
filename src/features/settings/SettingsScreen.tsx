@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { errorText } from '../../api/errors';
 import { stek, type OrgSettings } from '../../api/stek';
 import { useLoad } from '../../app/useLoad';
-import { ChatLimits } from './ChatLimits';
+import { CHATS, HANDOVER, Limits } from './Limits';
 import { Toast, useToast } from '../../ui/Toast';
 import { BotHours } from './Hours';
 import { SignalRulesForm } from './SignalRules';
@@ -65,7 +65,10 @@ export function SettingsScreen() {
             <p className="dim">Сначала всё выключено. Включайте только по решению руководителя.</p>
             {!data.data ? <div className="empty">Загрузка…</div>
               : FLAGS.map((f) => <Row key={`${f.key}:${String(data.data?.[f.key])}`} f={f} value={!!data.data?.[f.key]} onSaved={(t) => { toast.say(t); void data.reload(); }} />)}
-            {data.data?.houseChats && <ChatLimits key={JSON.stringify(data.data)} s={data.data} onSaved={(t) => { toast.say(t); void data.reload(); }} />}
+            {data.data?.houseChats && <Limits key={JSON.stringify(data.data)} s={data.data} fields={CHATS} title="Пороги домовых чатов" said="Пороги домовых чатов сохранены" onSaved={(t) => { toast.say(t); void data.reload(); }} />}
+            {data.data && <div className="flag"><div><b>Передача заявки в другую службу</b>
+              <p className="dim small">Сколько ждать ответа службы, которую попросили. Не ответила в срок — решает диспетчер.</p></div>
+              <Limits key={JSON.stringify(data.data)} s={data.data} fields={HANDOVER} title="Срок ответа на передачу" said="Сроки ответа сохранены" onSaved={(t) => { toast.say(t); void data.reload(); }} /></div>}
             {data.data?.botHours && <BotHours key={JSON.stringify(data.data.botHours)} value={data.data.botHours} onSaved={(t) => { toast.say(t); void data.reload(); }} />}
           </div>
           {data.data?.signalRules && <SignalRulesForm key={JSON.stringify(data.data.signalRules)} value={data.data.signalRules} onSaved={(t) => { toast.say(t); void data.reload(); }} />}
