@@ -16,7 +16,7 @@ async function loadBase(t: Task) {
   return { list: [...list].sort((a, b) => Number(b.id === first) - Number(a.id === first)), pass: canPassTo(house), first };
 }
 
-function Why({ kind, p, pass }: { kind: Kind; p: Partner; pass: Set<string> }) {
+function Why({ kind, p, pass }: { kind: Kind; p: Partner; pass: Set<string | null> }) {
   if (kind === 'contacts') {
     return contactReady(p) ? <div className="note" role="status">Продиктуйте жителю: {p.title}, {p.phone}{p.hours ? `, ${p.hours}` : ''}</div>
       : <div className="note">Телефон этой организации не заполнен или не проверен. Его вносит администратор в разделе «Организации».</div>;

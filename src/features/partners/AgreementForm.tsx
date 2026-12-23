@@ -32,6 +32,8 @@ function WorkTypes({ all, picked, onChange }: { all: WorkType[]; picked: string[
   );
 }
 
+const OURS = 'ours';
+
 interface Props { list: Partner[]; services: Service[]; workTypes: WorkType[]; onSaved: (t: string) => void; onBack: () => void }
 
 export function AgreementForm({ list, services, workTypes, onSaved, onBack }: Props) {
@@ -40,18 +42,19 @@ export function AgreementForm({ list, services, workTypes, onSaved, onBack }: Pr
   const [works, setWorks] = useState<string[] | null>(null);
   const r = useRun();
   const set = (x: Partial<AgreementInput>) => setV({ ...v, ...x });
+  const ours = v.partnerId === null;
   const us = v.performer === 'us';
-  const ok = !!v.partnerId && !!v.basis.trim() && !!v.validFrom && (v.houses !== 'listed' || picked.length > 0) && (works === null || works.length > 0) && (!v.validTo || v.validTo >= v.validFrom);
+  const ok = (ours ? !!v.serviceId : !!v.partnerId) && !!v.basis.trim() && !!v.validFrom && (v.houses !== 'listed' || picked.length > 0) && (works === null || works.length > 0) && (!v.validTo || v.validTo >= v.validFrom);
   const save = () => r.run(() => partners.agree({
     ...v, basis: v.basis.trim(), workTypeIds: works, handoverAllowed: !us && v.handoverAllowed,
     ...(us ? { serviceId: v.serviceId ?? null } : { serviceId: undefined }), ...(v.houses === 'listed' ? { houseIds: picked.map((h) => h.id) } : {}),
   }), () => onSaved('Договорённость записана'));
   return (
     <div className="form pform">
-      <label>Организация<select value={v.partnerId} onChange={(e) => set({ partnerId: e.target.value })}><option value="">Выберите</option>{list.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select></label>
-      <label>Кто делает работу<select value={v.performer} onChange={(e) => set({ performer: e.target.value as AgreementInput['performer'], houses: 'partner' })}><option value="partner">Эта организация</option><option value="us">Наша служба на её домах</option></select></label>
-      {us && <label>Наша служба<select value={v.serviceId ?? ''} onChange={(e) => set({ serviceId: e.target.value || null })}><option value="">участок, указанный у дома</option>{services.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</select></label>}
-      <label>На каких домах<select value={v.houses} onChange={(e) => set({ houses: e.target.value as AgreementInput['houses'] })}><option value="partner">Все дома этой организации</option>{!us && <option value="own">Все наши дома</option>}<option value="listed">Дома по списку</option></select></label>
+      <label>Организация<select value={v.partnerId ?? OURS} onChange={(e) => set(e.target.value === OURS ? { partnerId: null, performer: 'us', houses: 'listed', handoverAllowed: false } : { partnerId: e.target.value, ...(ours ? { performer: 'partner', serviceId: null, houses: 'partner' } : {}) })}><option value="">Выберите</option><option value={OURS}>Наша организация, свои дома</option>{list.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select></label>
+      {!ours && <label>Кто делает работу<select value={v.performer} onChange={(e) => set({ performer: e.target.value as AgreementInput['performer'], houses: 'partner' })}><option value="partner">Эта организация</option><option value="us">Наша служба на её домах</option></select></label>}
+      {us && <label>Наша служба<select value={v.serviceId ?? ''} onChange={(e) => set({ serviceId: e.target.value || null })}><option value="">{ours ? 'Выберите' : 'участок, указанный у дома'}</option>{services.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</select></label>}
+      <label>На каких домах<select value={v.houses} onChange={(e) => set({ houses: e.target.value as AgreementInput['houses'] })}>{!ours && <option value="partner">Все дома этой организации</option>}{(ours || !us) && <option value="own">Все наши дома</option>}<option value="listed">Дома по списку</option></select></label>
       {v.houses === 'listed' && <HouseList picked={picked} onChange={setPicked} />}
       <WorkTypes all={workTypes} picked={works} onChange={setWorks} />
       <label className="chk"><input type="checkbox" checked={v.emergencyOnly} onChange={(e) => set({ emergencyOnly: e.target.checked, handoverAllowed: false })} /> Только аварии</label>

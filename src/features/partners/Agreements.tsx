@@ -24,7 +24,7 @@ function Row({ a, services, workTypes, onSaved }: Refs & { a: Agreement; onSaved
   const who = a.performer === 'partner' ? a.partnerTitle : (services.find((s) => s.id === a.serviceId)?.title ?? 'наш участок по дому');
   return (
     <tr className={over ? 'off' : ''}>
-      <td><b>{a.partnerTitle}</b><small>{where(a)}</small></td>
+      <td><b>{a.partnerTitle ?? 'Наша организация'}</b><small>{where(a)}</small></td>
       <td><b>{who}</b><small>{works(a, workTypes)}</small>{a.handoverAllowed && <small>принимает обращения от нас</small>}</td>
       <td>с {day(a.validFrom)}{a.validTo ? ` по ${day(a.validTo)}` : ', без срока'}{over && <small>закончилась</small>}{r.error && <small className="t-late">{r.error}</small>}</td>
       <td>{a.basis}</td>
@@ -42,7 +42,7 @@ export function Agreements({ items, list, services, workTypes, onSaved }: Refs &
   return (
     <div className="box">
       <h1 className="h">Кто на каких домах работает</h1>
-      <p className="hint">Чей дом и кто на нём работает — разные вещи. Записывайте только подтверждённое: передачи из СТЭК договорённостью не считаются. Запись не правится, её заканчивают датой и заводят новую.</p>
+      <p className="hint">Чей дом и кто на нём работает — разные вещи. Для своего дома можно задать службу на отдельные виды работ, остальное идёт его участку. Записывайте только подтверждённое: передачи из СТЭК договорённостью не считаются. Запись не правится, её заканчивают датой и заводят новую.</p>
       <table>
         <thead><tr><th>Организация и дома</th><th>Кто работает</th><th>Срок</th><th>Основание</th><th style={{ width: 230 }} /></tr></thead>
         <tbody>
@@ -51,7 +51,7 @@ export function Agreements({ items, list, services, workTypes, onSaved }: Refs &
         </tbody>
       </table>
       <div className={add ? 'formbox' : 'addrow'}>{add ? <AgreementForm list={list} services={services} workTypes={workTypes} onBack={() => setAdd(false)} onSaved={(t) => { setAdd(false); onSaved(t); }} />
-        : <button className="btn sm" disabled={!list.length} onClick={() => setAdd(true)}>Добавить договорённость</button>}</div>
+        : <button className="btn sm" onClick={() => setAdd(true)}>Добавить договорённость</button>}</div>
     </div>
   );
 }

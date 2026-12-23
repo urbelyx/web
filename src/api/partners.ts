@@ -44,5 +44,5 @@ export const handOver = (t: Task, key: string, body: Omit<HandoverInput, 'expect
 /** Телефон заполнен и проверен: только такой можно дать жителю. */
 export const contactReady = (p: Partner) => !!p.phone && !!p.contactCheckedAt;
 /** Кому сейчас можно передать обращение по этому дому и виду работ. */
-export const canPassTo = (s: HouseStanding | null) =>
+export const canPassTo = (s: HouseStanding | null): Set<string | null> =>
   new Set((s?.serving ?? []).filter((a) => a.performer === 'partner' && a.handoverAllowed && !a.emergencyOnly).map((a) => a.partnerId));

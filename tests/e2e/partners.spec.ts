@@ -78,7 +78,7 @@ test('администратор ведёт организации и догов
     m.calls.push({ method: r.method(), path, body });
     if (path === '/partners' && r.method() === 'GET') return route.fulfill({ json: { items: list } });
     if (path.startsWith('/partners/')) { Object.assign(list[0]!, body, { contactCheckedAt: body.contactChecked ? '2026-12-23T00:00:00Z' : null }); return route.fulfill({ json: list[0] }); }
-    if (r.method() === 'POST') { deals.push({ ...agreement, ...body, serviceId: body.serviceId ?? null, houseIds: body.houseIds ?? [] }); return route.fulfill({ status: 201, json: deals[0] }); }
+    if (r.method() === 'POST') { deals.push({ ...agreement, id: `a${deals.length + 1}`, ...body, serviceId: body.serviceId ?? null, houseIds: body.houseIds ?? [] }); return route.fulfill({ status: 201, json: deals.at(-1) }); }
     return route.fulfill({ json: { items: deals } });
   });
   await page.setViewportSize({ width: 1366, height: 900 });
@@ -105,5 +105,14 @@ test('администратор ведёт организации и догов
   await expect.poll(() => m.calls.find((c) => c.method === 'POST' && c.path === '/agreements')?.body)
     .toMatchObject({ partnerId: 'o1', performer: 'us', serviceId: 's2', houses: 'listed', houseIds: ['h2'], workTypeIds: ['w1'], handoverAllowed: false });
   await expect(page.getByText('дома по списку: 1')).toBeVisible();
+  // Свой дом: наша служба на вид работ, без другой организации.
+  await page.getByRole('button', { name: 'Добавить договорённость' }).click();
+  await page.locator('.pform select').first().selectOption({ label: 'Наша организация, свои дома' });
+  await page.locator('.pform select').nth(1).selectOption({ label: 'Аварийная' });
+  await page.locator('.pform select').nth(2).selectOption('own');
+  await page.getByLabel('Основание').fill('приказ');
+  await page.getByRole('button', { name: 'Записать' }).click();
+  await expect.poll(() => m.calls.filter((c) => c.method === 'POST' && c.path === '/agreements')[1]?.body)
+    .toMatchObject({ partnerId: null, performer: 'us', serviceId: 's2', houses: 'own', workTypeIds: null });
   if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-list.png` });
 });

@@ -2498,6 +2498,7 @@ export interface paths {
         /**
          * Записать договорённость
          * @description `performer=us` — наша служба работает на домах партнёра: обычные заявки по этим домам и видам работ идут ей.
+         *     Без `partnerId` — то же для своих домов: такая запись важнее участка из карточки дома, но не важнее передачи в Аварийную и Электрослужбу.
          *     `performer=partner` — работу делает партнёр: диспетчер видит его в карточке, а при `handoverAllowed` может передать ему обращение.
          *     Записанная договорённость не правится: её закрывают датой и заводят новую, чтобы история осталась.
          */
@@ -4986,8 +4987,9 @@ export interface components {
         };
         Agreement: {
             id: components["schemas"]["Id"];
-            partnerId: components["schemas"]["Id"];
-            partnerTitle: string;
+            /** @description Пусто — наша организация */
+            partnerId: components["schemas"]["Id"] | null;
+            partnerTitle: string | null;
             /** @enum {string} */
             performer: "us" | "partner";
             serviceId: components["schemas"]["Id"] | null;
@@ -5084,7 +5086,8 @@ export interface components {
             items: components["schemas"]["Agreement"][];
         };
         AgreementInput: {
-            partnerId: components["schemas"]["Id"];
+            /** @description Чьи дома; при `performer=partner` — кто работает. Пусто — наша организация, наша служба на своих домах (нужны `performer=us` и `serviceId`, дома `own` или `listed`) */
+            partnerId?: components["schemas"]["Id"] | null;
             /**
              * @description Кто фактически делает работу — наша служба или партнёр. Одна наша служба может работать на домах нескольких организаций
              * @enum {string}
