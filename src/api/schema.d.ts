@@ -1876,6 +1876,200 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tasks/{taskId}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Отчёты по задаче
+         * @description Всем, кто видит задачу: удержанные, принятые и отклонённые, со всеми версиями.
+         */
+        get: operations["listTaskReports"];
+        put?: never;
+        /**
+         * Отправить отчёт о выполнении
+         * @description Отчёт сохраняется, даже если задачу изменили, передали, отменили или закрыли, пока у работника не было сети.
+         *     Прислать может исполнитель и тот, кто был исполнителем: по своему прежнему назначению, один отчёт. Доступа к самой
+         *     задаче это не возвращает. Прежнее назначение ядро проверяет по журналу.
+         *     Решает ядро, когда пришли все фото: содержание не менялось — обычный отчёт (`submitted`, задача выполнена); изменились
+         *     адрес, квартира, подъезд, вид работ или текст задания — `awaiting_worker`; задача уже не у автора — `awaiting_review`.
+         *     Повтор с тем же `id` второй отчёт не создаёт и возвращает сохранённый; другие данные с тем же `id` — 409 `report_id_reused`.
+         *     Отклонённый отчёт исправляется новым отчётом с новым `id`: это следующая версия. Уже есть принятый или ждущий решения — 409 `report_exists`.
+         */
+        post: operations["createTaskReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/task-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Отчёты, которые ждут */
+        get: operations["listReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/task-reports/{reportId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Один отчёт
+         * @description Автору — всегда, остальным — если видят задачу или отчёт из их службы.
+         */
+        get: operations["getReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/task-reports/{reportId}/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Снимок из отчёта */
+        get: operations["getReportPhoto"];
+        /**
+         * Дослать фото отчёта
+         * @description Тело — сам снимок, до 8 МБ. Номер фото должен быть в `photoIds` отчёта. Повтор того же снимка ничего не меняет,
+         *     другой снимок с тем же номером — 409. С последним фото ядро решает, что делать с отчётом.
+         */
+        put: operations["putReportPhoto"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/task-reports/{reportId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Работник: сделал эту работу или другое
+         * @description Отчёт в `awaiting_worker`. «Сделал эту работу» — отчёт уходит как обычный. «Сделал другое» — на разбор.
+         *     Задачу изменили ещё раз — 409 `task_changed_again`: перечитать отчёт и подтвердить заново. Задачу успели передать,
+         *     отменить или закрыть — отчёт уходит на разбор.
+         */
+        post: operations["confirmReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/task-reports/{reportId}/take-over": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Забрать на разбор неподтверждённый отчёт
+         * @description Мастер или начальник службы, когда работник не отвечает.
+         */
+        post: operations["takeOverReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/task-reports/{reportId}/opinion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Заключение мастера по отчёту
+         * @description Решения не принимает и задачу не закрывает.
+         */
+        post: operations["addReportOpinion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/task-reports/{reportId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Принять отчёт
+         * @description Только тот, кому поручена приёмка в службе, где задача сейчас. Свой отчёт и отчёт по задаче, где решающий сам
+         *     исполнитель, принять нельзя (403 `own_work`). Пришли не все фото — 409 `photos_incomplete`.
+         *     Открытая задача закрывается этим отчётом, кроме двух случаев: работник сделал другое — задача остаётся как есть;
+         *     нынешний исполнитель приступил — решает поле `currentWork`. Отменённая и закрытая задача статус не меняет.
+         */
+        post: operations["acceptReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/task-reports/{reportId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Не принять отчёт
+         * @description Автор узнаёт причину и может прислать исправленную версию.
+         */
+        post: operations["rejectReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tasks/{taskId}/assign": {
         parameters: {
             query?: never;
@@ -4709,6 +4903,8 @@ export interface components {
              *     note (промежуточный отчёт; текст — в `GET /tasks/{taskId}/notes`), edit (исправили адрес или описание),
              *     offered (предложили исполнителям), offer_declined (отказ), offers_closed (предложения отозваны),
              *     dispatch_waiting (ждёт начала смены), dispatch_alerted (подбору нужен человек), complexity (поправили сложность),
+             *     report_received, report_held, report_confirmed, report_other_work, report_taken, report_opinion, report_accepted,
+             *     report_rejected (отчёт с телефона, см. `GET /tasks/{taskId}/reports`),
              *     triage, triage_release (взяли на разбор, вернули), signal_accepted, signal_released, signal_handover (сигнал приняли,
              *     передали, передан со сменой), emergency_confirmed, emergency_dismissed
              */
@@ -4757,6 +4953,17 @@ export interface components {
             authorName: string | null;
             /** Format: date-time */
             createdAt: string;
+            /**
+             * Format: uuid
+             * @description Отчёт с телефона, из которого сделана запись
+             */
+            reportId?: string | null;
+            /** Format: date-time */
+            performedAt?: string | null;
+            /** Format: date-time */
+            composedAt?: string | null;
+            /** Format: date-time */
+            sentAt?: string | null;
         };
         TaskNoteList: {
             /** @description Старые сверху */
@@ -4863,9 +5070,100 @@ export interface components {
             /** @description Сколько фото можно приложить к одной задаче */
             limit: number;
         };
-        TaskAssign: {
-            assigneeId: components["schemas"]["Id"];
-            expectedVersion?: components["schemas"]["ExpectedVersion"];
+        /**
+         * @description `uploading` — пришли не все фото; `awaiting_worker` — содержание заявки изменилось, ждём подтверждения работника;
+         *     `awaiting_review` — ждёт решения ответственного; `accepted` — принят; `rejected` — не принят, автор может прислать
+         *     исправленный; `submitted` — ушёл как обычный отчёт, заявка выполнена; `replaced` — автор прислал другую версию.
+         * @enum {string}
+         */
+        TaskReportState: "uploading" | "awaiting_worker" | "awaiting_review" | "accepted" | "rejected" | "submitted" | "replaced";
+        /**
+         * @description Почему отчёт удержан: содержание изменилось (`content_changed`), работник сделал другое (`other_work`),
+         *     заявка у другого исполнителя (`reassigned`), в другой службе (`transferred`), отменена (`cancelled`),
+         *     закрыта (`closed`), уже отмечена выполненной (`already_done`)
+         * @enum {string}
+         */
+        TaskReportHold: "content_changed" | "other_work" | "reassigned" | "transferred" | "cancelled" | "closed" | "already_done";
+        TaskReportChange: {
+            /** @enum {string} */
+            field: "address" | "premise" | "entrance" | "work_type" | "title" | "description";
+            from: string | null;
+            to: string | null;
+        };
+        TaskReportPhoto: {
+            id: components["schemas"]["Id"];
+            uploaded: boolean;
+        };
+        /**
+         * @description Событие в порядке времени. Время с часами `phone` сообщил телефон, оно может быть неточным. Ядро не делает вывода,
+         *     что работа выполнена до передачи: работник мог о ней не знать.
+         */
+        TaskReportEvent: {
+            /** @enum {string} */
+            event: "assigned" | "performed" | "composed" | "sent" | "received" | "photos_received" | "content_changed" | "reassigned" | "transferred" | "cancelled" | "closed";
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            clock: "phone" | "server";
+        };
+        TaskReport: {
+            id: components["schemas"]["Id"];
+            taskId: components["schemas"]["Id"];
+            taskNumber: number;
+            workTypeTitle?: string | null;
+            authorId: components["schemas"]["Id"];
+            authorName?: string | null;
+            serviceId: components["schemas"]["Id"];
+            /** @description Служба работника, когда заявка была у него */
+            serviceName?: string | null;
+            chainId: components["schemas"]["Id"];
+            /** @description Версия отчёта. Исправление после отказа — новая версия с тем же chainId, прежние не меняются */
+            revision: number;
+            text?: string | null;
+            fieldResult?: {
+                [key: string]: unknown;
+            } | null;
+            state: components["schemas"]["TaskReportState"];
+            holdReason?: components["schemas"]["TaskReportHold"] | null;
+            /** @description Что изменилось в заявке. Бывшему исполнителю не отдаётся */
+            changes?: components["schemas"]["TaskReportChange"][];
+            /** @description Метка нынешнего содержания заявки для `confirm`. Бывшему исполнителю не отдаётся */
+            contentStamp?: string | null;
+            /** @description Что сделано вместо указанного в заявке. Такой отчёт при принятии заявку не закрывает */
+            otherWork?: string | null;
+            photos: components["schemas"]["TaskReportPhoto"][];
+            photosExpected: number;
+            photosUploaded: number;
+            /** Format: date-time */
+            performedAt: string;
+            /** Format: date-time */
+            composedAt: string;
+            /** Format: date-time */
+            sentAt: string;
+            /** Format: date-time */
+            receivedAt: string;
+            /** @description На сколько часы сервера впереди часов телефона при отправке */
+            clockSkewSeconds?: number;
+            /** @description В общем списке `GET /task-reports` не отдаётся, как и `currentWorkStarted` */
+            timeline?: components["schemas"]["TaskReportEvent"][];
+            /** @description Нынешний исполнитель уже приступил — при принятии нужно решение `currentWork` */
+            currentWorkStarted?: boolean;
+            /** @description Заключение мастера */
+            opinion?: string | null;
+            opinionByName?: string | null;
+            /** Format: date-time */
+            opinionAt?: string | null;
+            decidedByName?: string | null;
+            /** Format: date-time */
+            decidedAt?: string | null;
+            /** @description Почему не принят */
+            decisionNote?: string | null;
+            /** @description Что сейчас может сделать вошедший. `correct` — только у последней версии отклонённого отчёта */
+            allowed: ("upload" | "confirm" | "correct" | "take_over" | "opinion" | "accept" | "reject")[];
+        };
+        TaskReportList: {
+            items: components["schemas"]["TaskReport"][];
+            total: number;
         };
         /** @description Результат электромонтёра — вместе с отметкой «выполнено» */
         FieldResult: {
@@ -4874,6 +5172,73 @@ export interface components {
             meterReading?: string;
             /** @description Номер пломбы; обязателен при отключении с outcome=done */
             sealNumber?: string;
+        };
+        /**
+         * @description Какой работник видел заявку, когда составлял отчёт. Ядро само сравнивает это с заявкой сейчас.
+         *     Срок, приоритет и комментарии сюда не входят: их изменение отчёт не задерживает.
+         */
+        TaskSeen: {
+            title: string;
+            /** Format: uuid */
+            workTypeId?: string | null;
+            workTypeTitle?: string | null;
+            address: {
+                text: string;
+                premise?: string | null;
+                entrance?: string | null;
+            };
+            description?: string | null;
+        };
+        TaskReportInput: {
+            id: components["schemas"]["Id"];
+            /** @description Что сделано */
+            text?: string | null;
+            fieldResult?: components["schemas"]["FieldResult"];
+            /**
+             * @description Все фото отчёта. Номера создаёт телефон. Фото, которых ещё нет на сервере, досылаются
+             *     `PUT /task-reports/{reportId}/photos/{photoId}`; пока пришли не все, отчёт в состоянии `uploading`
+             */
+            photoIds: components["schemas"]["Id"][];
+            seen?: components["schemas"]["TaskSeen"];
+            /**
+             * Format: date-time
+             * @description Когда выполнена работа (строка «Когда выполнено», указывает работник)
+             */
+            performedAt: string;
+            /**
+             * Format: date-time
+             * @description Когда составлен отчёт, по часам телефона
+             */
+            composedAt: string;
+            /**
+             * Format: date-time
+             * @description Когда телефон отправил этот запрос, по его часам. При повторе может быть другим
+             */
+            sentAt: string;
+        };
+        TaskReportConfirm: {
+            /** @description Из отчёта, который видел работник. Заявку успели изменить ещё раз — 409 `task_changed_again` */
+            contentStamp: string;
+            /** @description «Сделал другое» — что именно. Без него — «Сделал эту работу» */
+            otherWork?: string;
+        };
+        TaskReportText: {
+            text: string;
+        };
+        TaskReportAccept: {
+            /**
+             * @description Что с работой нынешнего исполнителя, если он уже приступил: закрыть заявку этим отчётом или продолжать.
+             *     Не указано, а исполнитель приступил — 409 `current_work_decision_required`
+             * @enum {string}
+             */
+            currentWork?: "close" | "continue";
+        };
+        TaskReportReject: {
+            reason: string;
+        };
+        TaskAssign: {
+            assigneeId: components["schemas"]["Id"];
+            expectedVersion?: components["schemas"]["ExpectedVersion"];
         };
         TaskComplete: {
             /** @description Что сделано. Фото — отдельным запросом `POST /tasks/{taskId}/photos` до отметки. Каждая отметка сохраняется отдельной записью (`GET /tasks/{taskId}/notes`) */
@@ -6511,12 +6876,14 @@ export interface components {
         DeviceId: components["schemas"]["Id"];
         DeviceStateFilter: "pending" | "approved" | "all";
         SessionId: components["schemas"]["Id"];
+        ReportId: components["schemas"]["Id"];
         PhotoId: components["schemas"]["Id"];
         /** @description Метка продолжения списка из прошлого ответа */
         Cursor: string;
         /**
          * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
-         *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+         *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+         *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
          */
         IdempotencyKey: string;
         Limit: number;
@@ -7289,7 +7656,8 @@ export interface operations {
             header?: {
                 /**
                  * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
-                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -7929,7 +8297,8 @@ export interface operations {
             header?: {
                 /**
                  * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
-                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -9034,7 +9403,8 @@ export interface operations {
             header?: {
                 /**
                  * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
-                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -9147,7 +9517,8 @@ export interface operations {
             header?: {
                 /**
                  * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
-                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -9236,7 +9607,8 @@ export interface operations {
             header?: {
                 /**
                  * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
-                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -9274,7 +9646,8 @@ export interface operations {
             header?: {
                 /**
                  * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
-                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -9312,7 +9685,8 @@ export interface operations {
             header?: {
                 /**
                  * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
-                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -9350,7 +9724,8 @@ export interface operations {
             header?: {
                 /**
                  * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
-                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -9388,7 +9763,8 @@ export interface operations {
             header?: {
                 /**
                  * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
-                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -9426,7 +9802,8 @@ export interface operations {
             header?: {
                 /**
                  * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
-                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -9490,7 +9867,8 @@ export interface operations {
             header?: {
                 /**
                  * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
-                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -9523,7 +9901,8 @@ export interface operations {
             header?: {
                 /**
                  * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
-                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -9561,7 +9940,8 @@ export interface operations {
             header?: {
                 /**
                  * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
-                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -9625,7 +10005,8 @@ export interface operations {
             header?: {
                 /**
                  * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
-                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -9717,13 +10098,390 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listTaskReports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Новые сверху */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskReportList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    createTaskReport: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskReportInput"];
+            };
+        };
+        responses: {
+            /** @description Отчёт сохранён */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskReport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listReports: {
+        parameters: {
+            query?: {
+                /** @description Состояния; не указано — uploading, awaiting_worker, awaiting_review. Отклонённые версии, у которых уже есть исправление, не отдаются */
+                state?: components["schemas"]["TaskReportState"][];
+                /** @description Только свои. Без него — отчёты своих служб, куда входит и прежняя служба отчёта */
+                mine?: boolean;
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Старые сверху */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskReportList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reportId: components["parameters"]["ReportId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Отчёт */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskReport"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getReportPhoto: {
+        parameters: {
+            query?: {
+                size?: "full" | "small";
+            };
+            header?: never;
+            path: {
+                reportId: components["parameters"]["ReportId"];
+                photoId: components["parameters"]["PhotoId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Снимок; не кэшируется */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    putReportPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reportId: components["parameters"]["ReportId"];
+                photoId: components["parameters"]["PhotoId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+            };
+        };
+        responses: {
+            /** @description Отчёт после приёма фото */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskReport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["TooLarge"];
+            415: components["responses"]["BadMediaType"];
+            default: components["responses"]["Error"];
+        };
+    };
+    confirmReport: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                reportId: components["parameters"]["ReportId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskReportConfirm"];
+            };
+        };
+        responses: {
+            /** @description Отчёт после действия */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskReport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    takeOverReport: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                reportId: components["parameters"]["ReportId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Отчёт после действия */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskReport"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    addReportOpinion: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                reportId: components["parameters"]["ReportId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskReportText"];
+            };
+        };
+        responses: {
+            /** @description Отчёт после действия */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskReport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    acceptReport: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                reportId: components["parameters"]["ReportId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TaskReportAccept"];
+            };
+        };
+        responses: {
+            /** @description Отчёт после действия */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskReport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    rejectReport: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                reportId: components["parameters"]["ReportId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskReportReject"];
+            };
+        };
+        responses: {
+            /** @description Отчёт после действия */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskReport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
     assignTask: {
         parameters: {
             query?: never;
             header?: {
                 /**
                  * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
-                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -9761,7 +10519,8 @@ export interface operations {
             header?: {
                 /**
                  * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
-                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -9798,7 +10557,8 @@ export interface operations {
             header?: {
                 /**
                  * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
-                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -9836,7 +10596,8 @@ export interface operations {
             header?: {
                 /**
                  * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
-                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -9873,7 +10634,8 @@ export interface operations {
             header?: {
                 /**
                  * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
-                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -9911,7 +10673,8 @@ export interface operations {
             header?: {
                 /**
                  * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
-                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -9948,7 +10711,8 @@ export interface operations {
             header?: {
                 /**
                  * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
-                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -10032,7 +10796,8 @@ export interface operations {
             header?: {
                 /**
                  * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
-                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -10065,7 +10830,8 @@ export interface operations {
             header?: {
                 /**
                  * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
-                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -10098,7 +10864,8 @@ export interface operations {
             header?: {
                 /**
                  * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
-                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -10131,7 +10898,8 @@ export interface operations {
             header?: {
                 /**
                  * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
-                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -10164,7 +10932,8 @@ export interface operations {
             header?: {
                 /**
                  * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
-                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -11964,7 +12733,8 @@ export interface operations {
             header?: {
                 /**
                  * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
-                 *     Повтор с тем же ключом возвращает первый ответ. Тот же ключ для другого действия или от другого сотрудника — 409
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
