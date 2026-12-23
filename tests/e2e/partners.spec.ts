@@ -4,19 +4,19 @@ import { mockAdmin } from './mockAdmin';
 
 // Организации и дома выдуманы.
 const partner = (over: Record<string, unknown> = {}) => ({ id: 'o1', title: 'Пример-Сервис', kinds: ['house_service'], phone: '+7 900 000-01-01', hours: 'пн–пт 8:00–17:00', note: null, sections: ['Район 9'], contactCheckedAt: '2026-12-20T00:00:00Z', active: true, ...over });
-const agreement = { id: 'a1', partnerId: 'o1', partnerTitle: 'Пример-Сервис', performer: 'partner', serviceId: null, houses: 'partner', houseIds: [], workTypeIds: null, emergencyOnly: false, handoverAllowed: true, basis: 'письмо', validFrom: '2026-12-01', validTo: null };
+const agreement = { id: 'a1', partnerId: 'o1', partnerTitle: 'Пример-Сервис', performer: 'partner', serviceId: null, houses: 'partner', houseIds: [], workTypeIds: null, emergencyOnly: false, referralAllowed: true, basis: 'письмо', validFrom: '2026-12-01', validTo: null };
 
 async function withHouse(page: Page, opts: { standing: Record<string, unknown>; list?: unknown[] }) {
   const m = await mockCore(page);
   Object.assign(m.tasks.find((x) => x.id === 't4')!, { attentionReason: 'foreign_house', version: 1 });
-  await page.route(/\/api\/(partners(\?.*)?$|houses\/h\d+\/(standing|owner)|tasks\/t4\/handover)/, (route) => {
+  await page.route(/\/api\/(partners(\?.*)?$|houses\/h\d+\/(standing|owner)|tasks\/t4\/referral)/, (route) => {
     const r = route.request();
     const path = new URL(r.url()).pathname.replace(/^\/api/, '');
     m.calls.push({ method: r.method(), path, body: r.postDataJSON?.() ?? null, key: r.headers()['idempotency-key'] });
     if (path === '/partners') return route.fulfill({ json: { items: opts.list ?? [partner()] } });
-    if (path.endsWith('/handover')) {
+    if (path.endsWith('/referral')) {
       const x = m.tasks.find((y) => y.id === 't4')!;
-      Object.assign(x, { status: 'closed', needsAttention: false, resolution: 'contacts_given', closedAt: new Date().toISOString(), version: 2, handover: { kind: 'contacts', partnerId: 'o1', partnerTitle: 'Пример-Сервис', phone: '+7 900 000-01-01', hours: null, acceptedBy: null, acceptedAt: null, note: null, at: new Date().toISOString(), byName: 'Иванова Елена' } });
+      Object.assign(x, { status: 'closed', needsAttention: false, resolution: 'contacts_given', closedAt: new Date().toISOString(), version: 2, referral: { kind: 'contacts', partnerId: 'o1', partnerTitle: 'Пример-Сервис', phone: '+7 900 000-01-01', hours: null, acceptedBy: null, acceptedAt: null, note: null, at: new Date().toISOString(), byName: 'Иванова Елена' } });
       return route.fulfill({ json: x });
     }
     return route.fulfill({ json: { source: 'records', serviceId: null, partner: null, serving: [], history: [], ...opts.standing } });
@@ -38,7 +38,7 @@ test('чужой дом: дать контакты, без договорённ�
   await card.getByLabel('Дать жителю контакты').check();
   await expect(card.getByText(/Продиктуйте жителю: Пример-Сервис, \+7 900 000-01-01/)).toBeVisible();
   await card.getByRole('button', { name: 'Контакты даны, закрыть' }).click();
-  await expect.poll(() => m.calls.find((c) => c.path === '/tasks/t4/handover')?.body).toEqual({ kind: 'contacts', partnerId: 'o1', expectedVersion: 1 });
+  await expect.poll(() => m.calls.find((c) => c.path === '/tasks/t4/referral')?.body).toEqual({ kind: 'contacts', partnerId: 'o1', expectedVersion: 1 });
   await expect(page.getByText('Предоставлены контакты: Пример-Сервис')).toBeVisible();
 });
 
@@ -50,7 +50,7 @@ test('передача по договорённости: нужно, кто п�
   await expect(send).toBeDisabled();
   await card.getByLabel('Кто принял').fill('Диспетчер');
   await send.click();
-  await expect.poll(() => m.calls.find((c) => c.path === '/tasks/t4/handover')?.body).toMatchObject({ kind: 'passed', partnerId: 'o1', acceptedBy: 'Диспетчер' });
+  await expect.poll(() => m.calls.find((c) => c.path === '/tasks/t4/referral')?.body).toMatchObject({ kind: 'passed', partnerId: 'o1', acceptedBy: 'Диспетчер' });
 });
 
 test('телефон не проверен: контакты не даём; диспетчер решает, чей дом', async ({ page }) => {
@@ -103,7 +103,7 @@ test('администратор ведёт организации и догов
   await page.getByLabel('Основание').fill('договор');
   await page.getByRole('button', { name: 'Записать' }).click();
   await expect.poll(() => m.calls.find((c) => c.method === 'POST' && c.path === '/agreements')?.body)
-    .toMatchObject({ partnerId: 'o1', performer: 'us', serviceId: 's2', houses: 'listed', houseIds: ['h2'], workTypeIds: ['w1'], handoverAllowed: false });
+    .toMatchObject({ partnerId: 'o1', performer: 'us', serviceId: 's2', houses: 'listed', houseIds: ['h2'], workTypeIds: ['w1'], referralAllowed: false });
   await expect(page.getByText('дома по списку: 1')).toBeVisible();
   // Свой дом: наша служба на вид работ, без другой организации.
   await page.getByRole('button', { name: 'Добавить договорённость' }).click();

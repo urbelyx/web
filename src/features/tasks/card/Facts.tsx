@@ -6,7 +6,7 @@ import { clarification, isActive, minutesLeft, OTHER_UNIT, RESOLUTION, saidByRes
 const phoneOf = (t: Task): string => t.servicePhone ?? '';
 
 // Кому отдали обращение. Телефон тот, что дали жителю тогда.
-function Given({ h, now }: { h: NonNullable<Task['handover']>; now: number }) {
+function Given({ h, now }: { h: NonNullable<Task['referral']>; now: number }) {
   const who = [h.partnerTitle, h.kind === 'contacts' ? h.phone : null, h.acceptedBy && `принял: ${h.acceptedBy}${h.acceptedAt ? `, ${when(h.acceptedAt, now)}` : ''}`].filter(Boolean).join(', ');
   return <><br /><span className="dim">{who}{h.byName ? '' : ' · ответил бот'}</span></>;
 }
@@ -31,7 +31,7 @@ export function Facts({ t, names, now }: { t: Task; names: Names; now: number })
         {t.escalationLevel > 0 && isActive(t) && <><br /><span className="dim">{UP[t.escalationLevel]}{t.escalatedAt ? ` в ${when(t.escalatedAt, now)}` : ''}</span></>}
         {ext && <><br /><span className="dim">в СТЭК: {ext}</span></>}
       </dd>
-      {t.resolution && <><dt>Без выезда</dt><dd>{RESOLUTION[t.resolution] ?? 'другой результат'}{t.handover && <Given h={t.handover} now={now} />}</dd></>}
+      {t.resolution && <><dt>Без выезда</dt><dd>{RESOLUTION[t.resolution] ?? 'другой результат'}{t.referral && <Given h={t.referral} now={now} />}</dd></>}
       {t.externalRoute && <><dt>В СТЭК передали</dt><dd>{t.externalRoute}</dd></>}
       {t.cancelReason && t.status === 'cancelled' && <><dt>Почему отменена</dt><dd>{t.cancelReason}</dd></>}
       {t.returnReason && <><dt>Вернули</dt><dd>{t.returnReason}</dd></>}

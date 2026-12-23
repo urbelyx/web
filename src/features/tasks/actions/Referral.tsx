@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { errorText } from '../../../api/errors';
-import { canPassTo, contactReady, handOver, partners, standing, type Partner } from '../../../api/partners';
+import { canPassTo, contactReady, refer, partners, standing, type Partner } from '../../../api/partners';
 import type { Task } from '../../../api/types';
 import { useLoad } from '../../../app/useLoad';
 import type { TasksState } from '../useTasks';
@@ -25,7 +25,7 @@ function Why({ kind, p, pass }: { kind: Kind; p: Partner; pass: Set<string | nul
 }
 
 // Дом другой организации: дать её контакты или передать ей обращение. Это два разных результата, ремонтом не считается ни один.
-export function Handover({ t, st, onDone, onBack }: { t: Task; st: TasksState; onDone: (text: string) => void; onBack: () => void }) {
+export function Referral({ t, st, onDone, onBack }: { t: Task; st: TasksState; onDone: (text: string) => void; onBack: () => void }) {
   const base = useLoad(() => loadBase(t));
   const [kind, setKind] = useState<Kind>('contacts');
   const [picked, setPicked] = useState('');
@@ -41,7 +41,7 @@ export function Handover({ t, st, onDone, onBack }: { t: Task; st: TasksState; o
   const id = picked || first || '';
   const p = list.find((x) => x.id === id);
   const ready = !!p && (kind === 'contacts' ? contactReady(p) : pass.has(p.id) && !!by.trim() && !!at);
-  const send = () => r.run((key) => handOver(t, key, {
+  const send = () => r.run((key) => refer(t, key, {
     kind, partnerId: id, ...(note.trim() ? { note: note.trim() } : {}), ...(kind === 'passed' ? { acceptedBy: by.trim(), acceptedAt: new Date(at).toISOString() } : {}),
   }), () => onDone(kind === 'contacts' ? `Предоставлены контакты: ${p!.title}` : `Передано организации: ${p!.title}`));
   return (

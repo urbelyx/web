@@ -12,7 +12,7 @@ export type Agreement = S['Agreement'];
 export type AgreementInput = S['AgreementInput'];
 export type HouseStanding = S['HouseStanding'];
 export type HouseOwnerInput = S['HouseOwnerInput'];
-export type HandoverInput = S['HandoverInput'];
+export type ReferralInput = S['ReferralInput'];
 
 function take<T>(r: { data?: T; error?: unknown }): T {
   if (r.error !== undefined || r.data === undefined) throw r.error ?? new Error('empty');
@@ -38,11 +38,11 @@ export const standing = {
   decide: (houseId: string, body: HouseOwnerInput) => done(api.POST('/houses/{houseId}/owner', { params: { path: { houseId } }, body })),
 };
 
-export const handOver = (t: Task, key: string, body: Omit<HandoverInput, 'expectedVersion'>) =>
-  done(api.POST('/tasks/{taskId}/handover', { params: { path: { taskId: t.id }, header: { 'Idempotency-Key': key } }, body: { ...body, expectedVersion: t.version } }));
+export const refer = (t: Task, key: string, body: Omit<ReferralInput, 'expectedVersion'>) =>
+  done(api.POST('/tasks/{taskId}/referral', { params: { path: { taskId: t.id }, header: { 'Idempotency-Key': key } }, body: { ...body, expectedVersion: t.version } }));
 
 /** Телефон заполнен и проверен: только такой можно дать жителю. */
 export const contactReady = (p: Partner) => !!p.phone && !!p.contactCheckedAt;
 /** Кому сейчас можно передать обращение по этому дому и виду работ. */
 export const canPassTo = (s: HouseStanding | null): Set<string | null> =>
-  new Set((s?.serving ?? []).filter((a) => a.performer === 'partner' && a.handoverAllowed && !a.emergencyOnly).map((a) => a.partnerId));
+  new Set((s?.serving ?? []).filter((a) => a.performer === 'partner' && a.referralAllowed && !a.emergencyOnly).map((a) => a.partnerId));

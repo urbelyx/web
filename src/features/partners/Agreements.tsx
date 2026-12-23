@@ -25,7 +25,7 @@ function Row({ a, services, workTypes, onSaved }: Refs & { a: Agreement; onSaved
   return (
     <tr className={over ? 'off' : ''}>
       <td><b>{a.partnerTitle ?? 'Наша организация'}</b><small>{where(a)}</small></td>
-      <td><b>{who}</b><small>{works(a, workTypes)}</small>{a.handoverAllowed && <small>принимает обращения от нас</small>}</td>
+      <td><b>{who}</b><small>{works(a, workTypes)}</small>{a.referralAllowed && <small>принимает обращения от нас</small>}</td>
       <td>с {day(a.validFrom)}{a.validTo ? ` по ${day(a.validTo)}` : ', без срока'}{over && <small>закончилась</small>}{r.error && <small className="t-late">{r.error}</small>}</td>
       <td>{a.basis}</td>
       <td className="ops" style={{ width: 230 }}>{over ? null : end ? <div className="row2">
