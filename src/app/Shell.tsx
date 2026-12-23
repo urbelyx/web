@@ -10,6 +10,7 @@ import { DebtsScreen } from '../features/debts/DebtsScreen';
 import { PowerScreen } from '../features/power/PowerScreen';
 import { handovers } from '../api/handovers';
 import { HandoversScreen } from '../features/handovers/HandoversScreen';
+import { StandInsScreen } from '../features/standins/StandInsScreen';
 import { DutyScreen } from '../features/duty/DutyScreen';
 import { HousesScreen } from '../features/houses/HousesScreen';
 import { NoticesScreen } from '../features/notices/NoticesScreen';
@@ -55,6 +56,7 @@ function Nav({ routes, at, go, need }: { routes: Route[]; at: RouteKey; go: (k: 
 
 function Screen({ at, me, can, onNeed, onHands }: { at: RouteKey; me: Me; can: Can; onNeed: (n: number) => void; onHands: () => void }) {
   if (at === 'handovers') return <HandoversScreen onChanged={onHands} />;
+  if (at === 'standins') return <StandInsScreen can={can} />;
   if (at === 'duty') return <DutyScreen can={can} />;
   if (at === 'people') return <PeopleScreen can={can} />;
   if (at === 'services') return <ServicesScreen />;
