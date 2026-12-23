@@ -7,7 +7,7 @@ import { Toast, useToast } from '../../ui/Toast';
 import { BotHours } from './Hours';
 import { useRun } from '../tasks/actions/useRun';
 
-type Flag = 'messengerLogin' | 'aiSuggestions' | 'residentReplies' | 'residentAccounts' | 'meterReminders' | 'readingsExport' | 'houseChats';
+type Flag = 'messengerLogin' | 'aiSuggestions' | 'residentReplies' | 'residentAccounts' | 'meterReminders' | 'readingsExport' | 'houseChats' | 'taskOffers';
 const FLAGS: { key: Flag; title: string; on: string; off: string }[] = [
   { key: 'messengerLogin', title: 'Вход в приложение через MAX',
     on: 'Сотрудник, который связал свой MAX в профиле приложения, может входить без пароля: подтверждает вход в MAX.',
@@ -30,6 +30,9 @@ const FLAGS: { key: Flag; title: string; on: string; off: string }[] = [
   { key: 'houseChats', title: 'Домовые чаты',
     on: 'Помощник (ИИ) читает чаты, привязанные к домам. Если об одной проблеме пишут несколько жителей, появляется настоящая заявка с пометкой «Создано ИИ». В чат бот ничего не пишет. В ИИ уходит текст без имён, телефонов, адресов и квартир; переписка не хранится.',
     off: 'Сообщения домовых чатов не читаются.' },
+  { key: 'taskOffers', title: 'Предложение заявок исполнителям',
+    on: 'В службах с порядком «Предложить дежурным» заявка уходит двум наименее загруженным подходящим сотрудникам на смене, кто первым принял — за тем и закрепится. Нужны графики смен, специальности сотрудников и видов работ. Включайте только после того, как уведомления проверены на настоящих телефонах: без них сотрудник увидит предложение с опозданием.',
+    off: 'Заявка сразу назначается первому дежурному, как раньше.' },
 ];
 
 function Row({ f, value, onSaved }: { f: (typeof FLAGS)[number]; value: boolean; onSaved: (t: string) => void }) {

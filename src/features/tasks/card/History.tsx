@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { loadHistory } from '../../../api/load';
 import type { Task, TaskHistoryItem } from '../../../api/types';
 import { when } from '../format';
-import { UP, type Names } from '../model';
+import { declinedText } from '../dispatch';
+import { reasonText, UP, type Names } from '../model';
 import { Times } from './Facts';
 
 const ACTION: Record<string, string> = {
@@ -12,9 +13,25 @@ const ACTION: Record<string, string> = {
   emergency: 'Возможная авария: много обращений по дому', note: 'Запись о ходе работы',
   photo_added: 'Добавлено фото', photo_removed: 'Убрано фото', ai_suggested: 'Подсказка помощника', ai_decided: 'Решение по подсказке',
   edit: 'Исправлено', resident_reply: 'Ответ жителю', resident_message: 'Сообщение жителя', resident_rated: 'Житель оценил работу',
+  complexity: 'Поправлена сложность',
 };
 
-function text(h: TaskHistoryItem): string {
+// Ход подбора: кому предложили, кто отказался, чего ждём.
+function dispatchLine(h: TaskHistoryItem, now: number): string | null {
+  const who = h.people?.join(', ') ?? '';
+  switch (h.action) {
+    case 'offered': return `Предложена: ${who}`;
+    case 'offer_declined': return `Отказ: ${who}, ${declinedText(h.reason)}`;
+    case 'offers_closed': return `Предложение отозвано: ${who}`;
+    case 'dispatch_waiting': return `Ожидает начала смены${h.until ? `, ${when(h.until, now)}` : ''}`;
+    case 'dispatch_alerted': return `Сообщили ответственным: ${reasonText(h.reason).toLowerCase()}`;
+    default: return null;
+  }
+}
+
+function text(h: TaskHistoryItem, now: number): string {
+  const line = dispatchLine(h, now);
+  if (line) return line;
   if (h.action === 'escalate') return h.level && UP[h.level] ? `Не взяли вовремя, ${UP[h.level]}` : ACTION.escalate!;
   if (h.action === 'edit' && h.changes?.length) {
     const parts = h.changes.map((c) => (c.field === 'description' ? 'описание' : c.from && c.to ? `адрес: ${c.from} → ${c.to}` : 'адрес'));
@@ -39,7 +56,7 @@ export function History({ t, names, now }: { t: Task; names: Names; now: number 
     <div className="hist">
       <h3>История</h3>
       {!items ? <div className="dim">Загружается…</div> : items.map((h, i) => (
-        <div key={i}><span>{when(h.at, now)}</span><span>{text(h)} <span className="who">· {h.actorName ?? 'программа'}</span></span></div>
+        <div key={i}><span>{when(h.at, now)}</span><span>{text(h, now)} <span className="who">· {h.actorName ?? 'программа'}</span></span></div>
       ))}
       {t.resultNote && <div><span /><span>Отчёт: {t.resultNote}</span></div>}
     </div>

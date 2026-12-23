@@ -18,6 +18,13 @@ const REASON: Record<string, string> = {
   unknown_topic: 'Тема не распознана',
   no_one_on_duty: 'Нет дежурного',
   no_area: 'Дом не за участком',
+  not_accepted: 'Никто не принял',
+  all_declined: 'Все отказались',
+  no_candidates: 'Подходящих нет на смене',
+  no_schedule: 'График не заполнен',
+  no_specialty: 'Назначьте исполнителя',
+  due_before_shift: 'Срок раньше смены',
+  switched_off: 'Назначьте исполнителя',
 };
 export const reasonText = (code: string | null | undefined) => (code ? (REASON[code] ?? 'Нужен человек') : 'Нужен человек');
 

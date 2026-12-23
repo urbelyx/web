@@ -10,6 +10,7 @@ import { Facts } from './Facts';
 import { History } from './History';
 import { Helper } from './Helper';
 import { Notes } from './Notes';
+import { Complexity, Offers } from './Offers';
 import { Reply } from './Reply';
 import { Talk } from './Talk';
 import { useFeatures } from '../../../app/features';
@@ -56,6 +57,8 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload }: 
           <div className={`q ${full ? 'full' : ''}`}>{text}</div>
           {text.length > 220 && !full && <button className="lnk more" onClick={() => setFull(true)}>Показать полностью</button>}
           <Facts t={t} names={st.names} now={st.now} />
+          {can('tasks.assign') && <Complexity t={t} canEdit={can('tasks.resolve')} onDone={onReload} />}
+          {can('tasks.assign') && <Offers t={t} now={st.now} />}
           {can('tasks.assign') && <Helper t={t} onDone={onReload} />}
           <Talk t={t} now={st.now} at={st.tasks.at} canAct={can('tasks.assign')} onDone={onReload} />
           {f.residentReplies && (can('tasks.assign') || can('tasks.resolve')) && <Reply key={t.id} t={t} onDone={onReload} />}

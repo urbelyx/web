@@ -11,7 +11,7 @@ test('«Возможности»: всё выключено, включение 
   });
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/#/settings');
-  await expect(page.getByText('Выключено', { exact: true })).toHaveCount(7);
+  await expect(page.getByText('Выключено', { exact: true })).toHaveCount(8);
   await page.getByRole('button', { name: 'Включить…' }).nth(2).click();
   await expect(page.getByText(/Сообщение отправит бот/).last()).toBeVisible();
   await page.getByRole('button', { name: 'Нет' }).click();
