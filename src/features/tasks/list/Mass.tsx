@@ -32,8 +32,8 @@ export function Mass({ st, can, picked, onClear, onDone }: Props) {
   const [busy, setBusy] = useState<number | null>(null);
   const [bad, setBad] = useState<string[]>([]);
   const list = picked.filter(isOpen);
-  // Передать можно только в службу, где у человека есть право назначать; начальнику одной службы передавать некуда.
-  const targets = (st.dir.data?.services ?? []).filter((s) => can.in('tasks.assign', s.id) && list.some((t) => t.serviceId !== s.id));
+  // Сразу передаёт только диспетчер; начальник просит другую службу по одной заявке, из карточки.
+  const targets = (st.dir.data?.services ?? []).filter((s) => can.org('tasks.handover') && !s.isDefault && list.some((t) => t.serviceId !== s.id));
   const ready = kind === 'assign' ? !!who : kind === 'transfer' ? !!svc && !!reason.trim() : kind === 'cancel' ? !!reason.trim() : false;
   async function go() {
     if (!kind) return;

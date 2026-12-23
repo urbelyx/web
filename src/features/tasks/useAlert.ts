@@ -4,8 +4,8 @@ import { beep, canNotify, notifyState, popup } from '../../ui/alarm';
 import { needsPerson } from './model';
 
 /** Что требует диспетчера, но не приходит сигналом (features/signals): нет дежурного, житель написал.
- *  Авария, неизвестная тема и просрочка озвучиваются там, второго звука о том же нет. */
-const SIGNALLED = ['unknown_topic', 'no_area'];
+ *  Авария, неизвестная тема, чужой дом и просрочка озвучиваются там, второго звука о том же нет. */
+const SIGNALLED = ['unknown_topic', 'no_area', 'foreign_house', 'house_unclear'];
 const wants = (t: Task) => !t.quiet && ((needsPerson(t) && !t.hazard && !SIGNALLED.includes(t.attentionReason ?? '')) || !!t.residentWaiting);
 
 function show(fresh: Task[], onOpen: (id: string) => void) {

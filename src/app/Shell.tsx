@@ -8,6 +8,9 @@ import { CallsScreen } from '../features/calls/CallsScreen';
 import { AccountsScreen } from '../features/accounts/AccountsScreen';
 import { DebtsScreen } from '../features/debts/DebtsScreen';
 import { PowerScreen } from '../features/power/PowerScreen';
+import { handovers } from '../api/handovers';
+import { HandoversScreen } from '../features/handovers/HandoversScreen';
+import { StandInsScreen } from '../features/standins/StandInsScreen';
 import { DutyScreen } from '../features/duty/DutyScreen';
 import { HousesScreen } from '../features/houses/HousesScreen';
 import { PartnersScreen } from '../features/partners/PartnersScreen';
@@ -23,11 +26,11 @@ import { TasksScreen } from '../features/tasks/TasksScreen';
 import { HelpScreen } from '../features/help/HelpScreen';
 import { Icon, Logo } from '../ui/icons';
 import { makeCan, type Can } from './rights';
-import { routesFor, useRoute, type Route, type RouteKey } from './routes';
+import { routesFor, seesHandovers, useRoute, type Route, type RouteKey } from './routes';
 import { useLoad } from './useLoad';
 
 const ROLE_TITLE: Record<string, string> = {
-  dispatcher: 'Диспетчер', chief: 'Начальник участка', master: 'Мастер', director: 'Директор', admin: 'Администратор', worker: 'Работник',
+  personnel: 'Ответственный за сотрудников', dispatcher: 'Диспетчер', chief: 'Начальник участка', master: 'Мастер', director: 'Директор', admin: 'Администратор', worker: 'Работник',
 };
 
 async function loadMe(): Promise<Me> {
@@ -46,7 +49,7 @@ function Nav({ routes, at, go, need }: { routes: Route[]; at: RouteKey; go: (k: 
           {i > 0 && routes[i - 1]!.group !== r.group && <hr />}
           <a href={`#/${r.key}`} className={at === r.key ? 'on' : ''} title={r.title} aria-current={at === r.key ? 'page' : undefined}
             onClick={(e) => { e.preventDefault(); go(r.key); }}>
-            <Icon name={r.icon} /><span className="lb">{r.title}</span>{!!need[r.key] && <em>{need[r.key]}</em>}
+            <Icon name={r.icon} /><span className="lb">{r.title}</span>{(need[r.key] ?? 0) > 0 && <em>{need[r.key]}</em>}
           </a>
         </span>
       ))}
@@ -54,10 +57,12 @@ function Nav({ routes, at, go, need }: { routes: Route[]; at: RouteKey; go: (k: 
   );
 }
 
-interface ScreenProps { at: RouteKey; item: string | null; me: Me; can: Can; onNeed: (n: number) => void; onOpen: (taskId: string) => void }
+interface ScreenProps { at: RouteKey; item: string | null; me: Me; can: Can; onNeed: (n: number) => void; onHands: () => void; onOpen: (taskId: string) => void }
 
-function Screen({ at, item, me, can, onNeed, onOpen }: ScreenProps) {
+function Screen({ at, item, me, can, onNeed, onHands, onOpen }: ScreenProps) {
   if (at === 'signals') return <SignalsScreen can={can} onOpen={onOpen} />;
+  if (at === 'handovers') return <HandoversScreen onChanged={onHands} />;
+  if (at === 'standins') return <StandInsScreen can={can} />;
   if (at === 'duty') return <DutyScreen can={can} />;
   if (at === 'people') return <PeopleScreen can={can} />;
   if (at === 'services') return <ServicesScreen />;
@@ -91,7 +96,11 @@ export function Shell({ onSignOut }: { onSignOut: () => void }) {
   const can = useMemo(() => makeCan(m), [m]);
   const routes = m ? routesFor(can) : [];
   const [at, go, item] = useRoute(routes);
-  const mine = useSignalAlert(m?.userId ?? null, (s) => (s.taskId && s.addressText ? go('tasks', s.taskId) : go('signals')));
+  const signal = useSignalAlert(m?.userId ?? null, (s) => (s.taskId && s.addressText ? go('tasks', s.taskId) : go('signals')));
+  // Число у «Передач»: сколько ждёт ответа или решения именно этого человека.
+  const hands = useLoad(() => handovers.list(true), 30_000, !!m && seesHandovers(can));
+  const c = hands.data?.counts;
+  const mine = c ? c.incoming + (can.org('tasks.handover') ? c.disputes : 0) : 0;
   const role = m?.roles.map((r) => ROLE_TITLE[r] ?? r).join(', ') ?? '';
   return (
     <div className={`app ${isMini ? 'mini' : ''}`}>
@@ -99,14 +108,14 @@ export function Shell({ onSignOut }: { onSignOut: () => void }) {
         <div className="logo"><Logo /><span className="lb">Urbelyx</span>
           <button className="tog" onClick={() => setMini(!isMini)} title={isMini ? 'Развернуть меню' : 'Свернуть меню'}>{isMini ? '»' : '«'}</button>
         </div>
-        <Nav routes={routes.filter((r) => r.group !== 'me')} at={at} go={go} need={{ tasks: need, signals: mine.waiting }} />
+        <Nav routes={routes.filter((r) => r.group !== 'me')} at={at} go={go} need={{ tasks: need, signals: signal.waiting, handovers: mine }} />
         <a className={`user ${at === 'profile' ? 'on' : ''}`} href="#/profile" title="Профиль и пароль" aria-label={`Профиль: ${m?.name ?? ""}`} onClick={(e) => { e.preventDefault(); go('profile'); }}>
           <span className="ava">{m ? initials(m.name) : ''}</span>
           <div><b>{m?.name ?? '…'}</b>{role}</div>
         </a>
         <button className="out" onClick={() => void signOut()} title="Выйти"><Icon name="out" /><span className="lb">Выйти</span></button>
       </aside>
-      {m ? <Screen at={at} item={item} me={m} can={can} onNeed={setNeed} onOpen={(id) => go('tasks', id)} />
+      {m ? <Screen at={at} item={item} me={m} can={can} onNeed={setNeed} onHands={() => void hands.reload()} onOpen={(id) => go('tasks', id)} />
         : <div className="body"><div className="empty">{me.error ? 'Нет связи с сервером. Пробуем снова…' : 'Загрузка…'}</div></div>}
     </div>
   );

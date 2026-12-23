@@ -49,7 +49,7 @@ export function Row({ t, all, names, now, on, onPick, check }: Props) {
         <small>{t.aiCreated && <span className="badge b-ai">Создано ИИ</span>}{gap.includes('clar') && <><span className="gap">без уточнения</span>{' · '}</>}<span className="svc">{svc}</span>{` · ${who || (t.status === 'new' ? dispatchText(t.dispatch, now) || 'не назначен' : '—')}`}</small>
       </td>
       <td style={{ width: 132 }}><Left t={t} now={now} /></td>
-      <td style={{ width: 200 }}><StateBadge t={t} />{t.triage && needsPerson(t) && <small>разбирает {t.triage.by.name}</small>}{t.residentWaiting && <small className="need">житель написал</small>}</td>
+      <td style={{ width: 200 }}><StateBadge t={t} />{t.triage && needsPerson(t) && <small>разбирает {t.triage.by.name}</small>}{t.residentWaiting && <small className="need">житель написал</small>}{t.handover && <small className="need">{t.handover.state === 'dispute' ? 'спор о службе' : `просим: ${t.handover.toServiceName}`}</small>}</td>
     </tr>
   );
 }

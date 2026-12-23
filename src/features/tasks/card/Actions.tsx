@@ -8,13 +8,14 @@ import { Referral } from '../actions/Referral';
 import { Resolve } from '../actions/Resolve';
 import { Return } from '../actions/Return';
 import { actions } from '../actions/run';
-import { Transfer, transferTargets } from '../actions/Transfer';
+import { AskTransfer } from '../actions/AskTransfer';
+import { canAsk, Transfer, transferTargets } from '../actions/Transfer';
 import { useRun } from '../actions/useRun';
-import { isOpen } from '../model';
+import { isEmergency, isOpen } from '../model';
 import type { TasksState } from '../useTasks';
 
-type Mode = '' | 'assign' | 'cancel' | 'resolve' | 'referral' | 'transfer' | 'return';
-interface Props { t: Task; st: TasksState; can: Can; onDone: (text: string) => void }
+type Mode = '' | 'assign' | 'cancel' | 'resolve' | 'referral' | 'transfer' | 'ask' | 'return';
+interface Props { t: Task; st: TasksState; can: Can; onDone: (text: string) => void; onAsked: (text: string) => void }
 
 // Выполнена — подтвердить или вернуть. Права и состояние проверяет ядро; здесь только не показываем лишнего.
 function Done({ t, st, can, onDone, onReturn }: { t: Task; st: TasksState; can: Can; onDone: (text: string) => void; onReturn: () => void }) {
@@ -32,14 +33,16 @@ function Done({ t, st, can, onDone, onReturn }: { t: Task; st: TasksState; can: 
 
 // Вторые кнопки: другая служба, без выезда, отменить.
 function Secondary({ t, st, can, set }: { t: Task; st: TasksState; can: Can; set: (m: Mode) => void }) {
-  const transfer = t.status !== 'done' && transferTargets(t, st, can).length > 0;
+  const transfer = t.status !== 'done' && !t.handover && transferTargets(t, st, can).length > 0;
+  const ask = canAsk(t, can);
   const resolve = can.task('tasks.resolve', t) && (t.status === 'new' || t.status === 'assigned');
-  const other = resolve && can('services.view') && !t.quiet && !t.emergencyGroup;
+  const other = resolve && can('services.view') && !t.quiet && !isEmergency(t);
   const cancel = can.task('tasks.cancel', t);
-  if (!transfer && !resolve && !cancel) return null;
+  if (!transfer && !ask && !resolve && !cancel) return null;
   return (
     <div className="sec">
       {transfer && <button className="btn sm" onClick={() => set('transfer')}>Другая служба</button>}
+      {ask && <button className="btn sm" onClick={() => set('ask')}>Другая служба</button>}
       {resolve && <button className="btn sm" onClick={() => set('resolve')}>Без выезда</button>}
       {other && <button className="btn sm" onClick={() => set('referral')}>Другая организация</button>}
       {cancel && <button className="btn sm warn" onClick={() => set('cancel')}>Отменить</button>}
@@ -47,7 +50,7 @@ function Secondary({ t, st, can, set }: { t: Task; st: TasksState; can: Can; set
   );
 }
 
-export function Actions({ t, st, can, onDone }: Props) {
+export function Actions({ t, st, can, onDone, onAsked }: Props) {
   const [mode, setMode] = useState<Mode>('');
   const back = () => setMode('');
   if (!isOpen(t)) return null;
@@ -57,6 +60,7 @@ export function Actions({ t, st, can, onDone }: Props) {
   if (mode === 'resolve') return <div className="foot"><Resolve {...form} /></div>;
   if (mode === 'referral') return <div className="foot"><Referral t={t} st={st} onDone={onDone} onBack={back} /></div>;
   if (mode === 'transfer') return <div className="foot"><Transfer {...form} /></div>;
+  if (mode === 'ask') return <div className="foot"><AskTransfer {...form} onDone={onAsked} /></div>;
   if (mode === 'return') return <div className="foot"><Return {...form} /></div>;
   if (t.status === 'done') return can.task('tasks.confirm', t) ? <Done t={t} st={st} can={can} onDone={onDone} onReturn={() => setMode('return')} /> : null;
   const canAssign = can.task('tasks.assign', t);

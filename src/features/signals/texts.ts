@@ -1,7 +1,7 @@
 import type { HazardKind, Signal, SignalKind, SignalTarget } from '../../api/signals';
 
 export const KIND: Record<SignalKind, string> = {
-  emergency: 'Возможная авария', overdue: 'Просрочена', not_taken: 'Не взяли в работу', unclassified: 'Тема не распознана',
+  emergency: 'Возможная авария', overdue: 'Просрочена', not_taken: 'Не взяли в работу', unclassified: 'Нужно разобрать',
   review: 'Ждёт приёмки', not_accepted: 'Никто не принял', needs_manual: 'Распределить вручную', report_confirm: 'Подтвердите отчёт',
   report_review: 'Отчёт ждёт решения', transfer_request: 'Просят принять в службу', transfer_dispute: 'Спор о службе', outage_check: 'Уточните отключение',
 };

@@ -29,7 +29,7 @@ function Row({ p, d, on, onPick }: { p: Person; d: PeopleData; on: boolean; onPi
   );
 }
 
-// «Сотрудники»: список, служба и должность, роль, телефон для связи, вход. Править может тот, у кого people.manage.
+// «Сотрудники»: список, служба и должность, роль, телефон для связи, вход. Имя, телефон и вход ведёт people.manage, роли и службы — people.appoint.
 export function PeopleScreen({ can }: { can: Can }) {
   const data = useLoad(loadAll);
   const toast = useToast();
@@ -51,7 +51,7 @@ export function PeopleScreen({ can }: { can: Can }) {
           <option value="">Все службы</option>
           {d?.services.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
         </select>
-        <div className="r">{can('people.manage') && <button className="btn main sm" onClick={() => setSel('new')}>Добавить сотрудника</button>}</div>
+        <div className="r">{can('people.appoint') && <button className="btn main sm" onClick={() => setSel('new')}>Добавить сотрудника</button>}</div>
       </div>
       <div className="content">
         <div className="mainc">
