@@ -4,7 +4,7 @@ import { mockCore, TASKS, type Mock } from './mock';
 // Мастер и начальник участка: права действуют только в своей службе (ЖЭУ № 1), чужих служб ядро им не показывает.
 const MASTER = ['tasks.view', 'tasks.create', 'tasks.assign', 'tasks.complete', 'tasks.confirm', 'people.view', 'services.view', 'duty.manage'];
 const CHIEF = [...MASTER.filter((x) => x !== 'tasks.complete'), 'tasks.resolve', 'tasks.cancel', 'people.manage', 'journal.view', 'accounts.view'];
-const DIRECTOR = ['tasks.view', 'tasks.confirm', 'tasks.cancel', 'people.view', 'people.manage', 'services.view'];
+const DIRECTOR = ['tasks.view', 'people.view', 'services.view'];
 const person = (id: string, name: string, ...services: string[]) => ({ id, orgId: 'o', name, phone: null, roles: ['worker'], active: true, hasLogin: false,
   availability: 'available', specialties: [], memberships: services.map((serviceId) => ({ serviceId, position: 'worker' })), createdAt: '2026-12-01T00:00:00Z' });
 const PEOPLE = [person('p1', 'Петров А. С.', 's1'), person('p2', 'Хасанов Т. М.', 's1', 's2'), person('p3', 'Галимов Р. Н.', 's1')];
@@ -105,21 +105,45 @@ test('приёмка: отдельный список, дольше всех ж�
   await expect(card(page).getByRole('button', { name: 'Подтвердить' })).toBeVisible();
 });
 
-test('сотрудники: каждому только то, что разрешит ядро', async ({ page }) => {
-  await enter(page, 'chief', CHIEF);
+test('сотрудники: начальник ведёт телефон и вход, роли и службы — нет', async ({ page }) => {
+  const m = await enter(page, 'chief', CHIEF);
   await page.goto('/#/people');
   const person = page.getByLabel('Карточка сотрудника');
+  await expect(page.getByRole('button', { name: 'Добавить сотрудника' })).toHaveCount(0);
   await page.getByRole('cell', { name: /Хасанов/ }).click();
   await expect(person.getByText('работает ещё и в другой службе')).toBeVisible();
   await expect(person.getByRole('button', { name: 'Сохранить' })).toHaveCount(0);
   await expect(person.getByRole('button', { name: /не на связи/ })).toHaveCount(0);
   await page.getByRole('cell', { name: /Петров/ }).click();
-  await expect(person.getByRole('button', { name: 'Сохранить' })).toBeVisible();
-  await page.getByRole('button', { name: 'Добавить сотрудника' }).click();
-  await person.getByLabel('Фамилия, имя, отчество').fill('Новый Н. Н.');
-  await expect(person.getByRole('button', { name: 'Добавить', exact: true })).toBeEnabled();
-  await person.getByRole('button', { name: 'Убрать' }).click();
-  await expect(person.getByRole('button', { name: 'Добавить', exact: true })).toBeDisabled();
+  await expect(person.getByText('Роли и службы меняет ответственный за сотрудников')).toBeVisible();
+  await expect(person.getByRole('checkbox', { name: 'Администратор' })).toHaveCount(0);
+  await expect(person.getByRole('button', { name: /Отключить/ })).toHaveCount(0);
+  await page.route('**/api/people/p1', (r) => { m.calls.push({ method: 'PATCH', path: '/people/p1', body: r.request().postDataJSON(), key: undefined }); return r.fulfill({ json: PEOPLE[0] }); });
+  await person.getByLabel('Рабочий телефон').fill('+7 900 000-00-11');
+  await person.getByRole('button', { name: 'Сохранить' }).click();
+  await expect.poll(() => m.calls.find((c) => c.path === '/people/p1')?.body).toEqual({ name: 'Петров А. С.', phone: '+7 900 000-00-11' });
+});
+
+test('ответственный за сотрудников: роль, служба и отключение только с основанием, себе нельзя', async ({ page }) => {
+  const m = await enter(page, 'personnel', ['people.view', 'people.manage', 'people.appoint', 'standins.manage', 'services.view'], 'org', 'p3');
+  await page.route('**/api/people/p*', (r) => { m.calls.push({ method: 'PATCH', path: '/people/p', body: r.request().postDataJSON(), key: undefined }); return r.fulfill({ json: PEOPLE[0] }); });
+  await page.goto('/#/people');
+  const person = page.getByLabel('Карточка сотрудника');
+  await page.getByRole('cell', { name: /Петров/ }).click();
+  await expect(person.getByRole('checkbox', { name: 'Администратор' })).toHaveCount(0);
+  await person.getByRole('checkbox', { name: 'Мастер' }).check();
+  await expect(person.getByRole('button', { name: 'Сохранить' })).toBeDisabled();
+  await person.getByLabel('Основание').fill('Приказ 12');
+  await person.getByRole('button', { name: 'Сохранить' }).click();
+  await expect.poll(() => m.calls.find((c) => c.path === '/people/p')?.body).toMatchObject({ roles: ['worker', 'master'], reason: 'Приказ 12' });
+  await person.getByRole('button', { name: 'Отключить…' }).click();
+  await expect(person.getByRole('button', { name: 'Отключить', exact: true })).toBeDisabled();
+  await person.getByLabel('Основание').last().fill('Приказ 13');
+  await person.getByRole('button', { name: 'Отключить', exact: true }).click();
+  await expect.poll(() => m.calls.filter((c) => c.path === '/people/p').at(-1)?.body).toEqual({ active: false, reason: 'Приказ 13' });
+  await page.getByRole('cell', { name: /Галимов/ }).click();
+  await expect(person.getByText('Свои роли и службы менять нельзя')).toBeVisible();
+  await expect(person.getByRole('button', { name: /Отключить/ })).toHaveCount(0);
 });
 
 test('мастер отмечает «не на связи» и передаёт заявки, но карточку не правит', async ({ page }) => {
@@ -133,12 +157,12 @@ test('мастер отмечает «не на связи» и передаёт
   await expect(person.getByText('Специальности')).toHaveCount(0);
 });
 
-test('директор правит сотрудника, но заявки не раздаёт и смены не ведёт', async ({ page }) => {
+test('директор сотрудников только видит', async ({ page }) => {
   await enter(page, 'director', DIRECTOR, 'org');
   await page.goto('/#/people');
   await page.getByRole('cell', { name: /Петров/ }).click();
   const person = page.getByLabel('Карточка сотрудника');
-  await expect(person.getByRole('button', { name: 'Сохранить' })).toBeVisible();
+  await expect(person.getByRole('button', { name: 'Сохранить' })).toHaveCount(0);
   await expect(person.getByRole('button', { name: /не на связи/ })).toHaveCount(0);
   await expect(person.getByLabel('Кому передать заявки')).toHaveCount(0);
 });

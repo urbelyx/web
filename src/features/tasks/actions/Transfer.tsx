@@ -5,9 +5,12 @@ import type { TasksState } from '../useTasks';
 import { actions } from './run';
 import { useRun } from './useRun';
 
-/** Куда этот человек может передать заявку: ядро требует право и над прежней, и над новой службой. */
+/** Сразу, без согласия другой службы, передаёт только диспетчер. Начальник и заместитель просят (AskTransfer). */
 export const transferTargets = (t: Task, st: TasksState, can: Can) =>
-  (can.task('tasks.assign', t) ? st.dir.data?.services ?? [] : []).filter((s) => s.id !== t.serviceId && !s.isDefault && can.in('tasks.assign', s.id));
+  (can.org('tasks.handover') ? st.dir.data?.services ?? [] : []).filter((s) => s.id !== t.serviceId && !s.isDefault);
+
+/** Можно ли попросить другую службу: заявка ещё не сдана, не старая, открытой просьбы нет. */
+export const canAsk = (t: Task, can: Can) => !can.org('tasks.handover') && can.task('tasks.handover', t) && t.status !== 'done' && !t.quiet && !t.handover;
 
 // Передать в другую службу (другой ЖЭУ, Аварийная, Электрослужба). Исполнитель снимается, доставку делает ядро.
 export function Transfer({ t, st, can, onDone, onBack }: { t: Task; st: TasksState; can: Can; onDone: (text: string) => void; onBack: () => void }) {

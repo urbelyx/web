@@ -11,67 +11,13 @@ import { Login } from './Login';
 import { Work } from './Work';
 import { LoginCode } from './LoginCode';
 import { Unlock } from './Unlock';
+import { mayAppoint, mayManage } from './access';
+import { Form } from './Form';
 import type { PeopleData } from './PeopleScreen';
-import { POSITION, ROLE, ROLES, type PositionKey } from './roles';
+import { Reason } from './Reason';
+import { POSITION, ROLE } from './roles';
 
-type M = Person['memberships'][number];
 interface Props { person: Person | null; d: PeopleData; can: Can; onClose: () => void; onSaved: (text: string, id?: string) => void }
-
-function Memberships({ list, d, can, set }: { list: M[]; d: PeopleData; can: Can; set: (m: M[]) => void }) {
-  const free = d.services.filter((s) => can.in('people.manage', s.id) && !list.some((m) => m.serviceId === s.id));
-  return (
-    <div className="ms">
-      {list.map((m, i) => (
-        <div className="mrow" key={m.serviceId}>
-          <span>{d.services.find((s) => s.id === m.serviceId)?.title ?? '—'}</span>
-          <select aria-label="Должность" value={m.position} onChange={(e) => set(list.map((x, j) => (j === i ? { ...x, position: e.target.value as PositionKey } : x)))}>
-            {Object.entries(POSITION).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-          <button className="lnk" onClick={() => set(list.filter((_, j) => j !== i))}>Убрать</button>
-        </div>
-      ))}
-      {free.length > 0 && (
-        <select aria-label="Добавить службу" value="" onChange={(e) => e.target.value && set([...list, { serviceId: e.target.value, position: 'worker' }])}>
-          <option value="">+ Добавить службу</option>
-          {free.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
-        </select>
-      )}
-    </div>
-  );
-}
-
-function Form({ person: p, d, can, onSaved }: { person: Person | null; d: PeopleData; can: Can; onSaved: Props['onSaved'] }) {
-  const [name, setName] = useState(p?.name ?? '');
-  const [phone, setPhone] = useState(p?.phone ?? '');
-  const [roles, setRoles] = useState<string[]>(p?.roles ?? ['worker']);
-  const [ms, setMs] = useState<M[]>(() => {
-    // Начальник одной службы добавляет людей только в неё: сразу подставляем.
-    const own = can.org('people.manage') ? [] : d.services.filter((s) => can.in('people.manage', s.id));
-    return p?.memberships ?? (own.length === 1 ? [{ serviceId: own[0]!.id, position: 'worker' }] : []);
-  });
-  // Без службы нового сотрудника заводит только тот, у кого право на всю организацию.
-  const noService = !p && !ms.length && !can.org('people.manage');
-  const r = useRun();
-  const flip = (k: string) => setRoles(roles.includes(k) ? roles.filter((x) => x !== k) : [...roles, k]);
-  const body = { name: name.trim(), roles, memberships: ms };
-  const save = () => r.run(async () => {
-    if (p) await admin.updatePerson(p.id, { ...body, phone: phone.trim() || null });
-    else onSaved('Сотрудник добавлен', (await admin.createPerson({ ...body, ...(phone.trim() ? { phone: phone.trim() } : {}) })).id);
-  }, () => p && onSaved('Сохранено'));
-  return (
-    <div className="form">
-      <label>Фамилия, имя, отчество<input value={name} maxLength={200} onChange={(e) => setName(e.target.value)} /></label>
-      <label>Рабочий телефон<input value={phone} maxLength={32} inputMode="tel" onChange={(e) => setPhone(e.target.value)} /></label>
-      <b>Роль</b>
-      <div className="chks">{ROLES.map((k) => <label key={k}><input type="checkbox" checked={roles.includes(k)} onChange={() => flip(k)} /> {ROLE[k]}</label>)}</div>
-      <b>Службы</b>
-      <Memberships list={ms} d={d} can={can} set={setMs} />
-      {noService && <div className="dim">Выберите службу: сотрудника без службы добавляет директор или администратор.</div>}
-      {r.error && <div className="note" role="alert">{r.error}</div>}
-      <button className="btn main" disabled={!name.trim() || !roles.length || noService || r.busy} onClick={() => void save()}>{p ? 'Сохранить' : 'Добавить'}</button>
-    </div>
-  );
-}
 
 // Потерял телефон с приложением-аутентификатором: сброс, при следующем входе подключит заново.
 function ResetSecondFactor({ p, onSaved }: { p: Person; onSaved: Props['onSaved'] }) {
@@ -88,21 +34,35 @@ function ResetSecondFactor({ p, onSaved }: { p: Person; onSaved: Props['onSaved'
   );
 }
 
+// Отключение и возврат — кадровое решение: ядро требует основание и пишет его в журнал.
 function Active({ p, onSaved }: { p: Person; onSaved: Props['onSaved'] }) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
   const r = useRun();
+  const name = p.active ? 'Отключить' : 'Включить снова';
+  if (!open) return <div className="sec"><button className={`btn sm ${p.active ? 'warn' : ''}`} onClick={() => setOpen(true)}>{name}…</button></div>;
   return (
-    <div className="sec">
+    <div className="form">
+      <Reason value={reason} set={setReason} />
+      {p.active && <div className="dim">Войти сотрудник не сможет. Его заявки останутся за ним, передайте их заранее.</div>}
       {r.error && <div className="note" role="alert">{r.error}</div>}
-      <button className={`btn sm ${p.active ? 'warn' : ''}`} disabled={r.busy}
-        onClick={() => void r.run(() => admin.updatePerson(p.id, { active: !p.active }), () => onSaved(p.active ? 'Отключён: войти не сможет' : 'Снова работает'))}>
-        {p.active ? 'Отключить' : 'Включить снова'}
-      </button>
+      <span className="row2">
+        <button className={`btn sm ${p.active ? 'warn' : 'main'}`} disabled={!reason.trim() || r.busy}
+          onClick={() => void r.run(() => admin.updatePerson(p.id, { active: !p.active, reason: reason.trim() }), () => onSaved(p.active ? 'Отключён: войти не сможет' : 'Снова работает'))}>{name}</button>
+        <button className="btn sm" onClick={() => setOpen(false)}>Назад</button>
+      </span>
     </div>
   );
 }
 
+/** Почему карточку нельзя править, если право на сотрудников у человека есть. */
+function whyNot(p: Person, can: Can): string {
+  return can.person('people.manage', p) ? 'У этого сотрудника права шире одной службы. Его карточку ведёт ответственный за сотрудников или администратор.'
+    : 'Сотрудник работает ещё и в другой службе. Изменить его может ответственный за сотрудников или администратор.';
+}
+
 export function PersonCard({ person: p, d, can, onClose, onSaved }: Props) {
-  const edit = p ? can.person('people.manage', p) : can('people.manage');
+  const edit = p ? mayManage(can, p) : can('people.appoint');
   return (
     <aside className="card open" aria-label="Карточка сотрудника">
       <button className="x" onClick={onClose} title="Закрыть">×</button>
@@ -116,8 +76,8 @@ export function PersonCard({ person: p, d, can, onClose, onSaved }: Props) {
             {p.memberships.map((m) => <span key={m.serviceId}><dt>{d.services.find((s) => s.id === m.serviceId)?.title ?? 'Другая служба'}</dt><dd>{POSITION[m.position]}</dd></span>)}
           </dl>
         )}
-        {p && !edit && can('people.manage') && <div className="note" role="status">Сотрудник работает ещё и в другой службе. Изменить его может директор или администратор.</div>}
-        {edit && <Form person={p} d={d} can={can} onSaved={onSaved} />}
+        {p && !edit && can('people.manage') && <div className="note" role="status">{whyNot(p, can)}</div>}
+        {edit && <Form key={JSON.stringify([p?.roles, p?.memberships])} person={p} d={d} can={can} onSaved={onSaved} />}
         {edit && p && p.active && p.roles.length === 1 && p.roles[0] === 'worker' && <>
           <h3 className="sh">Вход в приложение по коду</h3>
           <LoginCode key={p.id} p={p} />
@@ -135,7 +95,7 @@ export function PersonCard({ person: p, d, can, onClose, onSaved }: Props) {
           <LoginList personId={p.id} />
         </>}
       </div>
-      {edit && p && <div className="foot"><Active p={p} onSaved={onSaved} /></div>}
+      {p && mayAppoint(can, p) && <div className="foot"><Active key={String(p.active)} p={p} onSaved={onSaved} /></div>}
     </aside>
   );
 }

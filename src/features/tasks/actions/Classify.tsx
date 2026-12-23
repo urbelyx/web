@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import type { Task } from '../../../api/types';
 import type { Can } from '../../../app/rights';
 import type { TasksState } from '../useTasks';
-import { isOtherWork, OTHER_WORK } from './ownService';
+import { canAsk } from './Transfer';
+import { ASK_WORK, isOtherWork, OTHER_WORK } from './ownService';
 import { actions } from './run';
 import { useRun } from './useRun';
 
@@ -16,7 +17,8 @@ export function Classify({ t, st, can, onDone }: { t: Task; st: TasksState; can:
   const r = useRun(() => void st.tasks.reload());
   const types = useMemo(() => (st.dir.data?.workTypes ?? []).filter((w) => w.title.toLowerCase().includes(q.toLowerCase().trim())), [st.dir.data, q]);
   const chosen = st.dir.data?.workTypes.find((w) => w.id === wt);
-  const services = (st.dir.data?.services ?? []).filter((s) => (everywhere ? !s.isDefault : can.in('tasks.assign', s.id)));
+  // Начальник двух служб тоже не переносит заявку сам: другая служба должна согласиться.
+  const services = (st.dir.data?.services ?? []).filter((s) => (everywhere ? !s.isDefault : s.id === t.serviceId));
   const stop = !everywhere && isOtherWork(can, 'tasks.assign', chosen);
   const target = svc ? st.names.service(svc) : chosen?.serviceId ? st.names.service(chosen.serviceId) : '';
   const go = () => r.run((k) => actions.classify(t, k, wt, svc || undefined), () => onDone(everywhere ? `Передано${target ? `: ${target}` : ''}` : 'Вид работ указан'));
@@ -35,7 +37,7 @@ export function Classify({ t, st, can, onDone }: { t: Task; st: TasksState; can:
             {services.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
           </select>}
         </p>
-        {stop && <div className="note" role="status">{OTHER_WORK}</div>}
+        {stop && <div className="note" role="status">{canAsk(t, can) ? ASK_WORK : OTHER_WORK}</div>}
       </div>
       {r.error && <div className="note" role="alert">{r.error}</div>}
       <button className="btn main" disabled={!wt || stop || r.busy} onClick={() => void go()}>{r.busy ? 'Передаём…' : !wt ? 'Выберите вид работ' : everywhere ? `Передать${target ? `: ${target}` : ''}` : 'Сохранить вид работ'}</button>
