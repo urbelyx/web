@@ -12,6 +12,9 @@ const ACTION: Record<string, string> = {
   emergency: 'Возможная авария: много обращений по дому', note: 'Запись о ходе работы',
   photo_added: 'Добавлено фото', photo_removed: 'Убрано фото', ai_suggested: 'Подсказка помощника', ai_decided: 'Решение по подсказке',
   edit: 'Исправлено', resident_reply: 'Ответ жителю', resident_message: 'Сообщение жителя', resident_rated: 'Житель оценил работу',
+  report_received: 'Пришёл отчёт работника', report_held: 'Отчёт сохранён, ждёт решения', report_confirmed: 'Работник подтвердил отчёт',
+  report_other_work: 'Работник сделал другое', report_moved: 'Отчёт передан вместе с заявкой', report_opinion: 'Заключение по отчёту',
+  report_taken: 'Отчёт взяли на разбор', report_accepted: 'Отчёт принят', report_rejected: 'Отчёт не принят', report_replaced: 'Отчёт заменён исправленным',
 };
 
 function text(h: TaskHistoryItem): string {

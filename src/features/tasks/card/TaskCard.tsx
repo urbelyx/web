@@ -15,8 +15,9 @@ import { Talk } from './Talk';
 import { useFeatures } from '../../../app/features';
 import { Photos } from './Photos';
 import { Edit } from './Edit';
+import { CardReports } from '../reports/Lists';
 
-interface Props { task: Task | null; st: TasksState; can: Can; open: boolean; onClose: () => void; onDone: (text: string) => void; onReload: () => void }
+interface Props { task: Task | null; st: TasksState; can: Can; open: boolean; onClose: () => void; onDone: (text: string) => void; onReload: () => void; reportTick: number; onReport: (id: string) => void }
 
 function Phone({ phone }: { phone: string }) {
   const [copied, setCopied] = useState(false);
@@ -30,7 +31,7 @@ function Changed({ t, seen, onOk }: { t: Task; seen: number; onOk: () => void })
   return <div className="note" role="alert">Заявку только что изменил другой сотрудник, ниже — как она выглядит сейчас. Если вы что-то выбирали, выберите заново. <button className="lnk" onClick={onOk}>Понятно</button></div>;
 }
 
-export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload }: Props) {
+export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload, reportTick, onReport }: Props) {
   const [full, setFull] = useState(false);
   const [seen, setSeen] = useState(t?.version ?? 0);
   const f = useFeatures();
@@ -59,6 +60,7 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload }: 
           {can('tasks.assign') && <Helper t={t} onDone={onReload} />}
           <Talk t={t} now={st.now} at={st.tasks.at} canAct={can('tasks.assign')} onDone={onReload} />
           {f.residentReplies && (can('tasks.assign') || can('tasks.resolve')) && <Reply key={t.id} t={t} onDone={onReload} />}
+          <CardReports t={t} now={st.now} tick={reportTick} onOpen={onReport} />
           <Photos t={t} now={st.now} />
           <Notes t={t} now={st.now} onAdded={() => setNotes((n) => n + 1)} canAdd={(can('tasks.complete') || can('tasks.confirm')) && !['done', 'closed', 'cancelled'].includes(t.status)} />
           <History key={notes} t={t} names={st.names} now={st.now} />

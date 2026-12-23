@@ -80,3 +80,6 @@ tr.click{cursor:pointer}tr.click:hover td{background:#f4f7fa}
 .card .form.edit{display:flex;flex-direction:column;gap:8px;margin:6px 0 12px;padding:12px;border:1px solid #d9e3ec;border-radius:10px}
 .card .form.edit .two label{flex:1}
 .card .form.edit .row{display:flex;gap:8px}
+/* Отчёт с телефона: слева поле или время, справа было и стало. */
+.hist.changes>div{grid-template-columns:84px 1fr;font-size:14px;padding:4px 0}.hist.changes s{color:#5b6b7a}.hist.times>div{grid-template-columns:84px 1fr}
+.card .in>.need{margin:8px 0}.hist .need{margin:6px 0 0}
