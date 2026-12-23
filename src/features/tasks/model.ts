@@ -79,7 +79,7 @@ export function gaps(t: Task, names: Names): Gap[] {
 /** Сколько минут осталось до срока (меньше нуля — просрочено). */
 export const minutesLeft = (t: Task, now: number) => Math.round((Date.parse(t.dueAt) - now) / 60000);
 export const isLate = (t: Task, now: number) => isActive(t) && minutesLeft(t, now) < 0;
-export const isEmergency = (t: Task) => isOpen(t) && !!t.emergencyGroup && !t.quiet;
+export const isEmergency = (t: Task) => isOpen(t) && !!(t.emergencyGroup || t.hazard) && !t.quiet;
 export const needsPerson = (t: Task) => isOpen(t) && t.needsAttention;
 
 export type TabKey = 'need' | 'wrote' | 'emg' | 'free' | 'late' | 'work' | 'done' | 'all';

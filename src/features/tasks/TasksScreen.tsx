@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import type { Me } from '../../api/types';
 import type { Can } from '../../app/rights';
 import { Icon } from '../../ui/icons';
 import { Toast, useToast } from '../../ui/Toast';
@@ -34,11 +33,11 @@ function Top({ st, can, onSide }: { st: ReturnType<typeof useTasks>; can: Can; o
   );
 }
 
-export function TasksScreen({ can, onNeed }: { me: Me; can: Can; onNeed: (n: number) => void }) {
+export function TasksScreen({ can, first = null, onNeed }: { can: Can; first?: string | null; onNeed: (n: number) => void }) {
   const { st, doneAt, on: accepting } = useDoneList(useTasks(can));
   const toast = useToast();
-  const [selId, setSelId] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
+  const [selId, setSelId] = useState<string | null>(first);
+  const [open, setOpen] = useState(first !== null);
   const [side, setSide] = useState<Side>(null);
   const sel = st.pool.find((t) => t.id === selId) ?? st.all.find((t) => t.id === selId) ?? st.list[0] ?? null;
   const need = st.count('need');

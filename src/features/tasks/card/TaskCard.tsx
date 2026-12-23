@@ -15,6 +15,7 @@ import { Talk } from './Talk';
 import { useFeatures } from '../../../app/features';
 import { Photos } from './Photos';
 import { Edit } from './Edit';
+import { CardSignals } from '../../signals/CardSignals';
 
 interface Props { task: Task | null; st: TasksState; can: Can; open: boolean; onClose: () => void; onDone: (text: string) => void; onReload: () => void }
 
@@ -55,6 +56,7 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload }: 
           <StateBadge t={t} />{isEmergency(t) && <> <span className={`badge ${STATUS[t.status][1]}`}>{STATUS[t.status][0]}</span></>}
           <div className={`q ${full ? 'full' : ''}`}>{text}</div>
           {text.length > 220 && !full && <button className="lnk more" onClick={() => setFull(true)}>Показать полностью</button>}
+          <CardSignals t={t} can={can} at={st.tasks.at} onDone={onReload} />
           <Facts t={t} names={st.names} now={st.now} />
           {can.task('tasks.assign', t) && <Helper t={t} onDone={onReload} />}
           <Talk t={t} now={st.now} at={st.tasks.at} canAct={can.task('tasks.assign', t)} onDone={onReload} />
