@@ -72,7 +72,7 @@ export function DutyScreen({ can }: { can: Can }) {
   const shifts = useShifts(service, from);
   const name = (id: string) => base.data?.people.find((p) => p.id === id)?.name ?? 'сотрудник';
   const days = useMemo(() => byDay(shifts.data ?? [], from), [shifts.data, from]);
-  const edit = can('duty.manage');
+  const edit = can.in('duty.manage', service);
   const changed = (text: string) => { toast.say(text); shifts.reload(); };
   return (
     <div className="body">

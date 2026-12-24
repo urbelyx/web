@@ -11,7 +11,7 @@ async function done(r: Promise<{ error?: unknown }>): Promise<void> {
   if (res.error !== undefined) throw res.error;
 }
 
-export type PersonCreate = { name: string; phone?: string; roles: string[]; memberships: Person['memberships'] };
+export type PersonCreate = { name: string; phone?: string; roles: string[]; memberships: Person['memberships']; reason?: string };
 export type PersonUpdate = Partial<Omit<PersonCreate, 'phone'>> & { phone?: string | null; active?: boolean };
 
 export const admin = {
@@ -28,13 +28,13 @@ export const admin = {
     done(api.POST('/services/{serviceId}/duty', { params: { path: { serviceId } }, body: { personId, startsAt, endsAt } })),
   removeShift: (serviceId: string, shiftId: string) =>
     done(api.DELETE('/services/{serviceId}/duty/{shiftId}', { params: { path: { serviceId, shiftId } } })),
-  updateService: (id: string, body: Partial<Pick<Service, 'title' | 'deliveryMode' | 'escalation' | 'phone'>>) =>
+  updateService: (id: string, body: Partial<Pick<Service, 'title' | 'deliveryMode' | 'escalation' | 'phone' | 'offers'>>) =>
     done(api.PATCH('/services/{serviceId}', { params: { path: { serviceId: id } }, body })),
   createService: (body: { title: string; deliveryMode: Service['deliveryMode']; phone?: string | null }) =>
     done(api.POST('/services', { body })),
   createWorkType: (body: { code: string; title: string; dueMinutes: number; serviceId?: string }) =>
-    done(api.POST('/work-types', { body: { notification: false, overHouse: false, ...body } })),
-  updateWorkType: (id: string, body: { title?: string; dueMinutes?: number; serviceId?: string | null; overHouse?: boolean }) =>
+    done(api.POST('/work-types', { body: { notification: false, overHouse: false, universal: false, ...body } })),
+  updateWorkType: (id: string, body: { title?: string; dueMinutes?: number; serviceId?: string | null; overHouse?: boolean; specialties?: string[]; universal?: boolean; complexity?: number }) =>
     done(api.PATCH('/work-types/{workTypeId}', { params: { path: { workTypeId: id } }, body })),
 };
 

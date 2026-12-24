@@ -10,13 +10,17 @@ import { Facts } from './Facts';
 import { History } from './History';
 import { Helper } from './Helper';
 import { Notes } from './Notes';
+import { Complexity, Offers } from './Offers';
 import { Reply } from './Reply';
 import { Talk } from './Talk';
 import { useFeatures } from '../../../app/features';
 import { Photos } from './Photos';
 import { Edit } from './Edit';
+import { CardReports } from '../reports/Lists';
+import { CardSignals } from '../../signals/CardSignals';
+import { TaskHandover } from '../../handovers/TaskHandover';
 
-interface Props { task: Task | null; st: TasksState; can: Can; open: boolean; onClose: () => void; onDone: (text: string) => void; onReload: () => void }
+interface Props { task: Task | null; st: TasksState; can: Can; open: boolean; onClose: () => void; onDone: (text: string) => void; onReload: () => void; reportTick: number; onReport: (id: string) => void }
 
 function Phone({ phone }: { phone: string }) {
   const [copied, setCopied] = useState(false);
@@ -30,7 +34,7 @@ function Changed({ t, seen, onOk }: { t: Task; seen: number; onOk: () => void })
   return <div className="note" role="alert">Заявку только что изменил другой сотрудник, ниже — как она выглядит сейчас. Если вы что-то выбирали, выберите заново. <button className="lnk" onClick={onOk}>Понятно</button></div>;
 }
 
-export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload }: Props) {
+export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload, reportTick, onReport }: Props) {
   const [full, setFull] = useState(false);
   const [seen, setSeen] = useState(t?.version ?? 0);
   const f = useFeatures();
@@ -49,21 +53,27 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload }: 
           <div className="no"><b>№{t.number}</b> · {SOURCE[t.source.kind]}, {when(t.receivedAt, st.now)}</div>
           <Changed t={t} seen={seen} onOk={() => setSeen(t.version)} />
           {editing ? <Edit t={t} onBack={() => setEditing(false)} onStale={onReload} onDone={(x) => { setEditing(false); setSeen(t.version + 1); setFixed(x); onReload(); }} />
-            : <h2>{addr}{can('tasks.assign') && !['closed', 'cancelled'].includes(t.status) && <button className="lnk fix" onClick={() => { setFixed(''); setEditing(true); }}>Исправить</button>}</h2>}
+            : <h2>{addr}{can.task('tasks.assign', t) && !['closed', 'cancelled', 'done'].includes(t.status) && <button className="lnk fix" onClick={() => { setFixed(''); setEditing(true); }}>Исправить</button>}</h2>}
           {fixed && !editing && <div className="ok" role="status">{fixed}</div>}
           {t.applicantPhone && <Phone phone={t.applicantPhone} />}
           <StateBadge t={t} />{isEmergency(t) && <> <span className={`badge ${STATUS[t.status][1]}`}>{STATUS[t.status][0]}</span></>}
           <div className={`q ${full ? 'full' : ''}`}>{text}</div>
           {text.length > 220 && !full && <button className="lnk more" onClick={() => setFull(true)}>Показать полностью</button>}
+          <CardSignals t={t} can={can} at={st.tasks.at} onDone={onReload} />
+          <TaskHandover t={t} now={st.now} onReload={onReload} onDone={onDone} />
           <Facts t={t} names={st.names} now={st.now} />
-          {can('tasks.assign') && <Helper t={t} onDone={onReload} />}
-          <Talk t={t} now={st.now} at={st.tasks.at} canAct={can('tasks.assign')} onDone={onReload} />
-          {f.residentReplies && (can('tasks.assign') || can('tasks.resolve')) && <Reply key={t.id} t={t} onDone={onReload} />}
+          {can.task('tasks.assign', t) && <Complexity t={t} canEdit={can.task('tasks.resolve', t)} onDone={onReload} />}
+          {can.task('tasks.assign', t) && <Offers t={t} now={st.now} />}
+          {can.task('tasks.assign', t) && <Helper t={t} onDone={onReload} />}
+          <Talk t={t} now={st.now} at={st.tasks.at} canAct={can.task('tasks.assign', t)} onDone={onReload} />
+          {f.residentReplies && can.task('tasks.assign', t) && <Reply key={t.id} t={t} onDone={onReload} />}
+          <CardReports t={t} now={st.now} tick={reportTick} onOpen={onReport} />
           <Photos t={t} now={st.now} />
-          <Notes t={t} now={st.now} onAdded={() => setNotes((n) => n + 1)} canAdd={(can('tasks.complete') || can('tasks.confirm')) && !['done', 'closed', 'cancelled'].includes(t.status)} />
+          <Notes t={t} now={st.now} onAdded={() => setNotes((n) => n + 1)} canAdd={(can.task('tasks.complete', t) || can.task('tasks.confirm', t)) && ['assigned', 'in_progress'].includes(t.status)} />
           <History key={notes} t={t} names={st.names} now={st.now} />
         </div>
-        <Actions key={`${t.id}:${t.version}`} t={t} st={st} can={can} onDone={(text) => { setSeen(t.version + 1); onDone(text); }} />
+        {/* Просьба передать не меняет саму заявку, поэтому и версия прежняя. */}
+        <Actions key={`${t.id}:${t.version}:${t.handover?.id ?? ''}`} t={t} st={st} can={can} onAsked={onDone} onDone={(text) => { setSeen(t.version + 1); onDone(text); }} />
       </aside>
     </>
   );

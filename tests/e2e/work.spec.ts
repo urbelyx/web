@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { mockAdmin } from './mockAdmin';
 
 test('сотрудник: не на связи, специальности, передать все заявки, проверка уведомлений, отвязать MAX', async ({ page }) => {
-  const m = await mockAdmin(page, ['self.view', 'tasks.view', 'people.view', 'people.manage']);
+  const m = await mockAdmin(page, ['self.view', 'tasks.view', 'tasks.assign', 'people.view', 'people.manage', 'duty.manage']);
   await page.route(/\/api\/people\/(specialties|p1\/(availability|specialties|tasks\/reassign|push-test|messenger|messenger\/max|messenger\/max\/test))$/, (route) => {
     const r = route.request();
     const path = new URL(r.url()).pathname.replace(/^\/api/, '');

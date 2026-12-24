@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { admin } from '../../api/admin';
 import { errorText } from '../../api/errors';
 import { KIND, staff, type JournalItem, type JournalQuery } from '../../api/staff';
-import type { Person } from '../../api/types';
+import type { Person, Service } from '../../api/types';
 import { useLoad } from '../../app/useLoad';
 
 // Что записано в журнал — словами. Неизвестное действие показываем как есть, чтобы не терять записи.
@@ -11,6 +11,11 @@ const ACTION: Record<string, string> = {
   'tasks.start': 'Начал работу', 'tasks.complete': 'Выполнил', 'tasks.confirm': 'Подтвердил, закрыта', 'tasks.return': 'Вернул на доработку',
   'tasks.resolve': 'Закрыл без выезда', 'tasks.transfer': 'Передал в другую службу', 'tasks.cancel': 'Отменил', 'tasks.classify': 'Выбрал вид работ',
   'tasks.escalated': 'Не взяли вовремя, поднята', 'tasks.possible_emergency': 'Возможная авария', 'tasks.photo_added': 'Добавил фото', 'tasks.photo_removed': 'Убрал фото',
+  'tasks.handover_requested': 'Попросил другую службу принять', 'tasks.handover_declined': 'Служба отказалась принять', 'tasks.handover_dispute': 'Служба не ответила в срок',
+  'tasks.handover_withdrawn': 'Отозвал просьбу о передаче', 'tasks.handover_kept': 'Оставил у прежней службы', 'tasks.handover_closed': 'Просьба о передаче закрыта',
+  'tasks.handover_emergency': 'Авария: диспетчеру сообщили о передаче', 'tasks.handover_worker': 'Исполнителю сообщили о передаче',
+  'standins.created': 'Назначил замещение', 'standins.ended': 'Прекратил замещение', 'standins.order': 'Утвердил порядок замещения',
+  'delegations.created': 'Дал полномочие', 'delegations.ended': 'Прекратил полномочие',
   'auth.login': 'Вошёл', 'auth.login_failed': 'Неудачный вход', 'auth.password_changed': 'Сменил пароль', 'auth.credentials_set': 'Выдан вход',
   'auth.test_session_issued': 'Выдан проверочный ключ входа', 'auth.agent_key_issued': 'Выдан ключ программы чтения СТЭК', 'auth.agent_key_revoked': 'Отозван ключ программы чтения СТЭК',
   'people.created': 'Добавлен сотрудник', 'people.updated': 'Изменён сотрудник', 'duty.created': 'Добавлена смена', 'duty.deleted': 'Убрана смена',
@@ -19,15 +24,16 @@ const ACTION: Record<string, string> = {
   'houses.services': 'Изменены участки домов', 'integration.topic_codes': 'Изменены темы СТЭК', 'integration.route_codes': 'Изменены адресаты СТЭК',
   'integration.topic_hints': 'Изменены сокращения', 'integration.topic_hints_timeout': 'Расшифровка сокращений не уложилась во время',
 };
-const SECTION: [string, string][] = [['tasks', 'Заявки'], ['auth', 'Вход'], ['people', 'Сотрудники'], ['duty', 'Дежурства'], ['absences', 'Отсутствия'],
+const SECTION: [string, string][] = [['tasks', 'Заявки'], ['auth', 'Вход'], ['people', 'Сотрудники'], ['duty', 'Дежурства'], ['standins', 'Замещения'], ['absences', 'Отсутствия'],
   ['services', 'Службы'], ['integration', 'Звонки СТЭК'], ['settings', 'Правила']];
 const UP = ['', 'к мастеру', 'к начальнику', 'к директору'];
 
 // Подробности — только безопасные поля: без телефонов, текстов и ключей.
-function detail(i: JournalItem): string {
+function detail(i: JournalItem, service: (id: string) => string | undefined): string {
   const d = (i.details ?? {}) as Record<string, unknown>;
   const out: string[] = [];
   if (typeof d.kind === 'string' && d.kind in KIND) out.push(KIND[d.kind as keyof typeof KIND]);
+  if (Array.isArray(d.deputyIn)) out.push(`как заместитель начальника: ${d.deputyIn.map((id) => service(String(id)) ?? 'служба').join(', ')}`);
   if (typeof d.level === 'number' && UP[d.level]) out.push(UP[d.level]!);
   if (typeof d.reason === 'string') out.push(d.reason);
   if (typeof d.items === 'number') out.push(`строк: ${d.items}`);
@@ -58,6 +64,8 @@ function useJournal(q: JournalQuery) {
 // «Журнал»: кто что сделал. Только чтение; новые записи сверху.
 export function JournalScreen() {
   const people = useLoad(() => admin.people().catch((): Person[] => []));
+  const services = useLoad(() => admin.services().catch((): Service[] => []));
+  const inService = (id: string) => services.data?.find((s) => s.id === id)?.title;
   const [actor, setActor] = useState('');
   const [section, setSection] = useState('');
   const [num, setNum] = useState('');
@@ -85,7 +93,7 @@ export function JournalScreen() {
                   <tr key={i.id}>
                     <td>{when(i.at)}</td>
                     <td>{i.actorName ?? <span className="dim">программа</span>}</td>
-                    <td><b className="wt">{ACTION[i.action] ?? i.action}</b>{detail(i) && <small>{detail(i)}</small>}</td>
+                    <td><b className="wt">{ACTION[i.action] ?? i.action}</b>{detail(i, inService) && <small>{detail(i, inService)}</small>}</td>
                     <td>{i.taskNumber ? `№${i.taskNumber}` : ''}</td>
                   </tr>
                 ))}
