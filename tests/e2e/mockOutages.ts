@@ -99,6 +99,7 @@ export async function mockOutages(page: Page, grants = DISPATCHER): Promise<Outa
     if (/^\/tasks\/t\d\/outage-repair$/.test(path)) { const t = waiting.find((x) => path.includes(x.id))!; waiting = waiting.filter((x) => x !== t); return json({ ...t, outage: null }); }
     if (path === '/tasks') return json({ items: url.searchParams.get('quiet') === 'true' || url.searchParams.get('residentWaiting') || url.searchParams.getAll('status').includes('closed') ? [] : waiting, nextCursor: null, total: waiting.length });
     if (path === '/delegations' && method === 'POST') { const d = { id: `d${given.length}`, personName: 'Петров А. С.', state: 'active', startsAt: at(0), endsAt: null, createdAt: at(0), endedAt: null, ...body }; given.push(d); return json(d, 201); }
+    if (path === '/resident-messages/unparsed') return json({ items: [], waiting: { count: 0, oldestAt: null } });
     return json({ items: path === '/delegations' ? given : [], total: 0 });
   });
   return m;

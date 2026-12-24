@@ -124,7 +124,7 @@ export function Shell({ onSignOut, onWatch }: { onSignOut: () => void; onWatch: 
         <button className="out" onClick={() => void signOut()} title="Выйти"><Icon name="out" /><span className="lb">Выйти</span></button>
       </aside>
       <div className="pane">
-        {m ? <Screen at={at} item={item} me={m} can={can} onNeed={setNeed} onHands={() => void hands.reload()} onOpen={(id) => go('tasks', id)} />
+        {m ? <Screen at={at} item={item} me={m} can={can} onNeed={setNeed} onHands={() => void hands.reload()} onOpen={(id) => go('tasks', id || undefined)} />
           : <div className="body"><div className="empty">{me.error ? 'Нет связи с сервером. Пробуем снова…' : 'Загрузка…'}</div></div>}
         {silent && <div className="deaf" role="alert">{silent}</div>}
       </div>

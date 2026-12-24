@@ -3,7 +3,7 @@ import type { Signal, SignalDanger, SignalKind, SignalTarget } from '../../api/s
 export const KIND: Record<SignalKind, string> = {
   emergency: 'Возможная авария', overdue: 'Просрочена', not_taken: 'Не взяли в работу', unclassified: 'Нужно разобрать',
   review: 'Ждёт приёмки', not_accepted: 'Никто не принял', needs_manual: 'Распределить вручную', report_confirm: 'Подтвердите отчёт',
-  report_review: 'Отчёт ждёт решения', transfer_request: 'Просят принять в службу', transfer_dispute: 'Спор о службе', outage_check: 'Уточните отключение',
+  report_review: 'Отчёт ждёт решения', transfer_request: 'Просят принять в службу', transfer_dispute: 'Спор о службе', outage_check: 'Уточните отключение', unparsed: 'Прочитайте сообщение',
 };
 export const kindText = (s: Pick<Signal, 'kind' | 'confirmed'>) => (s.kind === 'emergency' && s.confirmed ? 'Авария подтверждена' : KIND[s.kind]);
 export const kindClass = (k: SignalKind) => (k === 'emergency' ? 'b-emg' : k === 'overdue' || k === 'not_taken' || k === 'unclassified' || k === 'not_accepted' ? 'b-need' : 'b-new');

@@ -33,7 +33,7 @@ function Row({ s, now, onOpen, onDone, onStale }: { s: Signal; now: number; onOp
         <button className="lnk who" aria-expanded={full} onClick={() => setFull(!full)}>{full ? 'Скрыть' : `Кому сообщили: ${s.recipients.length}`}</button>
         {full && <Recipients s={s} now={now} />}
       </td>
-      <td style={{ width: 300 }}><Buttons s={s} onDone={onDone} onStale={onStale} /></td>
+      <td style={{ width: 300 }}>{s.kind === 'unparsed' && s.state !== 'ended' && <button className="lnk" onClick={() => onOpen('')}>Прочитать в «Заявках»</button>}<Buttons s={s} onDone={onDone} onStale={onStale} /></td>
     </tr>
   );
 }

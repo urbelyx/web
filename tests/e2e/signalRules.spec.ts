@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { mockCore } from './mock';
 
-const KEYS = ['emergency', 'overdue', 'notTaken', 'unclassified', 'review', 'reviewEmergency', 'notAccepted', 'needsManual', 'reportConfirm', 'reportReview', 'transferRequest', 'transferDispute', 'outageCheck'];
+const KEYS = ['emergency', 'overdue', 'notTaken', 'unclassified', 'review', 'reviewEmergency', 'notAccepted', 'needsManual', 'reportConfirm', 'reportReview', 'transferRequest', 'transferDispute', 'outageCheck', 'unparsed'];
 const day = { open: true, from: '08:00', to: '17:00' };
 const rules = () => ({ ...Object.fromEntries(KEYS.map((k) => [k, { steps: [{ afterMinutes: 0, to: ['chief'], anyTime: k === 'emergency' }, { afterMinutes: 60, to: ['deputy'], anyTime: k === 'emergency' }], repeatMinutes: 240, controlMinutes: 120 }])),
   reviewDigestHours: 72, reviewEmergencyDigestHours: 12, digestAt: '09:00', workHours: { mode: 'schedule', timezone: 'Asia/Yekaterinburg', week: Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [d, day])), closedDates: [], openDates: [] } });

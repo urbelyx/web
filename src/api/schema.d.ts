@@ -615,6 +615,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/resident-messages/unparsed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Сообщения жителей, которые ядро не смогло разобрать
+         * @description Ядро несколько раз пробует разобрать сообщение само. Не вышло — оно здесь, пока его не прочитает человек: заведёт заявку
+         *     или закроет. Опасные первыми, потом по времени. О каждом ядро поднимает сигнал `unparsed`, об опасном — после первой же неудачи.
+         *     `waiting` — сколько сообщений записано, но ещё не разобрано, и с какого времени ждёт самое давнее: по ним видно, что разбор встал.
+         *     Видят те, кто настраивает организацию (`settings.manage`) или распределяет заявки по всей организации (`tasks.assign`).
+         *     У остальных с `tasks.assign` список пуст: чья это служба, по неразобранному сообщению не узнать. Без этих прав — 403.
+         */
+        get: operations["listUnparsedResidentMessages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/resident-messages/unparsed/{messageId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Неразобранное сообщение прочитал человек
+         * @description Завели по нему заявку — её номер в `taskId`: житель получит номер и новости о ней, а его слова и снимки попадут в переписку заявки.
+         *     Без `taskId` — заявка не нужна. После этого текст сообщения из очереди стирается, сигнал закрывается, в журнале остаётся,
+         *     кто и когда закрыл. Права — как у списка. Уже закрыто или разобрано — 409 `already_closed`; заявка уже связана с другим
+         *     обращением жителя — 409 `already_linked`.
+         */
+        post: operations["closeUnparsedResidentMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tasks/{taskId}/resident-messages/read": {
         parameters: {
             query?: never;
@@ -3682,10 +3729,13 @@ export interface paths {
         put?: never;
         /**
          * Событие от жителя: сообщение, нажатие кнопки, начало диалога, контакт
-         * @description Ядро сохраняет событие и отвечает сразу. Ответ жителю появится в очереди исходящих:
-         *     ядро ждёт несколько секунд тишины, чтобы разобрать сообщения, написанные по частям, вместе.
+         * @description Ядро сначала записывает событие в свою базу и только потом разбирает. 202 значит одно: событие записано и уже не пропадёт.
+         *     Это не заявка и не ответ сотрудника. Ответ жителю появится в очереди исходящих: ядро ждёт несколько секунд тишины,
+         *     чтобы разобрать сообщения, написанные по частям, вместе. Разобрать не вышло — ядро пробует ещё несколько раз само, потом
+         *     показывает сообщение диспетчеру (`GET /resident-messages/unparsed`).
          *     Повтор того же `eventId` безопасен: второе событие не обрабатывается (`duplicate: true`).
-         *     400 — только неверная форма, такое событие бот не повторяет. Ядро не смогло записать событие (500) — бот приносит его снова.
+         *     Событие непонятной формы (бот новее ядра) тоже записывается и отвечает 202: его читает диспетчер. Любой другой ответ —
+         *     событие не записано, и бот приносит его снова. Прежние версии ядра отвечали на непонятную форму 400: бот такое событие не выбрасывает.
          */
         post: operations["channelEvent"];
         delete?: never;
@@ -3772,6 +3822,27 @@ export interface paths {
          *     (до 2000 точек, без сведений о месте и устройстве). Снимок, который так и не попал в заявку, удаляется через 7 дней.
          */
         post: operations["channelPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/channel/memo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Памятка жителю на случай, когда ядро не отвечает
+         * @description Бот берёт её заранее и хранит у себя. Ядро не отвечает дольше 30 секунд — бот сам отправляет её тем, кто пишет.
+         *     Телефоны — из согласованной темы справки `emergency_phones`; темы нет — только 112 и 104.
+         */
+        get: operations["channelMemo"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4560,6 +4631,56 @@ export interface components {
         };
         FailedMessageList: {
             items: components["schemas"]["FailedMessage"][];
+        };
+        UnparsedMessage: {
+            id: components["schemas"]["Id"];
+            /**
+             * Format: date-time
+             * @description Когда ядро записало сообщение
+             */
+            receivedAt: string;
+            /**
+             * Format: date-time
+             * @description Когда житель его написал; пусто — бот не сообщил
+             */
+            sentAt: string | null;
+            /** @description Слова жителя; пусто — слов в сообщении нет */
+            text: string | null;
+            /**
+             * @description `message` — слова; `button` — нажал кнопку; `contact` — прислал номер; `attachment` — только вложение;
+             *     `started` — открыл разговор; `unknown` — ядро не знает такого вида
+             * @enum {string}
+             */
+            about: "message" | "button" | "contact" | "attachment" | "started" | "unknown";
+            /** @description Сколько снимков пришло. Они попадут в заявку, если закрыть сообщение с `taskId` */
+            photos: number;
+            /** @description В словах есть признак опасности */
+            danger: boolean;
+            attempts: number;
+            /**
+             * @description `failed` — ядро ошиблось на нём несколько раз подряд; `bad_form` — вид сообщения ядру незнаком;
+             *     `crashed` — на нём ядро останавливалось
+             * @enum {string}
+             */
+            reason: "failed" | "bad_form" | "crashed";
+            residentName: string | null;
+            /** @description Телефон жителя, если он известен */
+            phone: string | null;
+        };
+        UnparsedMessageList: {
+            items: components["schemas"]["UnparsedMessage"][];
+            waiting: {
+                /** @description Записано, но ещё не разобрано. Не входят те, что ядро уже отдало человеку (`items`) */
+                count: number;
+                /**
+                 * Format: date-time
+                 * @description Когда записано самое давнее из них
+                 */
+                oldestAt: string | null;
+            };
+        };
+        UnparsedClose: {
+            taskId?: components["schemas"]["Id"] | null;
         };
         /** @enum {string} */
         MessengerChannel: "max";
@@ -5991,10 +6112,11 @@ export interface components {
          *     unclassified — тема или участок не распознаны; review — ждёт приёмки; not_accepted — никто из предложенных
          *     не принял; needs_manual — распределить можно только вручную; report_confirm — работнику нужно подтвердить отчёт;
          *     report_review — отчёт ждёт решения ответственного; transfer_request — другая служба просит принять заявку;
-         *     transfer_dispute — служба не приняла передачу, решает диспетчер; outage_check — срок отключения прошёл или не указан, уточнить
+         *     transfer_dispute — служба не приняла передачу, решает диспетчер; outage_check — срок отключения прошёл или не указан, уточнить;
+         *     unparsed — ядро не смогло разобрать сообщение жителя, его надо прочитать (`GET /resident-messages/unparsed`, номер в subjectId)
          * @enum {string}
          */
-        SignalKind: "emergency" | "overdue" | "not_taken" | "unclassified" | "review" | "not_accepted" | "needs_manual" | "report_confirm" | "report_review" | "transfer_request" | "transfer_dispute" | "outage_check";
+        SignalKind: "emergency" | "overdue" | "not_taken" | "unclassified" | "review" | "not_accepted" | "needs_manual" | "report_confirm" | "report_review" | "transfer_request" | "transfer_dispute" | "outage_check" | "unparsed";
         /**
          * @description Кто сказал: resident — житель в мессенджере, call — звонок, staff — сотрудник, report — отчёт исполнителя, assistant — помощник ИИ,
          *     system — само ядро (по числу обращений)
@@ -6065,7 +6187,7 @@ export interface components {
             id: components["schemas"]["Id"];
             kind: components["schemas"]["SignalKind"];
             subjectId: components["schemas"]["Id"];
-            /** @description Пусто, если сигнал не о задаче (например, об отключении — его номер в subjectId) */
+            /** @description Пусто, если сигнал не о задаче (об отключении, о неразобранном сообщении — их номера в subjectId) */
             taskId: components["schemas"]["Id"] | null;
             taskNumber: number | null;
             title: string;
@@ -6918,7 +7040,7 @@ export interface components {
             /** @description Через сколько минут после принятия проверить, сдвинулось ли дело */
             controlMinutes: number;
         };
-        /** @description Порядок и сроки сигналов организации. Меняется целиком */
+        /** @description Порядок и сроки сигналов организации. Меняется целиком; не прислали `unparsed` — для него действует порядок по умолчанию */
         SignalRules: {
             emergency: components["schemas"]["SignalRule"];
             overdue: components["schemas"]["SignalRule"];
@@ -6933,6 +7055,7 @@ export interface components {
             transferRequest: components["schemas"]["SignalRule"];
             transferDispute: components["schemas"]["SignalRule"];
             outageCheck: components["schemas"]["SignalRule"];
+            unparsed?: components["schemas"]["SignalRule"];
             reviewDigestHours: number;
             reviewEmergencyDigestHours: number;
             /** @description Когда директору приходит сводка, по часовому поясу workHours */
@@ -7588,6 +7711,7 @@ export interface components {
             sentAt: string;
         };
         ChannelEventAccepted: {
+            /** @description Событие записано в базу ядра. О заявке и о том, что её взял сотрудник, это ничего не говорит */
             accepted: boolean;
             duplicate: boolean;
         };
@@ -7667,6 +7791,9 @@ export interface components {
         };
         ChannelPhoto: {
             id: components["schemas"]["Id"];
+        };
+        ChannelMemo: {
+            text: string;
         };
         Button: {
             text: string;
@@ -8872,6 +8999,61 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listUnparsedResidentMessages: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Неразобранные сообщения */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnparsedMessageList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    closeUnparsedResidentMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                messageId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnparsedClose"];
+            };
+        };
+        responses: {
+            /** @description Закрыто */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
@@ -14345,7 +14527,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Событие принято */
+            /** @description Событие записано */
             202: {
                 headers: {
                     [name: string]: unknown;
@@ -14476,6 +14658,29 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             413: components["responses"]["TooLarge"];
             415: components["responses"]["BadMediaType"];
+            default: components["responses"]["Error"];
+        };
+    };
+    channelMemo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Текст памятки */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelMemo"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             default: components["responses"]["Error"];
         };
     };

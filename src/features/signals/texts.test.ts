@@ -20,7 +20,7 @@ describe('сигналы', () => {
 
 describe('порядок сигналов в настройках', () => {
   const rule = () => ({ steps: [{ afterMinutes: 0, to: ['chief' as const], anyTime: true }], repeatMinutes: 60, controlMinutes: 60 });
-  const all = () => ({ ...Object.fromEntries(['emergency', 'overdue', 'notTaken', 'unclassified', 'review', 'reviewEmergency', 'notAccepted', 'needsManual', 'reportConfirm', 'reportReview', 'transferRequest', 'transferDispute', 'outageCheck'].map((k) => [k, rule()])),
+  const all = () => ({ ...Object.fromEntries(['emergency', 'overdue', 'notTaken', 'unclassified', 'review', 'reviewEmergency', 'notAccepted', 'needsManual', 'reportConfirm', 'reportReview', 'transferRequest', 'transferDispute', 'outageCheck', 'unparsed'].map((k) => [k, rule()])),
     reviewDigestHours: 72, reviewEmergencyDigestHours: 12, digestAt: '09:00' }) as unknown as SignalRules;
   it('ловит пустого получателя и нулевые минуты', () => {
     expect(badRules(all())).toBe('');

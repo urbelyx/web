@@ -57,7 +57,12 @@ function fixedRoute(path: string, opts: { stekDown?: boolean; bot?: 'gone' | 'de
 }
 
 export interface Failed { id: string; createdAt: string; failedAt: string; attempts: number; error: string | null; text: string; taskId: string | null; taskNumber: number | null }
-export interface Mock { calls: { method: string; path: string; body: unknown; key: string | undefined }[]; tasks: typeof TASKS; failed: Failed[] }
+export interface Unread { id: string; receivedAt: string; sentAt: string | null; text: string | null; about: string; photos: number; danger: boolean; attempts: number; reason: string; residentName: string | null; phone: string | null }
+export interface Mock {
+  calls: { method: string; path: string; body: unknown; key: string | undefined }[]; tasks: typeof TASKS; failed: Failed[];
+  /** Неразобранные сообщения жителей; waiting — записаны и ещё ждут разбора. closeFails — столько раз закрыть не выйдет. */
+  unread: Unread[]; waiting: { count: number; oldestAt: string | null }; closeFails: number;
+}
 
 function addTask(m: Mock, b: Record<string, unknown>) {
   const x = { ...TASKS[0]!, ...b, id: 't99', number: 1499, status: 'new', emergencyGroup: null, escalationLevel: 0, version: 1, receivedAt: new Date().toISOString() };
@@ -71,6 +76,14 @@ function panel034(m: Mock, route: Route, path: string, method: string): Promise<
     if (path === '/resident-messages/failed') return json({ items: m.failed });
     const retry = /^\/resident-messages\/failed\/(f\d+)\/retry$/.exec(path);
     if (retry) { m.failed = m.failed.filter((f) => f.id !== retry[1]); return route.fulfill({ status: 204 }); }
+    if (path === '/resident-messages/unparsed') return json({ items: m.unread, waiting: m.waiting });
+    const close = /^\/resident-messages\/unparsed\/(u\d+)\/close$/.exec(path);
+    if (close) {
+      if (m.closeFails-- > 0) return json({ code: 'internal', message: 'Внутренняя ошибка' }, 500);
+      if (!m.unread.some((u) => u.id === close[1])) return json({ code: 'already_closed', message: 'Это сообщение уже закрыто или разобрано' }, 409);
+      m.unread = m.unread.filter((u) => u.id !== close[1]);
+      return route.fulfill({ status: 204 });
+    }
     const edit = /^\/tasks\/(t\d+)$/.exec(path);
     if (edit && method === 'PATCH') {
       const x = m.tasks.find((y) => y.id === edit[1])!;
@@ -85,7 +98,7 @@ function panel034(m: Mock, route: Route, path: string, method: string): Promise<
 }
 
 export async function mockCore(page: Page, opts: { signedIn?: boolean; fail?: boolean; stale?: boolean; stekDown?: boolean; bot?: 'gone' | 'deaf' | 'ok' } = {}): Promise<Mock> {
-  const m: Mock = { calls: [], tasks: structuredClone(TASKS), failed: [] };
+  const m: Mock = { calls: [], tasks: structuredClone(TASKS), failed: [], unread: [], waiting: { count: 0, oldestAt: null }, closeFails: 0 };
   if (opts.signedIn !== false) {
     await page.addInitScript(() => localStorage.setItem('urbelyx.session', JSON.stringify({ token: 'x', expiresAt: '2999-01-01T00:00:00Z', mustChangePassword: false })));
   }

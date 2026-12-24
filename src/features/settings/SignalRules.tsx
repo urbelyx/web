@@ -44,7 +44,7 @@ export function SignalRulesForm({ value, onSaved }: { value: SignalRules; onSave
     <section className="box pad" aria-label="Порядок сигналов">
       <h2>Порядок сигналов</h2>
       <p className="dim small">Кому сообщать, через сколько и когда повторять, если никто не принял. Вне рабочих часов обычные сигналы получают только те, кто на смене, остальные утром. Аварийные приходят всегда.</p>
-      {RULES.map(([k, title]) => <Rule key={k} k={k} title={title} value={v[k]} onChange={(x) => setV({ ...v, [k]: x })} />)}
+      {RULES.map(([k, title]) => { const rule = v[k]; return rule && <Rule key={k} k={k} title={title} value={rule} onChange={(x) => setV({ ...v, [k]: x })} />; })}
       <div className="form inline limits">
         <label>Сводка директору в<input type="time" value={v.digestAt} onChange={(e) => setV({ ...v, digestAt: e.target.value })} /></label>
         {hours('reviewDigestHours', 'Приёмка в сводку, часов')}

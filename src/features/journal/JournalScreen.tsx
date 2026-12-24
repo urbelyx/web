@@ -31,6 +31,7 @@ const ACTION: Record<string, string> = {
   'houses.services': 'Изменены участки домов', 'integration.topic_codes': 'Изменены темы СТЭК', 'integration.route_codes': 'Изменены адресаты СТЭК',
   'integration.topic_hints': 'Изменены сокращения', 'integration.topic_hints_timeout': 'Расшифровка сокращений не уложилась во время',
   'integration.calls_rejected': 'Звонки СТЭК не приняты',
+  'channel.close': 'Прочитал сообщение жителя, которое не разобрала программа', 'tasks.resident_message': 'Сообщение жителя',
 };
 const SECTION: [string, string][] = [['tasks', 'Заявки'], ['auth', 'Вход'], ['people', 'Сотрудники'], ['duty', 'Дежурства'], ['standins', 'Замещения'], ['absences', 'Отсутствия'],
   ['services', 'Службы'], ['outages', 'Отключения'], ['integration', 'Звонки СТЭК'], ['settings', 'Правила']];
