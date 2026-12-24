@@ -38,7 +38,7 @@ const ME = { userId: 'u', orgId: 'o', name: 'Иванова Елена', roles: 
   grants: ['self.view', 'tasks.view', 'tasks.create', 'tasks.assign', 'tasks.handover', 'tasks.cancel', 'tasks.resolve', 'people.view', 'services.view'].map((p) => ({ permission: p, scope: 'org' })) };
 
 // Справочники и состояние: ответы, которые не меняются от действий.
-function fixedRoute(path: string, opts: { stekDown?: boolean }): unknown {
+function fixedRoute(path: string, opts: { stekDown?: boolean; bot?: 'gone' | 'deaf' | 'ok' }): unknown {
   if (path === '/me') return (ME);
   if (path === '/services') return ({ items: DIR.services });
   if (path === '/people') return ({ items: DIR.people });
@@ -47,7 +47,9 @@ function fixedRoute(path: string, opts: { stekDown?: boolean }): unknown {
       { personId: 'p2', name: 'Хасанов Т. М.', position: 'worker', onDuty: true, absent: false, open: 3, inProgress: 1 },
       { personId: 'p1', name: 'Петров А. С.', position: 'worker', onDuty: false, absent: true, absenceKind: 'vacation', open: 8, inProgress: 0 }] });
   if (path === '/integration/status') return ({ items: [{ connector: 'accounting', lastHeartbeatAt: at(-40), sourceReachable: !opts.stekDown,
-      stale: !!opts.stekDown, streams: [{ stream: 'calls', lastReadAt: opts.stekDown ? '2026-12-11T04:20:00Z' : at(-1) }] }] });
+      stale: !!opts.stekDown, streams: [{ stream: 'calls', lastReadAt: opts.stekDown ? '2026-12-11T04:20:00Z' : at(-1) }] },
+      ...(opts.bot ? [{ connector: 'messenger', lastHeartbeatAt: opts.bot === 'gone' ? '2026-12-11T05:40:00Z' : new Date().toISOString(),
+        sourceReachable: opts.bot !== 'deaf', stale: opts.bot !== 'ok', streams: [] }] : [])] });
   if (path === '/houses') return ({ items: [{ id: 'h12', addressText: 'ул. Учебная, 12', active: true }] });
   if (path === '/handovers') return ({ items: [], nextCursor: null, counts: { incoming: 0, outgoing: 0, disputes: 0 } });
   if (path === '/houses/services') return ({ items: DIR.houseService });
@@ -82,7 +84,7 @@ function panel034(m: Mock, route: Route, path: string, method: string): Promise<
   return undefined;
 }
 
-export async function mockCore(page: Page, opts: { signedIn?: boolean; fail?: boolean; stale?: boolean; stekDown?: boolean } = {}): Promise<Mock> {
+export async function mockCore(page: Page, opts: { signedIn?: boolean; fail?: boolean; stale?: boolean; stekDown?: boolean; bot?: 'gone' | 'deaf' | 'ok' } = {}): Promise<Mock> {
   const m: Mock = { calls: [], tasks: structuredClone(TASKS), failed: [] };
   if (opts.signedIn !== false) {
     await page.addInitScript(() => localStorage.setItem('urbelyx.session', JSON.stringify({ token: 'x', expiresAt: '2999-01-01T00:00:00Z', mustChangePassword: false })));
