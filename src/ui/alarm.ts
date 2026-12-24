@@ -34,6 +34,18 @@ export function popup(title: string, body: string, tag: string, onOpen: () => vo
   n.onclick = () => { window.focus(); onOpen(); n.close(); };
 }
 
+const AGAIN_MS = 5 * 60_000;
+/** Сигналы сюда не доходят: сказать звуком и уведомлением. again — повторять, пока не исправят: диспетчер мог отойти. */
+export function useDeaf(why: string | null, again: boolean) {
+  useEffect(() => {
+    if (!why) return;
+    const say = () => { beep(); popup('Urbelyx: сигналы не приходят', why, 'urbelyx-deaf', () => undefined); };
+    say();
+    const id = again ? setInterval(say, AGAIN_MS) : undefined;
+    return () => clearInterval(id);
+  }, [why, again]);
+}
+
 /** Браузер даёт звук только после действия человека на странице. */
 export function useWakeSound() {
   useEffect(() => {

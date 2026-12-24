@@ -9,6 +9,8 @@ td,.card dd,.pager,.tabs i,.nav a em,.no{font-variant-numeric:tabular-nums}
 
 
 .app{display:flex;align-items:flex-start}
+.pane{flex:1;min-width:0;min-height:100vh;display:flex;flex-direction:column}
+.deaf{position:sticky;bottom:0;z-index:20;padding:12px 24px;background:#a4262c;color:#fff;font-weight:600}
 .side{position:sticky;top:0px;height:100vh;width:232px;flex:none;display:flex;flex-direction:column;padding:14px 12px;background:#0b2545;color:#c9d6e3;overflow-y:auto;transition:width .15s ease-out}
 .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;padding:2px 8px 18px;color:#fff}
 .logo svg{width:26px;height:30px}

@@ -29,7 +29,7 @@ const t = (taskId: string, key: string) => ({ params: { path: { taskId }, header
 
 // Сигналы: кому сообщить, кто принял. Кто что может — решает ядро и присылает готовыми отметками (canAccept и другие).
 export const signals = {
-  list: async (query: SignalQuery): Promise<Signal[]> => take(await api.GET('/signals', { params: { query } })).items,
+  list: async (query: SignalQuery, signal?: AbortSignal): Promise<Signal[]> => take(await api.GET('/signals', { params: { query }, signal })).items,
   digest: async (): Promise<SignalDigest> => take(await api.GET('/signals/digest')),
   accept: async (id: string, key: string): Promise<void> => { take(await api.POST('/signals/{signalId}/accept', p(id, key))); },
   release: async (id: string, key: string): Promise<void> => { take(await api.POST('/signals/{signalId}/release', p(id, key))); },

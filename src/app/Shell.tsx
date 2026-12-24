@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api/client';
 import { saveSession } from '../api/session';
 import type { Me } from '../api/types';
@@ -24,6 +24,7 @@ import { SignalsScreen } from '../features/signals/SignalsScreen';
 import { useSignalAlert } from '../features/signals/useSignalAlert';
 import { TasksScreen } from '../features/tasks/TasksScreen';
 import { HelpScreen } from '../features/help/HelpScreen';
+import { useDeaf } from '../ui/alarm';
 import { Icon, Logo } from '../ui/icons';
 import { makeCan, type Can } from './rights';
 import { routesFor, seesHandovers, useRoute, type Route, type RouteKey } from './routes';
@@ -82,7 +83,10 @@ function Screen({ at, item, me, can, onNeed, onHands, onOpen }: ScreenProps) {
   return <TasksScreen key={item ?? ''} first={item} can={can} onNeed={onNeed} />;
 }
 
-export function Shell({ onSignOut }: { onSignOut: () => void }) {
+const hm = (at: number) => new Date(at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+
+/** onWatch — следит ли человек за авариями всей организации: такому о пропаже сигналов напоминаем, пока её не исправят. */
+export function Shell({ onSignOut, onWatch }: { onSignOut: () => void; onWatch: (on: boolean) => void }) {
   const me = useLoad(loadMe, 60_000);
   const [mini, setMini] = useState<boolean | null>(null);
   const isMini = mini ?? (typeof window !== 'undefined' && window.innerWidth < 1600);
@@ -97,6 +101,10 @@ export function Shell({ onSignOut }: { onSignOut: () => void }) {
   const routes = m ? routesFor(can) : [];
   const [at, go, item] = useRoute(routes);
   const signal = useSignalAlert(m?.userId ?? null, (s) => (s.taskId && s.addressText ? go('tasks', s.taskId) : go('signals')));
+  const watches = can.org('tasks.assign');
+  useEffect(() => { if (m) onWatch(watches); }, [m, watches, onWatch]);
+  const silent = signal.silentSince === null ? null : `Сервер не отвечает с ${hm(signal.silentSince)}. Новые заявки и сигналы об авариях сюда не приходят.`;
+  useDeaf(silent, watches);
   // Число у «Передач»: сколько ждёт ответа или решения именно этого человека.
   const hands = useLoad(() => handovers.list(true), 30_000, !!m && seesHandovers(can));
   const c = hands.data?.counts;
@@ -115,8 +123,11 @@ export function Shell({ onSignOut }: { onSignOut: () => void }) {
         </a>
         <button className="out" onClick={() => void signOut()} title="Выйти"><Icon name="out" /><span className="lb">Выйти</span></button>
       </aside>
-      {m ? <Screen at={at} item={item} me={m} can={can} onNeed={setNeed} onHands={() => void hands.reload()} onOpen={(id) => go('tasks', id)} />
-        : <div className="body"><div className="empty">{me.error ? 'Нет связи с сервером. Пробуем снова…' : 'Загрузка…'}</div></div>}
+      <div className="pane">
+        {m ? <Screen at={at} item={item} me={m} can={can} onNeed={setNeed} onHands={() => void hands.reload()} onOpen={(id) => go('tasks', id)} />
+          : <div className="body"><div className="empty">{me.error ? 'Нет связи с сервером. Пробуем снова…' : 'Загрузка…'}</div></div>}
+        {silent && <div className="deaf" role="alert">{silent}</div>}
+      </div>
     </div>
   );
 }
