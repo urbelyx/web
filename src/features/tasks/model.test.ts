@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { duration, flat, plural } from './format';
-import { acceptOrder, gaps, inTab, makeNames, OTHER_UNIT, sameHouse, sortTasks, tabsFor } from './model';
+import { acceptOrder, gaps, inTab, lastCall, makeNames, OTHER_UNIT, sameHouse, sortTasks, tabsFor } from './model';
 import { min, NOW, task } from './fixtures';
 
 describe('вкладки', () => {
@@ -21,6 +21,15 @@ describe('вкладки', () => {
     expect(tabsFor(() => false)).not.toContain('need');
     // Мастер и начальник участка и назначают, и принимают: новые заявки без исполнителя им нужны так же, как диспетчеру.
     expect(tabsFor((p) => ['tasks.assign', 'tasks.confirm'].includes(p))).toContain('free');
+  });
+});
+
+describe('последний звонок', () => {
+  it('самый поздний из звонков; сообщения из MAX и заявки, созданные вручную, не считаются', () => {
+    const call = (id: string, m: number) => task({ id, receivedAt: min(m), source: { kind: 'call', externalId: `accounting:${id}` } });
+    const chat = task({ id: 'm', receivedAt: min(-1), source: { kind: 'messenger', externalId: 'max:1' } });
+    expect(lastCall([call('1', -90), call('2', -20), call('3', -45), chat])).toBe(min(-20));
+    expect(lastCall([chat])).toBeNull();
   });
 });
 

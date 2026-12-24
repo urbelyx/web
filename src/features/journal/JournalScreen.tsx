@@ -30,6 +30,7 @@ const ACTION: Record<string, string> = {
   'agreements.created': 'Записана договорённость', 'agreements.ended': 'Закончена договорённость',
   'houses.services': 'Изменены участки домов', 'integration.topic_codes': 'Изменены темы СТЭК', 'integration.route_codes': 'Изменены адресаты СТЭК',
   'integration.topic_hints': 'Изменены сокращения', 'integration.topic_hints_timeout': 'Расшифровка сокращений не уложилась во время',
+  'integration.calls_rejected': 'Звонки СТЭК не приняты',
 };
 const SECTION: [string, string][] = [['tasks', 'Заявки'], ['auth', 'Вход'], ['people', 'Сотрудники'], ['duty', 'Дежурства'], ['standins', 'Замещения'], ['absences', 'Отсутствия'],
   ['services', 'Службы'], ['outages', 'Отключения'], ['integration', 'Звонки СТЭК'], ['settings', 'Правила']];
@@ -44,6 +45,7 @@ function detail(i: JournalItem, service: (id: string) => string | undefined): st
   if (typeof d.level === 'number' && UP[d.level]) out.push(UP[d.level]!);
   if (typeof d.reason === 'string') out.push(d.reason);
   if (typeof d.items === 'number') out.push(`строк: ${d.items}`);
+  if (Array.isArray(d.externalIds)) out.push(`номера в СТЭК: ${d.externalIds.join(', ')}`);
   if (typeof d.client === 'string') out.push(d.client === 'web' ? 'панель' : d.client === 'android' ? 'приложение' : d.client);
   return out.join(' · ');
 }

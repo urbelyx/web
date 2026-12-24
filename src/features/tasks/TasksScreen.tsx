@@ -31,7 +31,7 @@ function Top({ st, can, onSide }: { st: ReturnType<typeof useTasks>; can: Can; o
       <label className="search"><Icon name="search" />
         <input id="q" placeholder={can('tasks.assign') ? 'Номер, адрес, телефон или текст' : 'Номер, адрес или текст'} aria-label="Поиск по всем заявкам" value={st.q} onChange={(e) => st.setQ(e.target.value)} />
       </label>
-      <div className="r"><Fresh at={st.tasks.at} /><button className="btn sm" onClick={() => onSide('export')}>Выгрузить</button>{can('tasks.create') && <button className="btn main sm" onClick={() => onSide('new')}>Новая заявка</button>}</div>
+      <div className="r"><Fresh at={st.tasks.at} calls={can.org('tasks.view') ? st.tasks.data : null} now={st.now} /><button className="btn sm" onClick={() => onSide('export')}>Выгрузить</button>{can('tasks.create') && <button className="btn main sm" onClick={() => onSide('new')}>Новая заявка</button>}</div>
     </div>
   );
 }

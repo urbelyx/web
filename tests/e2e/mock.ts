@@ -47,7 +47,7 @@ function fixedRoute(path: string, opts: { stekDown?: boolean }): unknown {
       { personId: 'p2', name: 'Хасанов Т. М.', position: 'worker', onDuty: true, absent: false, open: 3, inProgress: 1 },
       { personId: 'p1', name: 'Петров А. С.', position: 'worker', onDuty: false, absent: true, absenceKind: 'vacation', open: 8, inProgress: 0 }] });
   if (path === '/integration/status') return ({ items: [{ connector: 'accounting', lastHeartbeatAt: at(-40), sourceReachable: !opts.stekDown,
-      stale: !!opts.stekDown, streams: [] }] });
+      stale: !!opts.stekDown, streams: [{ stream: 'calls', lastReadAt: opts.stekDown ? '2026-12-11T04:20:00Z' : at(-1) }] }] });
   if (path === '/houses') return ({ items: [{ id: 'h12', addressText: 'ул. Учебная, 12', active: true }] });
   if (path === '/handovers') return ({ items: [], nextCursor: null, counts: { incoming: 0, outgoing: 0, disputes: 0 } });
   if (path === '/houses/services') return ({ items: DIR.houseService });

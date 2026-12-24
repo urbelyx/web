@@ -40,6 +40,12 @@ export const RESOLUTION: Record<string, string> = {
 };
 
 export const SOURCE: Record<string, string> = { call: 'Звонок', messenger: 'MAX', manual: 'Вручную' };
+
+/** Когда поступил последний звонок. В списке есть заявки из других источников, и стоят они не по времени. */
+export function lastCall(tasks: Pick<Task, 'source' | 'receivedAt'>[]): string | null {
+  const calls = tasks.filter((t) => t.source.kind === 'call').map((t) => t.receivedAt);
+  return calls.length > 0 ? calls.reduce((a, b) => (Date.parse(b) > Date.parse(a) ? b : a)) : null;
+}
 export const UP = ['', 'поднята к мастеру', 'поднята к начальнику', 'поднята к директору'];
 export const UP_SHORT = ['', '↑ мастеру', '↑ начальнику', '↑ директору'];
 

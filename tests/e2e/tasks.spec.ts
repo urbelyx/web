@@ -110,7 +110,8 @@ test('нагрузка из ядра: дежурный первым, СТЭК м
   await mockCore(page, { stekDown: true });
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/');
-  await expect(page.getByText(/СТЭК не отвечает с \d\d:\d\d/)).toBeVisible();
+  // Агент на связи только что, а звонки ядро последний раз получило 11 декабря: важно второе.
+  await expect(page.getByText(/^Звонки из СТЭК не приходят с 11\.12 \d\d:20$/)).toBeVisible();
   await page.getByRole('tab', { name: /Аварии/ }).click();
   await page.locator('tr[data-id="t1"]').click();
   await page.getByRole('button', { name: 'Отдать исполнителю' }).click();
