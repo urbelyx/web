@@ -42,7 +42,7 @@ test('домовые чаты: подсказка дома, выбор дома 
   await page.getByLabel('Жителей для заявки').fill('1');
   await expect(page.getByText('Жителей для заявки: от 2 до 50')).toBeVisible();
   await page.getByLabel('Жителей для заявки').fill('5');
-  await page.locator('.limits').scrollIntoViewIfNeeded();
+  await page.getByRole('form', { name: 'Пороги домовых чатов' }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'test-results/house-chat-limits.png' });
   await page.getByRole('button', { name: 'Сохранить' }).click();
   await expect.poll(() => m.calls.find((c) => c.method === 'PATCH')?.body).toEqual({ houseChatReporters: 5 });
@@ -54,6 +54,7 @@ test('карточка дома показывает темы чата без и
     firstAt: '2026-12-21T08:00:00Z', lastAt: '2026-12-21T10:00:00Z', taskId: null, taskNumber: null, ...over });
   await page.route(/\/api\/(accounts|houses\/h1)/, (route) => {
     const path = new URL(route.request().url()).pathname.replace(/^\/api/, '');
+    if (path.endsWith('/standing')) return route.fulfill({ json: { kind: 'own', source: 'records', serviceId: 's1', partner: null, serving: [], records: [], history: [] } });
     if (path === '/accounts') return route.fulfill({ json: { total: 1, items: [{ id: 'a1', number: '900001', houseId: 'h1', address: 'ул. Учебная, 1', premise: '7', active: true }] } });
     if (path === '/accounts/a1') return route.fulfill({ json: { id: 'a1', number: '900001', houseId: 'h1', address: 'ул. Учебная, 1', premise: '7', active: true, phones: [], payments: [], meters: [], tasks: [], debt: null, receipt: null, payerName: null, payerDeceased: false, entrance: null, floor: null, serviceName: null, botLink: null, dataAt: null } });
     if (path.endsWith('/card')) return route.fulfill({ json: { id: 'h1', address: 'ул. Учебная, 1', serviceName: 'ЖЭУ № 1', floors: 5, entrances: 4, builtYear: 1980, accounts: 80, debtors: { accounts: 0, amount: 0 }, metersOverdue: 0, openTasks: 1, tasks: [] } });
