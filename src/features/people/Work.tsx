@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Person } from '../../api/types';
+import type { Can } from '../../app/rights';
 import { staffWork, type ReassignResult } from '../../api/staffWork';
 import { useLoad } from '../../app/useLoad';
 import { useRun } from '../tasks/actions/useRun';
@@ -46,8 +47,8 @@ function resultText(x: ReassignResult): string {
 }
 
 // Уходит в отпуск или уволился: все его заявки (отданные и начатые) — другому сотруднику.
-function Reassign({ p, d, onSaved }: { p: Person; d: PeopleData; onSaved: Saved }) {
-  const mine = new Set(p.memberships.map((m) => m.serviceId));
+function Reassign({ p, d, can, onSaved }: { p: Person; d: PeopleData; can: Can; onSaved: Saved }) {
+  const mine = new Set(p.memberships.map((m) => m.serviceId).filter((id) => can.in('tasks.assign', id)));
   const others = d.people.filter((x) => x.id !== p.id && x.active && x.memberships.some((m) => mine.has(m.serviceId)));
   const [to, setTo] = useState('');
   const [sure, setSure] = useState(false);
@@ -55,7 +56,7 @@ function Reassign({ p, d, onSaved }: { p: Person; d: PeopleData; onSaved: Saved 
   const r = useRun();
   if (!others.length) return <p className="dim small">В его службах больше никого нет.</p>;
   const name = others.find((x) => x.id === to)?.name ?? '';
-  const go = () => r.run(async (key) => { setRes(resultText(await staffWork.reassign(p.id, to, key))); }, () => { setSure(false); onSaved('Заявки переданы'); });
+  const go = () => r.run(async (key) => { setRes(resultText(await staffWork.reassign(p.id, to, key))); }, () => { setSure(false); onSaved('Готово, итог в карточке'); });
   return (
     <div className="sec">
       <select className="sel" aria-label="Кому передать заявки" value={to} onChange={(e) => { setTo(e.target.value); setSure(false); setRes(''); }}>
@@ -122,15 +123,18 @@ function UnlinkMax({ p, onSaved }: { p: Person; onSaved: Saved }) {
 }
 
 // Работа сотрудника в карточке: на связи ли, что умеет, кому отдать его заявки, доходят ли уведомления.
-export function Work({ p, d, onSaved }: { p: Person; d: PeopleData; onSaved: Saved }) {
+// У каждой части своё право: «на связи» — смены (duty.manage), заявки — назначение (tasks.assign), остальное — сотрудники (people.manage).
+export function Work({ p, d, can, onSaved }: { p: Person; d: PeopleData; can: Can; onSaved: Saved }) {
+  const manage = can.person('people.manage', p);
+  const reassign = p.memberships.some((m) => can.in('tasks.assign', m.serviceId));
   return <>
-    <h3 className="sh">На связи</h3>
-    <Availability p={p} onSaved={onSaved} />
-    <h3 className="sh">Специальности</h3>
-    <Specialties key={(p.specialties ?? []).join()} p={p} onSaved={onSaved} />
-    <h3 className="sh">Передать его заявки</h3>
-    <Reassign p={p} d={d} onSaved={onSaved} />
-    {p.hasLogin && <>
+    {can.person('duty.manage', p) && <><h3 className="sh">На связи</h3>
+      <Availability p={p} onSaved={onSaved} /></>}
+    {manage && <><h3 className="sh">Специальности</h3>
+      <Specialties key={(p.specialties ?? []).join()} p={p} onSaved={onSaved} /></>}
+    {reassign && <><h3 className="sh">Передать его заявки</h3>
+      <Reassign p={p} d={d} can={can} onSaved={onSaved} /></>}
+    {manage && p.hasLogin && <>
       <h3 className="sh">Уведомления и MAX</h3>
       <PushTest p={p} />
       <MaxBox p={p} onSaved={onSaved} />

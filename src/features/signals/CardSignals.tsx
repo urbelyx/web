@@ -1,0 +1,51 @@
+import { useState } from 'react';
+import { signals } from '../../api/signals';
+import type { Task } from '../../api/types';
+import type { Can } from '../../app/rights';
+import { useLoad } from '../../app/useLoad';
+import { useRun } from '../tasks/actions/useRun';
+import { when } from '../tasks/format';
+import { isOpen, needsPerson } from '../tasks/model';
+import { Buttons } from './Buttons';
+import { HAZARD, kindClass, kindText } from './texts';
+import { Recipients, State, Warnings } from './Who';
+
+// Кто разбирает заявку с неизвестной темой. Без сигнала (например, заявку создали вручную) взять можно здесь же.
+function Triage({ t, can, free, now, onDone }: { t: Task; can: Can; free: boolean; now: number; onDone: () => void }) {
+  const r = useRun(onDone);
+  if (!can.task('tasks.assign', t) || (!t.triage && !(free && needsPerson(t)))) return null;
+  const mine = can.self(t.triage?.by.id);
+  const take = () => void r.run((k) => signals.triage(t.id, k, !!t.triage), onDone);
+  return (
+    <div className="sigbtn">
+      {t.triage && <span>{mine ? 'Вы разбираете' : `Разбирает ${t.triage.by.name}`} с {when(t.triage.at, now)}</span>}
+      {mine ? <button className="btn sm" disabled={r.busy} onClick={() => void r.run((k) => signals.triageBack(t.id, k), onDone)}>Вернуть с разбора</button>
+        : <button className="btn sm" disabled={r.busy} onClick={take}>{t.triage ? 'Забрать себе' : 'Взять на разбор'}</button>}
+      {r.error && <p className="t-late" role="alert">{r.error}</p>}
+    </div>
+  );
+}
+
+/** Сигналы в карточке заявки: кто принял, кому ушло, что нажать. */
+export function CardSignals({ t, can, at, onDone }: { t: Task; can: Can; at: number | null; onDone: () => void }) {
+  const [full, setFull] = useState('');
+  const data = useLoad(() => signals.list({ scope: 'all', taskId: t.id }), 15_000, isOpen(t));
+  const list = data.data ?? [];
+  const done = () => { void data.reload(); onDone(); };
+  const now = data.at ?? at ?? 0;
+  const free = data.data !== null && !list.some((s) => s.kind === 'unclassified');
+  return (
+    <div className="cardsig">
+      {t.hazard && isOpen(t) && !list.some((s) => s.dangers?.length) && <p className="t-late">Признак опасности: {HAZARD[t.hazard]}</p>}
+      {list.map((s) => (
+        <section key={s.id} aria-label={`Сигнал: ${kindText(s)}`}>
+          <span className={`badge ${kindClass(s.kind)}`}>{kindText(s)}</span>
+          <div className="st"><State s={s} now={now} /><Warnings s={s} /></div>
+          <button className="lnk who" aria-expanded={full === s.id} onClick={() => setFull(full === s.id ? '' : s.id)}>{full === s.id ? 'Скрыть' : `Кому сообщили: ${s.recipients.length}`}</button>
+          {full === s.id && <Recipients s={s} now={now} />}
+          <Buttons s={s} onDone={done} onStale={done} />
+        </section>))}
+      <Triage t={t} can={can} free={free} now={now} onDone={done} />
+    </div>
+  );
+}
