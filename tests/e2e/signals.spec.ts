@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mockCore } from './mock';
-import { mockSignals, signal, type FakeSignal } from './mockSignals';
+import { danger, mockSignals, signal, type FakeSignal } from './mockSignals';
 
 async function enter(page: Page, list: FakeSignal[], path = '/') {
   const m = await mockCore(page);
@@ -38,7 +38,10 @@ test('авария: снять пометку только после подтв
   await expect(row(page, 'Учебная, 12').getByText('Авария подтверждена')).toBeVisible();
   await row(page, 'Учебная, 7').getByRole('button', { name: 'Не авария' }).click();
   expect(calls).toHaveLength(1);
-  await row(page, 'Учебная, 7').getByRole('button', { name: 'Да, снять' }).click();
+  const b = row(page, 'Учебная, 7');
+  await expect(b.getByRole('button', { name: 'Да, снять' })).toBeDisabled();
+  await b.getByLabel('Основание').fill('Мастер на месте: запаха нет');
+  await b.getByRole('button', { name: 'Да, снять' }).click();
   await expect(row(page, 'Учебная, 7')).toHaveCount(0);
 });
 
@@ -49,10 +52,12 @@ test('авария устранена: сначала вопрос; назвал
   await expect(a.getByText('Опасности больше нет?')).toBeVisible();
   expect(calls).toHaveLength(0);
   await shot(page, 'signals-resolve');
+  await a.getByLabel('Основание').fill('Проверил мастер');
   await a.getByRole('button', { name: 'Да, устранена' }).click();
   await expect(a.getByRole('alert')).toContainText('опасности в нём изменились');
   await expect(a.getByText('Опасности больше нет?')).toHaveCount(0);
   await a.getByRole('button', { name: 'Авария устранена' }).click();
+  await a.getByLabel('Основание').fill('Проверил мастер');
   await a.getByRole('button', { name: 'Да, устранена' }).click();
   await expect(a).toHaveCount(0);
   expect(calls).toHaveLength(2);
@@ -62,19 +67,24 @@ test('авария устранена: сначала вопрос; назвал
 
 test('несколько опасностей: отметить закончившиеся, об остальных сигнал остаётся', async ({ page }) => {
   const at = '2026-12-23T10:00:00.000Z';
-  const { calls } = await enter(page, [signal('a', { dangers: [{ kind: 'gas', at }, { kind: 'burst', at }] })], '/#/signals');
+  const { calls } = await enter(page, [signal('a', { dangers: [danger('d1', 'gas', 'газ', ['подъезд 2']), danger('d2', 'gas', 'газ', ['подъезд 3']), danger('d3', 'new_kind', 'новый вид')] })], '/#/signals');
   const a = row(page, 'Учебная, 12');
-  await expect(a.getByText('Опасности: газ, прорыв горячей воды')).toBeVisible();
+  await expect(a.getByText('Опасности: газ (подъезд 2), газ (подъезд 3), новый вид')).toBeVisible();
   await a.getByRole('button', { name: 'Авария устранена' }).click();
   await expect(a.getByRole('button', { name: 'Готово' })).toBeDisabled();
-  await a.getByLabel('газ').check();
+  await a.getByLabel('газ (подъезд 2)').check();
+  await expect(a.getByRole('button', { name: 'Готово' })).toBeDisabled();
+  await a.getByLabel('Основание').fill('Перекрыли кран, запаха нет');
   await shot(page, 'signals-dangers');
   await a.getByRole('button', { name: 'Готово' }).click();
-  await expect(a.getByText('Опасность: прорыв горячей воды')).toBeVisible();
+  await expect(a.getByText('Опасности: газ (подъезд 3), новый вид')).toBeVisible();
   await a.getByRole('button', { name: 'Не авария' }).click();
-  await a.getByRole('button', { name: 'Да, снять' }).click();
+  await a.getByLabel('газ (подъезд 3)').check();
+  await a.getByLabel('новый вид').check();
+  await a.getByLabel('Основание').fill('Ложный вызов');
+  await a.getByRole('button', { name: 'Готово' }).click();
   await expect(a).toHaveCount(0);
-  expect(calls.map((c) => c.body)).toEqual([{ dangerAt: at, kinds: ['gas'] }, { dangerAt: at, kinds: ['burst'] }]);
+  expect(calls.map((c) => c.body)).toEqual([{ dangerAt: at, dangers: ['d1'], basis: 'Перекрыли кран, запаха нет' }, { dangerAt: at, dangers: ['d2', 'd3'], basis: 'Ложный вызов' }]);
 });
 
 test('из сигнала открывается его заявка, в карточке тот же сигнал и кнопки', async ({ page }) => {

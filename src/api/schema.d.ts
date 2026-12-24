@@ -579,7 +579,8 @@ export interface paths {
         };
         /**
          * Неотправленные сообщения жителям
-         * @description Сообщения бота жителям и в домовые чаты, которые не ушли (бот отказал или 5 попыток не прошли).
+         * @description Сообщения бота жителям и в домовые чаты, которые не ушли: мессенджер отказал окончательно (житель заблокировал бота, чата нет)
+         *     или около 8 часов подряд не принимал.
          *     С номером заявки, если сообщение о заявке, и причиной. Без телефона и номера чата.
          *     Видят: с `settings.manage` — все; с `tasks.assign` — сообщения о заявках своих служб
          *     (с охватом «организация» — и без заявки). Остальным — 403.
@@ -2493,8 +2494,8 @@ export interface paths {
         put?: never;
         /**
          * Подтвердить аварию
-         * @description Только для вида emergency. После подтверждения новые обращения с тем же видом работ по этому дому присоединяются без
-         *     новых уведомлений; каждое остаётся своей задачей. Тот, кто подтвердил, считается принявшим, если сигнал ещё никто не принял.
+         * @description Только для вида emergency. После подтверждения обычные обращения с тем же видом работ по этому дому присоединяются без
+         *     новых уведомлений; каждое остаётся своей задачей. Новая опасность, другое или неизвестное место и ухудшение оповещают всех заново. Тот, кто подтвердил, считается принявшим, если сигнал ещё никто не принял.
          */
         post: operations["confirmEmergency"];
         delete?: never;
@@ -2514,7 +2515,8 @@ export interface paths {
         put?: never;
         /**
          * Это не авария
-         * @description Только для вида emergency. Снимает с задач пометку об указанных опасностях; не осталось ни одной — сигнал заканчивается.
+         * @description Только для вида emergency. Человек решил, что указанных опасностей не было; не осталось ни одной — сигнал заканчивается.
+         *     Основание обязательно и видно в истории заявки.
          *     Задачи остаются и идут обычным порядком. Об опасности сказали снова — новый сигнал.
          */
         post: operations["dismissEmergency"];
@@ -2536,11 +2538,95 @@ export interface paths {
         /**
          * Авария устранена
          * @description Только для вида emergency. Человек решил, что указанных опасностей больше нет. Устранение одной не снимает остальные:
-         *     сигнал всей группы обращений заканчивается, когда не осталось ни одной.
+         *     сигнал всей группы обращений заканчивается, когда не осталось ни одной. Основание обязательно и видно в истории заявки.
          *     Заявки остаются, пометка опасности на них — история; ремонт может продолжаться. Об опасности сказали снова (в том числе о той же) — новый сигнал.
          *     Пока авария не устранена и не снята (`dismiss`), работу по заявке не принять, саму заявку не закрыть без выезда и не отменить — 409 `emergency_active`.
          */
         post: operations["resolveEmergency"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/danger-kinds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Виды опасностей */
+        get: operations["listDangerKinds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/dangers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Опасности заявки
+         * @description Идущие и прошлые: когда обнаружили, чем закончилось, кто решил и на каком основании.
+         *     Законченные до версии 0.44.0 — только в истории заявки.
+         */
+        get: operations["listTaskDangers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dangers/{dangerId}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Это одна и та же опасность
+         * @description Все обращения об этой опасности переходят к `into`, эта заканчивается с отметкой `merged`; история обеих остаётся. Ядро само разные
+         *     опасности не объединяет. Аварии были разные — становятся одной. Ошибка исправляется разделением (`split`).
+         *     Право нужно в службах всех заявок обеих аварий, иначе 403. 409: `danger_ended` — одна уже закончилась; `other_kind` — разные виды
+         *     (к точному виду можно присоединить только `reported`); `other_house` — разные дома; `new_danger` — аварии изменились, обновите карточку.
+         */
+        post: operations["mergeDanger"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dangers/{dangerId}/split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Это разные опасности
+         * @description Указанные обращения становятся отдельной опасностью того же вида, о ней сразу оповещаются все положенные. Заявки, которые больше ничего
+         *     не связывает с прежней аварией, получают свою. У прежней остаётся запись, какие обращения ушли и почему.
+         *     Право нужно в службах всех заявок аварии, иначе 403. 409: `danger_ended` — опасность закончилась; `task_closed` — по одну из сторон
+         *     не осталось бы открытой заявки; `new_danger` — авария изменилась, обновите карточку.
+         */
+        post: operations["splitDanger"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2644,7 +2730,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Новые и изменённые обращения из журнала звонков */
+        /**
+         * Новые и изменённые обращения из журнала звонков
+         * @description В организации нет службы по умолчанию — 409 `no_default_service`: пачка не принята целиком, агент пришлёт её снова.
+         */
         post: operations["pushCalls"];
         delete?: never;
         options?: never;
@@ -3057,7 +3146,9 @@ export interface paths {
         /**
          * Свежесть данных подключений
          * @description Когда агент последний раз выходил на связь и читал каждый поток. Без меток продолжения и текстов ошибок.
-         *     `stale` — агент молчит дольше 15 минут или не достаёт до источника.
+         *     `stale` — агент молчит дольше 15 минут, не достаёт до источника или дольше 15 минут не приносит звонки, хотя сам на связи.
+         *     Подключение `messenger` — бот жителей: `stale`, если он не приходил за сообщениями дольше 5 минут или сам сообщил, что не слышит
+         *     жителей. Пока бот ни разу не подключался, его в списке нет.
          */
         get: operations["getIntegrationStatus"];
         put?: never;
@@ -3594,6 +3685,7 @@ export interface paths {
          * @description Ядро сохраняет событие и отвечает сразу. Ответ жителю появится в очереди исходящих:
          *     ядро ждёт несколько секунд тишины, чтобы разобрать сообщения, написанные по частям, вместе.
          *     Повтор того же `eventId` безопасен: второе событие не обрабатывается (`duplicate: true`).
+         *     400 — только неверная форма, такое событие бот не повторяет. Ядро не смогло записать событие (500) — бот приносит его снова.
          */
         post: operations["channelEvent"];
         delete?: never;
@@ -3695,7 +3787,7 @@ export interface paths {
         };
         /**
          * Сообщения жителям, которые боту нужно отправить
-         * @description Сообщения в порядке создания, по одному диалогу — строго по очереди. Выданное сообщение
+         * @description Первыми — жителям, которые за последние полчаса назвали опасность, остальные в порядке создания. По одному диалогу — строго по очереди. Выданное сообщение
          *     снова попадёт в выдачу, если бот не сообщил результат за 2 минуты.
          *     `wait` — сколько секунд ждать, если очередь пуста (длинный опрос).
          */
@@ -5177,12 +5269,11 @@ export interface components {
             byName: string | null;
         };
         /**
-         * @description gas — газ, carbon_monoxide — угарный газ, trapped — человек не может выйти, medical — человеку плохо, fire — огонь или дым,
-         *     electric_water — вода у электричества, burst — прорыв горячей воды, explosion — взрыв, lift_trapped — застряли в лифте,
-         *     reported — житель сам ответил, что есть опасность
-         * @enum {string}
+         * @description Код вида из `GET /danger-kinds`. Список открытый: новый вид появляется без новой версии договора, незнакомый код — не ошибка,
+         *     показывайте `title`. Сейчас: gas, carbon_monoxide, trapped, medical, fire, collapse, electric_water, electricity, burst, explosion,
+         *     falling, open_shaft, flood, lift_trapped, reported (житель сообщил об опасности, вид неизвестен), requests (много обращений по одному дому)
          */
-        HazardKind: "gas" | "carbon_monoxide" | "trapped" | "medical" | "fire" | "electric_water" | "burst" | "explosion" | "lift_trapped" | "reported";
+        DangerKindCode: string;
         PersonRef: {
             id: components["schemas"]["Id"];
             name: string;
@@ -5319,8 +5410,8 @@ export interface components {
             returnReason?: string | null;
             /** @description Почему последний раз передали в другую службу */
             transferReason?: string | null;
-            /** @description Признак опасности в тексте обращения. По нему идёт аварийный сигнал, даже если тема не распознана */
-            hazard?: components["schemas"]["HazardKind"] | null;
+            /** @description Самая страшная опасность заявки. По ней идёт аварийный сигнал, даже если тема не распознана. Все — `GET /tasks/{taskId}/dangers` */
+            hazard?: components["schemas"]["DangerKindCode"] | null;
             /** @description Аварию подтвердил человек (`POST /signals/{id}/confirm`) */
             emergencyConfirmed?: boolean;
             /** @description Текст обращения, каким он пришёл; правка описания его не меняет. У задач до версии 0.37.0 пусто */
@@ -5428,7 +5519,8 @@ export interface components {
              *     report_rejected, report_recheck (отчёт с телефона, см. `GET /tasks/{taskId}/reports`),
              *     triage, triage_release (взяли на разбор, вернули), signal_accepted, signal_released, signal_handover (сигнал приняли,
              *     передали, передан со сменой), emergency_confirmed, emergency_dismissed (не авария),
-             *     emergency_resolved (авария устранена), danger_resolved и danger_dismissed (устранена или снята одна из опасностей, авария идёт)
+             *     emergency_resolved (авария устранена), danger_resolved и danger_dismissed (устранена или снята одна из опасностей, авария идёт),
+             *     dangers_merged (человек решил, что опасность одна), danger_split (что их несколько)
              */
             action: string;
             /** @description Кто сделал; пусто — программа (приём звонка, подъём по сроку) */
@@ -5904,17 +5996,45 @@ export interface components {
          */
         SignalKind: "emergency" | "overdue" | "not_taken" | "unclassified" | "review" | "not_accepted" | "needs_manual" | "report_confirm" | "report_review" | "transfer_request" | "transfer_dispute" | "outage_check";
         /**
-         * @description Виды опасности — как в HazardKind; requests — много обращений по одному дому без признака опасности в части из них
+         * @description Кто сказал: resident — житель в мессенджере, call — звонок, staff — сотрудник, report — отчёт исполнителя, assistant — помощник ИИ,
+         *     system — само ядро (по числу обращений)
          * @enum {string}
          */
-        SignalDangerKind: "gas" | "carbon_monoxide" | "trapped" | "medical" | "fire" | "electric_water" | "burst" | "explosion" | "lift_trapped" | "reported" | "requests";
-        SignalDanger: {
-            kind: components["schemas"]["SignalDangerKind"];
+        DangerSource: "resident" | "call" | "staff" | "report" | "assistant" | "system";
+        /** @description Одно обращение о ней */
+        DangerReport: {
+            id: components["schemas"]["Id"];
+            taskId: components["schemas"]["Id"];
+            taskNumber: number;
+            source: components["schemas"]["DangerSource"];
+            /** @description Место словами, например «подъезд 2, подвал». Пусто — не назвали или заявка сотруднику не видна */
+            place: string | null;
+            /** Format: date-time */
+            firstAt: string;
             /**
              * Format: date-time
-             * @description Когда об этой опасности сказали в последний раз
+             * @description Когда в этом обращении сказали о ней в последний раз
              */
             at: string;
+        };
+        /** @description Самостоятельная опасность. Две одного вида в разных местах — две записи, снимаются по отдельности */
+        SignalDanger: {
+            id: components["schemas"]["Id"];
+            kind: components["schemas"]["DangerKindCode"];
+            title: string;
+            /**
+             * Format: date-time
+             * @description Когда обнаружена
+             */
+            foundAt: string;
+            /**
+             * Format: date-time
+             * @description Когда о ней сказали в последний раз
+             */
+            at: string;
+            /** @description Все названные места: одна опасность могла распространиться */
+            places: string[];
+            reports: components["schemas"]["DangerReport"][];
         };
         /**
          * @description duty_dispatcher — дежурный диспетчер (никто не дежурит — все доступные диспетчеры); all_dispatchers — все доступные диспетчеры;
@@ -5976,7 +6096,7 @@ export interface components {
              * @description Когда в последний раз назвали опасность. Верните в `resolve` и `dismiss`
              */
             dangerAt?: string | null;
-            /** @description Названные и ещё не снятые опасности аварии. Пусто — сигнал закончился или не об аварии */
+            /** @description Идущие опасности аварии от самой страшной. Пусто — сигнал закончился или не об аварии */
             dangers?: components["schemas"]["SignalDanger"][];
             /** @description Сколько обращений стоит за сигналом */
             reports: number;
@@ -6021,6 +6141,8 @@ export interface components {
             /** @description Аварийные и другие сигналы, которые никто не принял */
             unanswered: components["schemas"]["DigestItem"][];
         };
+        /** @description Своими словами, на чём основано решение. Остаётся в истории заявки. Телефоны и ФИО жителей не писать */
+        Basis: string;
         EmergencyEnd: {
             /**
              * Format: date-time
@@ -6028,11 +6150,62 @@ export interface components {
              *     За это время о какой-то опасности сказали снова или её сняли — 409 `new_danger`, ничего не меняется
              */
             dangerAt: string | null;
+            basis: components["schemas"]["Basis"];
             /**
-             * @description Какие опасности закончились. Остальные остаются, и сигнал идёт дальше; он заканчивается с последней.
-             *     Можно не указывать, если опасность одна; названо несколько — 400 `choose_dangers`
+             * @description Какие опасности закончились (`Signal.dangers[].id`). Остальные остаются, и сигнал идёт дальше; он заканчивается с последней.
+             *     Можно не указывать, если опасность одна; их несколько — 400 `choose_dangers`
              */
-            kinds?: components["schemas"]["SignalDangerKind"][];
+            dangers?: components["schemas"]["Id"][];
+        };
+        DangerKind: {
+            code: components["schemas"]["DangerKindCode"];
+            /** @description Название для человека */
+            title: string;
+            /** @description Порядок: меньше — страшнее */
+            rank: number;
+            /** @description О людях. В другом обращении это может быть другой человек, поэтому сама с прежней не сливается */
+            aboutPeople: boolean;
+        };
+        DangerKindList: {
+            /** @description От самой страшной */
+            items: components["schemas"]["DangerKind"][];
+        };
+        TaskDanger: {
+            id: components["schemas"]["Id"];
+            kind: components["schemas"]["DangerKindCode"];
+            title: string;
+            /**
+             * @description active — идёт; resolved — устранена; dismissed — опасности не было; merged — объединена с другой (`mergedInto`);
+             *     parted — заявка оказалась не о ней (разделил человек или ей исправили адрес); closed — открытых заявок о ней не осталось
+             * @enum {string}
+             */
+            state: "active" | "parted" | "resolved" | "dismissed" | "merged" | "closed";
+            /** Format: date-time */
+            foundAt: string;
+            /** Format: date-time */
+            at: string;
+            places: string[];
+            source: components["schemas"]["DangerSource"];
+            /** Format: date-time */
+            endedAt: string | null;
+            /** @description Кто решил. Пусто — идёт или закончило само ядро */
+            endedBy: components["schemas"]["PersonRef"] | null;
+            /** @description На каком основании */
+            basis: string | null;
+            mergedInto: components["schemas"]["Id"] | null;
+        };
+        TaskDangerList: {
+            /** @description Сначала идущие, от самой страшной, потом прошлые */
+            items: components["schemas"]["TaskDanger"][];
+        };
+        DangerMerge: {
+            into: components["schemas"]["Id"];
+            reason: components["schemas"]["Basis"];
+        };
+        DangerSplit: {
+            /** @description Обращения о другой опасности (`reports[].id`). Все сразу — 400 */
+            reports: components["schemas"]["Id"][];
+            reason: components["schemas"]["Basis"];
         };
         TaskCancel: {
             reason: string;
@@ -7813,6 +7986,7 @@ export interface components {
         TaskId: components["schemas"]["Id"];
         OutageId: components["schemas"]["Id"];
         SignalId: components["schemas"]["Id"];
+        DangerId: components["schemas"]["Id"];
         LoginRequestId: components["schemas"]["Id"];
         DeviceId: components["schemas"]["Id"];
         DeviceStateFilter: "pending" | "approved" | "all";
@@ -12201,6 +12375,132 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listDangerKinds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Справочник */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DangerKindList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listTaskDangers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Опасности */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskDangerList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    mergeDanger: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                dangerId: components["parameters"]["DangerId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DangerMerge"];
+            };
+        };
+        responses: {
+            /** @description Авария с объединённой опасностью */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    splitDanger: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                dangerId: components["parameters"]["DangerId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DangerSplit"];
+            };
+        };
+        responses: {
+            /** @description Одна или две аварии после разделения */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
     cancelTask: {
         parameters: {
             query?: never;
@@ -12377,6 +12677,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
             default: components["responses"]["Error"];
         };
     };
@@ -14183,6 +14484,8 @@ export interface operations {
             query?: {
                 wait?: number;
                 limit?: number;
+                /** @description Бот не слышит жителей: MAX не отвечает, не присылает события на наш адрес или отдаёт их не этому боту */
+                silent?: boolean;
             };
             header?: never;
             path?: never;
