@@ -1,4 +1,4 @@
-import type { HazardKind, Signal, SignalKind, SignalTarget } from '../../api/signals';
+import type { DangerKind, HazardKind, Signal, SignalKind, SignalTarget } from '../../api/signals';
 
 export const KIND: Record<SignalKind, string> = {
   emergency: 'Возможная авария', overdue: 'Просрочена', not_taken: 'Не взяли в работу', unclassified: 'Нужно разобрать',
@@ -18,6 +18,8 @@ export const HAZARD: Record<HazardKind, string> = {
   gas: 'газ', carbon_monoxide: 'угарный газ', trapped: 'человек не может выйти', medical: 'человеку плохо', fire: 'огонь или дым',
   electric_water: 'вода у электричества', burst: 'прорыв горячей воды', explosion: 'взрыв', lift_trapped: 'застряли в лифте', reported: 'житель сообщил об опасности',
 };
+
+export const dangerText = (k: DangerKind) => (k === 'requests' ? 'много обращений по дому' : HAZARD[k]);
 
 /** Повторный сигнал тому же человеку — снова новый: его надо показать и озвучить ещё раз. */
 export function alertKey(s: Signal, personId: string): string | null {

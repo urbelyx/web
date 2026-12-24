@@ -50,7 +50,7 @@ test('авария устранена: сначала вопрос; назвал
   expect(calls).toHaveLength(0);
   await shot(page, 'signals-resolve');
   await a.getByRole('button', { name: 'Да, устранена' }).click();
-  await expect(a.getByRole('alert')).toContainText('назвали новую опасность');
+  await expect(a.getByRole('alert')).toContainText('опасности в нём изменились');
   await expect(a.getByText('Опасности больше нет?')).toHaveCount(0);
   await a.getByRole('button', { name: 'Авария устранена' }).click();
   await a.getByRole('button', { name: 'Да, устранена' }).click();
@@ -58,6 +58,23 @@ test('авария устранена: сначала вопрос; назвал
   expect(calls).toHaveLength(2);
   expect(calls[0]).toMatchObject({ path: 'a/resolve', body: { dangerAt: '2026-12-23T10:00:00.000Z' } });
   expect(calls.at(-1)).toMatchObject({ path: 'a/resolve', body: { dangerAt: '2026-12-23T10:05:00.000Z' } });
+});
+
+test('несколько опасностей: отметить закончившиеся, об остальных сигнал остаётся', async ({ page }) => {
+  const at = '2026-12-23T10:00:00.000Z';
+  const { calls } = await enter(page, [signal('a', { dangers: [{ kind: 'gas', at }, { kind: 'burst', at }] })], '/#/signals');
+  const a = row(page, 'Учебная, 12');
+  await expect(a.getByText('Опасности: газ, прорыв горячей воды')).toBeVisible();
+  await a.getByRole('button', { name: 'Авария устранена' }).click();
+  await expect(a.getByRole('button', { name: 'Готово' })).toBeDisabled();
+  await a.getByLabel('газ').check();
+  await shot(page, 'signals-dangers');
+  await a.getByRole('button', { name: 'Готово' }).click();
+  await expect(a.getByText('Опасность: прорыв горячей воды')).toBeVisible();
+  await a.getByRole('button', { name: 'Не авария' }).click();
+  await a.getByRole('button', { name: 'Да, снять' }).click();
+  await expect(a).toHaveCount(0);
+  expect(calls.map((c) => c.body)).toEqual([{ dangerAt: at, kinds: ['gas'] }, { dangerAt: at, kinds: ['burst'] }]);
 });
 
 test('из сигнала открывается его заявка, в карточке тот же сигнал и кнопки', async ({ page }) => {
