@@ -1,6 +1,6 @@
 import type { Signal } from '../../api/signals';
 import { when } from '../tasks/format';
-import { TARGET } from './texts';
+import { dangerText, TARGET } from './texts';
 
 /** Кто принял и кому сообщили. «Ушло на телефон» — это ещё не «принял». */
 export function State({ s, now }: { s: Signal; now: number }) {
@@ -11,7 +11,9 @@ export function State({ s, now }: { s: Signal; now: number }) {
 
 export function Warnings({ s }: { s: Signal }) {
   if (s.state === 'ended') return null;
+  const dangers = s.dangers ?? [];
   return <>
+    {dangers.length > 0 && <small className="t-late">{dangers.length > 1 ? 'Опасности' : 'Опасность'}: {dangers.map((d) => dangerText(d.kind)).join(', ')}</small>}
     {s.unreached && <small className="t-late">Все получатели недоступны, сигнал повторяется всем ответственным</small>}
     {!s.unreached && s.noDuty && <small className="gap">Дежурного диспетчера не было</small>}
   </>;
