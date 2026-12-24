@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
 import { createTask, type HouseRef } from '../../api/admin';
 import { House } from './HousePick';
+import type { Can } from '../../app/rights';
+import { targetForNew } from './actions/ownService';
 import { useRun } from './actions/useRun';
 import type { TasksState } from './useTasks';
 
 // «Новая заявка» (право tasks.create): по телефонному звонку или обращению лично. Службу выбирает ядро по своим правилам.
-export function NewTask({ st, onDone, onClose }: { st: TasksState; onDone: (text: string, id: string) => void; onClose: () => void }) {
+export function NewTask({ st, can, onDone, onClose }: { st: TasksState; can: Can; onDone: (text: string, id: string) => void; onClose: () => void }) {
   const [house, setHouse] = useState<HouseRef | null>(null);
   const [addr, setAddr] = useState('');
   const [premise, setPremise] = useState('');
@@ -13,12 +15,17 @@ export function NewTask({ st, onDone, onClose }: { st: TasksState; onDone: (text
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
   const [wt, setWt] = useState('');
+  const [svc, setSvc] = useState('');
   const r = useRun();
   const types = useMemo(() => (st.dir.data?.workTypes ?? []).filter((w) => !w.notification && w.title.toLowerCase().includes(q.toLowerCase().trim())), [st.dir.data, q]);
-  const title = st.dir.data?.workTypes.find((w) => w.id === wt)?.title ?? '';
-  const ok = addr.trim() && wt && text.trim();
+  const chosen = st.dir.data?.workTypes.find((w) => w.id === wt);
+  const title = chosen?.title ?? '';
+  const services = st.dir.data?.services ?? [];
+  const to = targetForNew(can, services, st.dir.data?.houseService.find((h) => h.houseId === house?.id)?.serviceId, chosen);
+  const serviceId = to.serviceId ?? (to.choose ? svc : '');
+  const ok = addr.trim() && wt && text.trim() && !to.stop && (!to.choose || svc);
   const go = () => r.run(async (key) => {
-    const t = await createTask({ title, workTypeId: wt, description: text.trim(), ...(phone.trim() ? { applicantPhone: phone.trim() } : {}),
+    const t = await createTask({ title, workTypeId: wt, description: text.trim(), ...(serviceId ? { serviceId } : {}), ...(phone.trim() ? { applicantPhone: phone.trim() } : {}),
       address: { text: addr.trim(), houseId: house?.id ?? null, premise: premise.trim() || null } }, key);
     onDone(`Заявка №${t.number} создана`, t.id);
   }, () => undefined);
@@ -39,9 +46,12 @@ export function NewTask({ st, onDone, onClose }: { st: TasksState; onDone: (text
           <input placeholder="Найти вид работ" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Найти вид работ" />
           <div className="chips">{types.slice(0, q ? 12 : 8).map((w) => <button key={w.id} className={wt === w.id ? 'on' : ''} onClick={() => setWt(w.id)}>{w.title}</button>)}</div>
         </div>
+        {to.choose && <label>Служба<select value={svc} onChange={(e) => setSvc(e.target.value)}><option value="">— выберите —</option>
+          {services.filter((s) => can.in('tasks.create', s.id)).map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</select></label>}
+        {to.stop && <div className="note" role="status">{to.stop}</div>}
         {r.error && <div className="note" role="alert">{r.error}</div>}
       </div>
-      <div className="foot"><button className="btn main" disabled={!ok || r.busy} onClick={() => void go()}>{ok ? 'Создать заявку' : 'Заполните адрес, что случилось и вид работ'}</button></div>
+      <div className="foot"><button className="btn main" disabled={!ok || r.busy} onClick={() => void go()}>{ok || to.stop ? 'Создать заявку' : `Заполните адрес, что случилось${to.choose ? ', вид работ и службу' : ' и вид работ'}`}</button></div>
     </aside>
   );
 }

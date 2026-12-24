@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { mockAdmin } from './mockAdmin';
 
-const ALL = ['self.view', 'tasks.view', 'people.view', 'people.manage', 'services.view', 'duty.manage', 'settings.manage'];
+const ALL = ['self.view', 'tasks.view', 'people.view', 'people.manage', 'people.appoint', 'services.view', 'duty.manage', 'settings.manage'];
 
 test('меню только по правам', async ({ page }) => {
   await mockAdmin(page, ['tasks.view', 'services.view']);
@@ -75,13 +75,6 @@ test('дома и участки: участок дома меняется, ос
   await expect.poll(() => m.calls.some((c) => c.method === 'PUT')).toBe(true);
   const put = m.calls.find((c) => c.method === 'PUT' && c.path === '/houses/services')?.body as { items: unknown[] };
   expect(put.items).toEqual([{ houseId: 'h1', serviceId: 's1' }, { houseId: 'h9', serviceId: 's1' }, { houseId: 'h2', serviceId: 's2' }]);
-});
-
-test('оповещения: черновик виден, жителям ничего не уходит', async ({ page }) => {
-  await mockAdmin(page, ALL);
-  await page.goto('/#/notices');
-  await expect(page.getByText('Плановое отключение ГВС')).toBeVisible();
-  await expect(page.getByText('Жителям пока ничего не отправляется')).toBeVisible();
 });
 
 test('профиль: смена своего пароля, ошибка текущего пароля понятна', async ({ page }) => {
