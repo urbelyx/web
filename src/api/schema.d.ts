@@ -1657,6 +1657,7 @@ export interface paths {
          * Закрыть без выезда
          * @description Когда работа не нужна: консультация или решено по телефону. Из статусов new и assigned.
          *     Повтор или ошибка — это отмена (`cancel`), устная передача аварийной — передача (`transfer`).
+         *     По заявке идёт авария — 409 `emergency_active`: сначала `POST /signals/{signalId}/resolve` или `dismiss`.
          */
         post: operations["resolveTask"];
         delete?: never;
@@ -2245,7 +2246,8 @@ export interface paths {
         /**
          * Назначить повторную проверку
          * @description Только по отчёту сотрудника, которого отключили (`authorOffAt`), иначе 409 `author_working`. Назначает тот, кому
-         *     поручена приёмка, или диспетчер. Диспетчер отчёт не принимает и не отклоняет. Задача переходит названному
+         *     поручена приёмка, или диспетчер, если сейчас нет доступного начальника, заместителя или мастера с поручением (автор
+         *     отчёта и исполнитель задачи не считаются); иначе 403. Диспетчер отчёт не принимает и не отклоняет. Задача переходит названному
          *     исполнителю службы и дальше идёт обычным порядком; отчёт и фото остаются.
          */
         post: operations["recheckReport"];
@@ -2512,7 +2514,8 @@ export interface paths {
         put?: never;
         /**
          * Это не авария
-         * @description Только для вида emergency. Снимает с задач пометку аварии, сигнал заканчивается. Задачи остаются и идут обычным порядком.
+         * @description Только для вида emergency. Снимает с задач пометку об указанных опасностях; не осталось ни одной — сигнал заканчивается.
+         *     Задачи остаются и идут обычным порядком. Об опасности сказали снова — новый сигнал.
          */
         post: operations["dismissEmergency"];
         delete?: never;
@@ -2532,9 +2535,10 @@ export interface paths {
         put?: never;
         /**
          * Авария устранена
-         * @description Только для вида emergency. Человек решил, что опасности больше нет: сигнал всей группы обращений заканчивается.
-         *     Заявки остаются, пометка опасности на них — история; ремонт может продолжаться. Новая опасность откроет новый сигнал.
-         *     Пока авария не устранена и не снята (`dismiss`), работу по заявке принять нельзя — 409 `emergency_active`.
+         * @description Только для вида emergency. Человек решил, что указанных опасностей больше нет. Устранение одной не снимает остальные:
+         *     сигнал всей группы обращений заканчивается, когда не осталось ни одной.
+         *     Заявки остаются, пометка опасности на них — история; ремонт может продолжаться. Об опасности сказали снова (в том числе о той же) — новый сигнал.
+         *     Пока авария не устранена и не снята (`dismiss`), работу по заявке не принять, саму заявку не закрыть без выезда и не отменить — 409 `emergency_active`.
          */
         post: operations["resolveEmergency"];
         delete?: never;
@@ -2552,7 +2556,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Отменить задачу */
+        /**
+         * Отменить задачу
+         * @description По заявке идёт авария — 409 `emergency_active`. Лишний дубль отменить можно, пока ту же аварию ведёт другая открытая заявка.
+         */
         post: operations["cancelTask"];
         delete?: never;
         options?: never;
@@ -5421,7 +5428,7 @@ export interface components {
              *     report_rejected, report_recheck (отчёт с телефона, см. `GET /tasks/{taskId}/reports`),
              *     triage, triage_release (взяли на разбор, вернули), signal_accepted, signal_released, signal_handover (сигнал приняли,
              *     передали, передан со сменой), emergency_confirmed, emergency_dismissed (не авария),
-             *     emergency_resolved (авария устранена)
+             *     emergency_resolved (авария устранена), danger_resolved и danger_dismissed (устранена или снята одна из опасностей, авария идёт)
              */
             action: string;
             /** @description Кто сделал; пусто — программа (приём звонка, подъём по сроку) */
@@ -5897,6 +5904,19 @@ export interface components {
          */
         SignalKind: "emergency" | "overdue" | "not_taken" | "unclassified" | "review" | "not_accepted" | "needs_manual" | "report_confirm" | "report_review" | "transfer_request" | "transfer_dispute" | "outage_check";
         /**
+         * @description Виды опасности — как в HazardKind; requests — много обращений по одному дому без признака опасности в части из них
+         * @enum {string}
+         */
+        SignalDangerKind: "gas" | "carbon_monoxide" | "trapped" | "medical" | "fire" | "electric_water" | "burst" | "explosion" | "lift_trapped" | "reported" | "requests";
+        SignalDanger: {
+            kind: components["schemas"]["SignalDangerKind"];
+            /**
+             * Format: date-time
+             * @description Когда об этой опасности сказали в последний раз
+             */
+            at: string;
+        };
+        /**
          * @description duty_dispatcher — дежурный диспетчер (никто не дежурит — все доступные диспетчеры); all_dispatchers — все доступные диспетчеры;
          *     service_lead — начальник службы, а если его нет на месте — заместитель; chief — начальник; deputy — заместитель;
          *     master — мастера службы (нет мастеров — начальник); acceptor — кто вправе принять работу; dispatch_lead — начальник
@@ -5953,9 +5973,11 @@ export interface components {
             confirmed: boolean;
             /**
              * Format: date-time
-             * @description Когда в последний раз назвали новую опасность. Верните в `resolve` и `dismiss`
+             * @description Когда в последний раз назвали опасность. Верните в `resolve` и `dismiss`
              */
             dangerAt?: string | null;
+            /** @description Названные и ещё не снятые опасности аварии. Пусто — сигнал закончился или не об аварии */
+            dangers?: components["schemas"]["SignalDanger"][];
             /** @description Сколько обращений стоит за сигналом */
             reports: number;
             /** @description На момент сигнала дежурного диспетчера не было */
@@ -6002,9 +6024,15 @@ export interface components {
         EmergencyEnd: {
             /**
              * Format: date-time
-             * @description `Signal.dangerAt` из карточки, которую видел человек. За это время назвали новую опасность — 409 `new_danger`, ничего не меняется
+             * @description `Signal.dangerAt` из карточки, которую видел человек. Пусто, если там пусто. Нет поля — 400.
+             *     За это время о какой-то опасности сказали снова или её сняли — 409 `new_danger`, ничего не меняется
              */
-            dangerAt?: string | null;
+            dangerAt: string | null;
+            /**
+             * @description Какие опасности закончились. Остальные остаются, и сигнал идёт дальше; он заканчивается с последней.
+             *     Можно не указывать, если опасность одна; названо несколько — 400 `choose_dangers`
+             */
+            kinds?: components["schemas"]["SignalDangerKind"][];
         };
         TaskCancel: {
             reason: string;
@@ -7119,6 +7147,7 @@ export interface components {
                  *     Эти четыре причиной не снимаются. `reason_needed` — неоднозначно: повторить для одного обращения с `note`.
                  *     Дописанное жителем в переписке учитывается так же, как текст заявки; непонятное сообщение или фото — `reason_needed`.
                  *     `stale_version` — заявка изменилась, посмотреть её заново.
+                 *     `emergency_active` — по заявке идёт авария: сначала решить это в сигнале, причина не помогает.
                  *     Другие коды — обращения нет, нет прав, не то состояние.
                  */
                 code?: string;
@@ -12110,7 +12139,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["EmergencyEnd"];
             };
@@ -12125,6 +12154,7 @@ export interface operations {
                     "application/json": components["schemas"]["Signal"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
@@ -12148,7 +12178,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["EmergencyEnd"];
             };
@@ -12163,6 +12193,7 @@ export interface operations {
                     "application/json": components["schemas"]["Signal"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
