@@ -13,7 +13,7 @@ export function Warnings({ s }: { s: Signal }) {
   if (s.state === 'ended') return null;
   const dangers = s.dangers ?? [];
   return <>
-    {dangers.length > 0 && <small className="t-late">{dangers.length > 1 ? 'Опасности' : 'Опасность'}: {dangers.map((d) => dangerText(d.kind)).join(', ')}</small>}
+    {dangers.length > 0 && <small className="t-late">{dangers.length > 1 ? 'Опасности' : 'Опасность'}: {dangers.map((d) => dangerText(d)).join(', ')}</small>}
     {s.unreached && <small className="t-late">Все получатели недоступны, сигнал повторяется всем ответственным</small>}
     {!s.unreached && s.noDuty && <small className="gap">Дежурного диспетчера не было</small>}
   </>;

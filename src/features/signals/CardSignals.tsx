@@ -7,7 +7,7 @@ import { useRun } from '../tasks/actions/useRun';
 import { when } from '../tasks/format';
 import { isOpen, needsPerson } from '../tasks/model';
 import { Buttons } from './Buttons';
-import { HAZARD, kindClass, kindText } from './texts';
+import { dangerText, kindClass, kindText } from './texts';
 import { Recipients, State, Warnings } from './Who';
 
 // Кто разбирает заявку с неизвестной темой. Без сигнала (например, заявку создали вручную) взять можно здесь же.
@@ -26,6 +26,13 @@ function Triage({ t, can, free, now, onDone }: { t: Task; can: Can; free: boolea
   );
 }
 
+/** Опасность названа, а сигнала нет: он ещё не поднялся или заявка из загруженной истории. */
+function Named({ taskId }: { taskId: string }) {
+  const { data } = useLoad(() => signals.dangersOf(taskId));
+  const active = (data ?? []).filter((d) => d.state === 'active');
+  return <p className="t-late">{active.length ? `Признак опасности: ${active.map(dangerText).join(', ')}` : 'В обращении назвали опасность'}</p>;
+}
+
 /** Сигналы в карточке заявки: кто принял, кому ушло, что нажать. */
 export function CardSignals({ t, can, at, onDone }: { t: Task; can: Can; at: number | null; onDone: () => void }) {
   const [full, setFull] = useState('');
@@ -36,7 +43,7 @@ export function CardSignals({ t, can, at, onDone }: { t: Task; can: Can; at: num
   const free = data.data !== null && !list.some((s) => s.kind === 'unclassified');
   return (
     <div className="cardsig">
-      {t.hazard && isOpen(t) && !list.some((s) => s.dangers?.length) && <p className="t-late">Признак опасности: {HAZARD[t.hazard]}</p>}
+      {t.hazard && isOpen(t) && !list.some((s) => s.dangers?.length) && <Named taskId={t.id} />}
       {list.map((s) => (
         <section key={s.id} aria-label={`Сигнал: ${kindText(s)}`}>
           <span className={`badge ${kindClass(s.kind)}`}>{kindText(s)}</span>
