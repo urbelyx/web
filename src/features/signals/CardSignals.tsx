@@ -36,7 +36,7 @@ export function CardSignals({ t, can, at, onDone }: { t: Task; can: Can; at: num
   const free = data.data !== null && !list.some((s) => s.kind === 'unclassified');
   return (
     <div className="cardsig">
-      {t.hazard && isOpen(t) && <p className="t-late">Признак опасности: {HAZARD[t.hazard]}</p>}
+      {t.hazard && isOpen(t) && !list.some((s) => s.dangers?.length) && <p className="t-late">Признак опасности: {HAZARD[t.hazard]}</p>}
       {list.map((s) => (
         <section key={s.id} aria-label={`Сигнал: ${kindText(s)}`}>
           <span className={`badge ${kindClass(s.kind)}`}>{kindText(s)}</span>
