@@ -42,7 +42,7 @@ test('домовые чаты: подсказка дома, выбор дома 
   await page.getByLabel('Жителей для заявки').fill('1');
   await expect(page.getByText('Жителей для заявки: от 2 до 50')).toBeVisible();
   await page.getByLabel('Жителей для заявки').fill('5');
-  await page.locator('.limits').scrollIntoViewIfNeeded();
+  await page.getByRole('form', { name: 'Пороги домовых чатов' }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'test-results/house-chat-limits.png' });
   await page.getByRole('button', { name: 'Сохранить' }).click();
   await expect.poll(() => m.calls.find((c) => c.method === 'PATCH')?.body).toEqual({ houseChatReporters: 5 });
