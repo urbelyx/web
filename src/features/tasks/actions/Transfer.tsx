@@ -1,12 +1,20 @@
 import { useState } from 'react';
 import type { Task } from '../../../api/types';
+import type { Can } from '../../../app/rights';
 import type { TasksState } from '../useTasks';
 import { actions } from './run';
 import { useRun } from './useRun';
 
+/** Сразу, без согласия другой службы, передаёт только диспетчер. Начальник и заместитель просят (AskTransfer). */
+export const transferTargets = (t: Task, st: TasksState, can: Can) =>
+  (can.org('tasks.handover') ? st.dir.data?.services ?? [] : []).filter((s) => s.id !== t.serviceId && !s.isDefault);
+
+/** Можно ли попросить другую службу: заявка ещё не сдана, не старая, открытой просьбы нет. */
+export const canAsk = (t: Task, can: Can) => !can.org('tasks.handover') && can.task('tasks.handover', t) && t.status !== 'done' && !t.quiet && !t.handover;
+
 // Передать в другую службу (другой ЖЭУ, Аварийная, Электрослужба). Исполнитель снимается, доставку делает ядро.
-export function Transfer({ t, st, onDone, onBack }: { t: Task; st: TasksState; onDone: (text: string) => void; onBack: () => void }) {
-  const services = (st.dir.data?.services ?? []).filter((s) => s.id !== t.serviceId && !s.isDefault);
+export function Transfer({ t, st, can, onDone, onBack }: { t: Task; st: TasksState; can: Can; onDone: (text: string) => void; onBack: () => void }) {
+  const services = transferTargets(t, st, can);
   const [svc, setSvc] = useState(services[0]?.id ?? '');
   const [reason, setReason] = useState('');
   const r = useRun(() => void st.tasks.reload());

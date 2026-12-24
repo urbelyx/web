@@ -62,12 +62,14 @@ export function AbsencesScreen({ can }: { can: Can }) {
   const edit = can('duty.manage');
   const done = (t: string) => { toast.say(t); void data.reload(); };
   const now = data.at ?? 0;
+  // Отмечать можно тех, с кем есть общая служба в охвате права; остальных только видно.
+  const staffOf = (data.data?.people ?? []).filter((p) => can.org('duty.manage') || p.memberships.some((m) => can.in('duty.manage', m.serviceId)));
   return (
     <div className="body">
       <div className="content">
         <div className="mainc wide">
           {data.error != null && <div className="err" role="alert"><span>{errorText(data.error)}</span></div>}
-          {edit && data.data && <Add people={data.data.people} onDone={() => done('Отсутствие отмечено')} />}
+          {edit && data.data && <Add people={staffOf} onDone={() => done('Отсутствие отмечено')} />}
           <div className="box">
             <h1 className="h">Отсутствия<span className="dim"> · ближайшие 3 месяца</span></h1>
             {data.data && !data.data.list.length && <p className="hint">Никто не отсутствует.</p>}
@@ -80,7 +82,7 @@ export function AbsencesScreen({ can }: { can: Can }) {
                       <td><b>{a.personName}</b>{a.note && <small>{a.note}</small>}</td>
                       <td style={{ width: 160 }}>{KIND[a.kind]}{on && <small className="duty">сейчас</small>}</td>
                       <td style={{ width: 240 }}>{dm(a.startsAt)} — {lastDay(a)}</td>
-                      <td style={{ width: 160 }}>{edit && <Remove a={a} onDone={() => done('Отсутствие убрано')} />}</td>
+                      <td style={{ width: 160 }}>{staffOf.some((p) => p.id === a.personId) && <Remove a={a} onDone={() => done('Отсутствие убрано')} />}</td>
                     </tr>
                   );
                 })}
