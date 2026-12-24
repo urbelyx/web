@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { duration, flat, plural } from './format';
-import { gaps, inTab, makeNames, sameHouse, sortTasks, tabsFor } from './model';
+import { acceptOrder, gaps, inTab, makeNames, OTHER_UNIT, sameHouse, sortTasks, tabsFor, waitLevel } from './model';
 import { min, NOW, task } from './fixtures';
 
 describe('вкладки', () => {
@@ -19,6 +19,8 @@ describe('вкладки', () => {
     expect(tabsFor((p) => p === 'tasks.assign')[0]).toBe('need');
     expect(tabsFor((p) => ['tasks.assign', 'tasks.confirm'].includes(p))[0]).toBe('done');
     expect(tabsFor(() => false)).not.toContain('need');
+    // Мастер и начальник участка и назначают, и принимают: новые заявки без исполнителя им нужны так же, как диспетчеру.
+    expect(tabsFor((p) => ['tasks.assign', 'tasks.confirm'].includes(p))).toContain('free');
   });
 });
 
@@ -76,5 +78,25 @@ describe('уточнение', () => {
     const names = makeNames(null);
     expect(gaps(task({ id: 'a', ...base, source: { kind: 'call', externalId: null } }), names)).toContain('clar');
     expect(gaps(task({ id: 'b', ...base, source: { kind: 'messenger', externalId: null } }), names)).not.toContain('clar');
+  });
+});
+
+describe('приёмка', () => {
+  it('больше суток и больше трёх', () => {
+    expect([min(-23 * 60), min(-24 * 60), min(-72 * 60)].map((x) => waitLevel(x, NOW))).toEqual([0, 1, 2]);
+  });
+  it('сверху авария, затем кто ждёт дольше, без времени — в конце', () => {
+    const at: Record<string, string | null> = { a: min(-10), b: min(-500), c: null, d: min(-1) };
+    const list = ['c', 'a', 'b'].map((id) => task({ id, status: 'done' })).concat(task({ id: 'd', status: 'done', emergencyGroup: 'g' }));
+    expect(acceptOrder(list, (t) => at[t.id]).map((t) => t.id)).toEqual(['d', 'b', 'a', 'c']);
+  });
+});
+
+describe('дом чужого ЖЭУ', () => {
+  it('начальник не видит чужую службу, но дом не считается бесхозным', () => {
+    const names = makeNames({ services: [{ id: 's1', title: 'ЖЭУ № 1' }], people: [], workTypes: [], houseService: [{ houseId: 'h1', serviceId: 's2' }] } as never);
+    expect(names.unitOfHouse('h1')).toBe(OTHER_UNIT);
+    expect(names.unitOfHouse('h2')).toBeNull();
+    expect(gaps(task({ id: 'a', address: { text: 'ул. Учебная, 1', houseId: 'h1' } }), names)).not.toContain('unit');
   });
 });

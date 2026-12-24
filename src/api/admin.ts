@@ -11,7 +11,7 @@ async function done(r: Promise<{ error?: unknown }>): Promise<void> {
   if (res.error !== undefined) throw res.error;
 }
 
-export type PersonCreate = { name: string; phone?: string; roles: string[]; memberships: Person['memberships'] };
+export type PersonCreate = { name: string; phone?: string; roles: string[]; memberships: Person['memberships']; reason?: string };
 export type PersonUpdate = Partial<Omit<PersonCreate, 'phone'>> & { phone?: string | null; active?: boolean };
 
 export const admin = {
@@ -33,7 +33,7 @@ export const admin = {
   createService: (body: { title: string; deliveryMode: Service['deliveryMode']; phone?: string | null }) =>
     done(api.POST('/services', { body })),
   createWorkType: (body: { code: string; title: string; dueMinutes: number; serviceId?: string }) =>
-    done(api.POST('/work-types', { body: { notification: false, overHouse: false, ...body } })),
+    done(api.POST('/work-types', { body: { notification: false, overHouse: false, universal: false, ...body } })),
   updateWorkType: (id: string, body: { title?: string; dueMinutes?: number; serviceId?: string | null; overHouse?: boolean }) =>
     done(api.PATCH('/work-types/{workTypeId}', { params: { path: { workTypeId: id } }, body })),
 };

@@ -1,6 +1,6 @@
 import type { Task } from '../../../api/types';
 import { duration, when } from '../format';
-import { clarification, isActive, minutesLeft, saidByResident, SOURCE, UP, type Names } from '../model';
+import { clarification, isActive, minutesLeft, OTHER_UNIT, saidByResident, SOURCE, UP, type Names } from '../model';
 
 // Телефон службы («Позвонить в ЖЭУ»).
 const phoneOf = (t: Task): string => t.servicePhone ?? '';
@@ -16,7 +16,7 @@ export function Facts({ t, names, now }: { t: Task; names: Names; now: number })
     <dl>
       <dt>Вид работ</dt><dd>{wt || <span className="gap">не выбран</span>}</dd>
       <dt>Уточнение</dt><dd>{clar ?? (saidByResident(t) ? 'в тексте жителя' : open ? <span className="gap">нет — уточните {t.aiCreated ? 'в чате дома' : 'у жителя'}</span> : '—')}</dd>
-      <dt>ЖЭУ дома</dt><dd>{unit ?? <span className={open ? 'gap' : ''}>{t.address.houseId ? 'дом не в списке ЖЭУ (274 дома)' : 'дом не определён по адресу'}</span>}</dd>
+      <dt>ЖЭУ дома</dt><dd>{unit === OTHER_UNIT ? 'другое ЖЭУ' : unit ?? <span className={open ? 'gap' : ''}>{t.address.houseId ? 'дом не в списке ЖЭУ (274 дома)' : 'дом не определён по адресу'}</span>}</dd>
       <dt>Служба</dt><dd>{names.service(t.serviceId) || t.serviceName || 'не выбрана'}{phoneOf(t) && <> · <a href={`tel:${phoneOf(t).replace(/[^\d+]/g, '')}`}>{phoneOf(t)}</a></>}</dd>
       <dt>Исполнитель</dt><dd>{names.person(t.assigneeId) || t.assigneeName || 'не назначен'}</dd>
       <dt>Срок</dt>
@@ -29,6 +29,8 @@ export function Facts({ t, names, now }: { t: Task; names: Names; now: number })
       {t.cancelReason && t.status === 'cancelled' && <><dt>Почему отменена</dt><dd>{t.cancelReason}</dd></>}
       {t.returnReason && <><dt>Вернули</dt><dd>{t.returnReason}</dd></>}
       {t.transferReason && <><dt>Передали</dt><dd>{t.transferReason}</dd></>}
+      {t.originalText && t.originalText !== t.description && <><dt>Исходный текст</dt><dd>{t.originalText}</dd></>}
+      {t.originalTopic && t.originalTopic !== wt && <><dt>Тема сначала</dt><dd>{t.originalTopic}</dd></>}
       <dt>Источник</dt><dd>{t.aiCreated ? <>домовой чат MAX <span className="badge b-ai">Создано ИИ</span></> : SOURCE[t.source.kind]}{t.source.kind === 'call' && t.source.externalId ? `, № ${t.source.externalId.split(':').pop()}` : ''}</dd>
     </dl>
   );
