@@ -5,11 +5,11 @@ const at = (m: number) => new Date(Date.now() + m * 60000).toISOString();
 const who = (personId: string, name: string, reason: string, over: Record<string, unknown> = {}) => ({ personId, name, reason, step: 0, notifiedAt: at(-3), sentAt: at(-3), ...over });
 
 export const danger = (id: string, kind: string, title: string, places: string[] = []) =>
-  ({ id, kind, title, places, foundAt: '2026-12-23T10:00:00.000Z', at: '2026-12-23T10:00:00.000Z', reports: [] });
+  ({ id, version: `${id}-1`, kind, title, places, foundAt: '2026-12-23T10:00:00.000Z', at: '2026-12-23T10:00:00.000Z', reports: [] });
 export function signal(id: string, over: Record<string, unknown> = {}) {
   return { id, kind: 'emergency', subjectId: 'g', taskId: 't1', taskNumber: 1401, title: 'Нет горячей воды', addressText: 'ул. Учебная, 12', serviceId: 's1', serviceName: 'ЖЭУ № 1',
     state: 'open', step: 0, openedAt: at(-4), nextAt: at(2), acceptedBy: null as null | { id: string; name: string }, acceptedAt: null as null | string, endedAt: null, confirmed: false, reports: 3,
-    noDuty: false, unreached: false, handover: false, mine: true, canAccept: true, canRelease: false, canConfirm: true, dangerAt: '2026-12-23T10:00:00.000Z', dangerNow: '2026-12-23T10:00:00.000Z',
+    noDuty: false, unreached: false, handover: false, mine: true, canAccept: true, canRelease: false, canConfirm: true, dangerAt: '2026-12-23T10:00:00.000Z', dangersVersion: 'v1', versionNow: 'v1',
     dangers: [danger('d0', 'requests', 'много обращений по дому')],
     recipients: [who('u', 'Иванова Елена', 'duty_dispatcher'), who('c1', 'Сафин Р. Р.', 'service_lead', { sentAt: null })], ...over };
 }
@@ -23,10 +23,10 @@ export async function mockSignals(page: Page, list: FakeSignal[]) {
     if (act) {
       const s = list.find((x) => x.id === act[1])!;
       calls.push({ path: `${act[1]}/${act[2]}`, key: r.request().headers()['idempotency-key'], body: r.request().postDataJSON() });
-      const seen = (r.request().postDataJSON() as { dangerAt?: string } | null)?.dangerAt;
+      const seen = (r.request().postDataJSON() as { dangersVersion?: string } | null)?.dangersVersion;
       const ended = (r.request().postDataJSON() as { dangers?: string[] } | null)?.dangers ?? [];
-      if ((act[2] === 'resolve' || act[2] === 'dismiss') && seen !== s.dangerNow) {
-        s.dangerAt = s.dangerNow;
+      if ((act[2] === 'resolve' || act[2] === 'dismiss') && seen !== s.versionNow) {
+        s.dangersVersion = s.versionNow;
         return r.fulfill({ status: 409, json: { code: 'new_danger', message: 'Пока вы смотрели сигнал, опасности в нём изменились. Обновите карточку и решите ещё раз' } });
       }
       const take = { state: 'accepted', acceptedBy: { id: 'u', name: 'Иванова Елена' }, acceptedAt: at(0), nextAt: at(15), canAccept: false, canRelease: true };

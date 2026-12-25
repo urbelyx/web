@@ -21,10 +21,10 @@ export interface SignalQuery { scope?: 'mine' | 'all'; state?: 'open' | 'ended';
 const p = (signalId: string, key: string) => ({ params: { path: { signalId }, header: { 'Idempotency-Key': key } } });
 /** Что человек решил: какие опасности закончились (номера записей) и на каком основании. */
 export interface Verdict { dangers: string[]; basis: string }
-/** Закончить аварию. Отдаём, что человек видел и что отметил: назвали новую опасность — ядро откажет, а не погасит её вслепую. */
+/** Закончить аварию. Отдаём, что человек видел и что отметил: состав опасностей с тех пор изменился — ядро откажет, а не погасит их вслепую. */
 type EndPath = '/signals/{signalId}/dismiss' | '/signals/{signalId}/resolve';
 const end = async (path: EndPath, s: Signal, v: Verdict, key: string): Promise<void> => {
-  const body = { dangerAt: s.dangerAt ?? null, basis: v.basis, ...(v.dangers.length ? { dangers: v.dangers } : {}) };
+  const body = { dangersVersion: s.dangersVersion ?? null, basis: v.basis, ...(v.dangers.length ? { dangers: v.dangers } : {}) };
   take(await api.POST(path, { ...p(s.id, key), body }));
 };
 const t = (taskId: string, key: string) => ({ params: { path: { taskId }, header: { 'Idempotency-Key': key } } });
