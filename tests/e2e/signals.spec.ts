@@ -127,3 +127,21 @@ test('повтор того же сигнала снова подаёт звук
   await page.clock.runFor(21_000);
   expect(await notes()).toHaveLength(1);
 });
+
+test('работу приняли, пока карточка открыта: «Ждёт приёмки» и «Вижу, проверю» уходят вместе с заявкой', async ({ page }) => {
+  const m = await mockCore(page);
+  await page.clock.install();
+  await page.route('**/api/me', (r) => r.fulfill({ json: { userId: 'u', orgId: 'o', name: 'Сафин Р. Р.', roles: ['chief'],
+    grants: ['self.view', 'tasks.view', 'tasks.assign', 'tasks.confirm', 'services.view', 'people.view'].map((permission) => ({ permission, scope: 'org' })) } }));
+  await mockSignals(page, [signal('a', { kind: 'review', taskId: 't7', taskNumber: 1407, canConfirm: false, dangers: [], dangersVersion: null })]);
+  await page.setViewportSize({ width: 1512, height: 860 });
+  await page.goto('/#/tasks/t7');
+  const card = page.getByLabel('Карточка заявки');
+  await expect(card.getByRole('button', { name: 'Вижу, проверю' })).toBeVisible();
+  Object.assign(m.tasks.find((t) => t.id === 't7')!, { status: 'closed', closedAt: new Date().toISOString() });
+  await page.clock.runFor(21_000);
+  await expect(card.getByText('Закрыта').first()).toBeVisible();
+  await expect(card.getByText('№1407')).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Вижу, проверю' })).toHaveCount(0);
+  await expect(card.getByText('Ждёт приёмки')).toHaveCount(0);
+});

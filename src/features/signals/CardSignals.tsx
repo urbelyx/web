@@ -55,8 +55,10 @@ export function CardSignals({ t, can, at, onDone }: { t: Task; can: Can; at: num
     group.current = t.emergencyGroup;
     void reload();
   }, [t.emergencyGroup, reload]);
-  const list = data.data?.own ?? [];
-  const shared = data.data?.shared;
+  // Заявку закрыли: сигналы больше не запрашиваем, поэтому и прежний ответ не показываем — «Ждёт приёмки» остался бы на экране навсегда.
+  const live = isOpen(t) ? data.data : null;
+  const list = live?.own ?? [];
+  const shared = live?.shared;
   const done = () => { void data.reload(); onDone(); };
   const now = data.at ?? at ?? 0;
   const free = data.data !== null && !list.some((s) => s.kind === 'unclassified');
