@@ -10,12 +10,15 @@ tr.off td{color:#5b6b7a}
 .sel{max-width:240px}
 .form{display:flex;flex-direction:column;gap:10px;margin:8px 0 16px}
 .form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#5b6b7a}
+.chks input{flex:none}
+.lnk:disabled{color:#8a97a5;cursor:default}
 .form input:not([type=checkbox]){height:36px;padding:0 10px;font:inherit;font-size:14px;color:#1f2d3a;border:1px solid #cfd8e1;border-radius:8px}
 .form input:focus-visible,.form select:focus-visible,.sel:focus-visible,input.n:focus-visible{outline:2px solid #0f7c8c;outline-offset:1px;border-color:#0f7c8c}
 .form.inline{flex-direction:row;flex-wrap:wrap;align-items:flex-end;margin:0}
 .form.inline label{min-width:160px}
 .form .two{display:flex;gap:10px}
 .chks{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+.chks.one{grid-template-columns:1fr}.chks.one label{display:flex}
 .chks label{flex-direction:row;align-items:center;gap:6px;color:#1f2d3a;font-size:14px}
 .ms{display:flex;flex-direction:column;gap:6px}
 .mrow{display:flex;align-items:center;gap:8px}.mrow span{flex:1}
@@ -108,3 +111,32 @@ h3.sh{font-size:14px;margin:16px 0 4px}
 .help kbd{display:inline-block;min-width:28px;padding:2px 8px;border:1px solid #b9c6d3;border-bottom-width:2px;border-radius:6px;background:#fff;font-family:inherit;font-weight:600;font-size:13px;line-height:1.4;text-align:center}
 .box tr.more td{background:#f4f8fb;color:#4a5d75;font-size:13px;height:auto;padding:8px 16px}
 .note.locked{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+/* Отключения */
+.top .title{font-size:18px;margin:0}
+.tabs.bar{background:#fff;padding:0 24px}
+.rowlnk{border:0;background:none;padding:0;font:inherit;font-weight:600;color:#1f2d3a;text-align:left}
+.places{display:flex;flex-direction:column;gap:8px}
+.place{padding:10px 0;border-top:1px solid #eef1f4}
+.place .two label,.foot .form.two label{flex:1;min-width:0}
+.place input,.foot .form input{width:100%}
+.form .two{margin-top:6px}
+.foot.scroll{max-height:55vh;overflow-y:auto}
+.foot .form{margin:0}.foot .form.two{flex-direction:row}
+.part{display:flex;align-items:center;gap:8px;margin-top:2px}
+.reports .opts label{align-items:flex-start}.reports .opts .lnk{margin-left:auto}
+.reports .opts .skip{margin:4px 0 2px}.skip textarea{display:block;width:100%;margin:6px 0;padding:8px 10px;border:1px solid #8795a4;border-radius:8px;font:inherit;background:#fff}
+.reports p{margin:0 0 8px}
+section.pad{padding:14px 16px}
+.kinds{margin-top:12px;gap:8px 16px}
+.kinds .btn{margin-left:auto}
+@media(max-width:1599px){td.mid,th.mid{display:none}}
+@media(min-width:1280px){.tabs.bar~.content .card{max-height:calc(100vh - 142px)}}
+.tabs.bar~.content p.hint{border:0;border-bottom:1px solid #eef1f4;border-radius:0;background:none}
+/* «Организации» */
+.pform{width:100%;max-width:720px;margin:4px 0}.pform .two label{flex:1}.pform .two label.chk{flex:none}
+.pform label.chk{flex-direction:row;color:#1f2d3a;font-size:14px}.pform .row2,.pform .pickhouse input{align-items:center}
+.pform .chks label{color:#1f2d3a}
+.formbox{padding:12px 16px;border-top:1px solid #eef1f4}.pform .pickhouse{display:flex;flex-direction:column;gap:6px}
+.given{list-style:none;margin:0 0 8px;padding:0;font-size:14px}.given li{padding:8px 0;border-bottom:1px solid #eef1f4}.given .dim{font-size:13px;overflow-wrap:anywhere}
+.order{margin:0 0 8px;padding:0 0 0 20px;font-size:14px}.order li{padding:4px 0}.order li>span:first-child{margin-right:10px}.order .ops{display:inline-flex;gap:8px}
+.pform .kinds{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,max-content);gap:6px 20px}.pform .kinds legend{font-size:13px;color:#5b6b7a;padding:0;margin-bottom:6px}

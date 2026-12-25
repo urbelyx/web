@@ -5,7 +5,7 @@ const now = Date.now();
 const at = (m: number) => new Date(now + m * 60000).toISOString();
 const S = { jeu1: 's1', jeu2: 's2', avar: 's3', disp: 's0' };
 const base = { orgId: 'o', description: null, source: { kind: 'call', externalId: null }, assigneeId: null, needsAttention: false,
-  attentionReason: null, quiet: false, escalationLevel: 0, escalatedAt: null, startedAt: null, externalDueAt: null,
+  attentionReason: null as string | null, quiet: false, escalationLevel: 0, escalatedAt: null, startedAt: null, externalDueAt: null,
   emergencyGroup: null, externalState: null, resultNote: null, closedAt: null, resolution: null, cancelReason: null,
   returnReason: null, transferReason: null, version: 1 };
 function t(i: number, over: Record<string, unknown>) {
@@ -35,10 +35,10 @@ const DIR = {
   houseService: Array.from({ length: 13 }, (_, i) => ({ houseId: `h${i}`, serviceId: i % 2 ? S.jeu2 : S.jeu1 })),
 };
 const ME = { userId: 'u', orgId: 'o', name: 'Иванова Елена', roles: ['dispatcher'],
-  grants: ['tasks.view', 'tasks.create', 'tasks.assign', 'tasks.cancel', 'tasks.resolve', 'people.view', 'services.view'].map((p) => ({ permission: p, scope: 'org' })) };
+  grants: ['self.view', 'tasks.view', 'tasks.create', 'tasks.assign', 'tasks.handover', 'tasks.cancel', 'tasks.resolve', 'people.view', 'services.view'].map((p) => ({ permission: p, scope: 'org' })) };
 
 // Справочники и состояние: ответы, которые не меняются от действий.
-function fixedRoute(path: string, opts: { stekDown?: boolean }): unknown {
+function fixedRoute(path: string, opts: { stekDown?: boolean; bot?: 'gone' | 'deaf' | 'ok' }): unknown {
   if (path === '/me') return (ME);
   if (path === '/services') return ({ items: DIR.services });
   if (path === '/people') return ({ items: DIR.people });
@@ -47,14 +47,22 @@ function fixedRoute(path: string, opts: { stekDown?: boolean }): unknown {
       { personId: 'p2', name: 'Хасанов Т. М.', position: 'worker', onDuty: true, absent: false, open: 3, inProgress: 1 },
       { personId: 'p1', name: 'Петров А. С.', position: 'worker', onDuty: false, absent: true, absenceKind: 'vacation', open: 8, inProgress: 0 }] });
   if (path === '/integration/status') return ({ items: [{ connector: 'accounting', lastHeartbeatAt: at(-40), sourceReachable: !opts.stekDown,
-      stale: !!opts.stekDown, streams: [] }] });
+      stale: !!opts.stekDown, streams: [{ stream: 'calls', lastReadAt: opts.stekDown ? '2026-12-11T04:20:00Z' : at(-1) }] },
+      ...(opts.bot ? [{ connector: 'messenger', lastHeartbeatAt: opts.bot === 'gone' ? '2026-12-11T05:40:00Z' : new Date().toISOString(),
+        sourceReachable: opts.bot !== 'deaf', stale: opts.bot !== 'ok', streams: [] }] : [])] });
   if (path === '/houses') return ({ items: [{ id: 'h12', addressText: 'ул. Учебная, 12', active: true }] });
+  if (path === '/handovers') return ({ items: [], nextCursor: null, counts: { incoming: 0, outgoing: 0, disputes: 0 } });
   if (path === '/houses/services') return ({ items: DIR.houseService });
   return undefined;
 }
 
 export interface Failed { id: string; createdAt: string; failedAt: string; attempts: number; error: string | null; text: string; taskId: string | null; taskNumber: number | null }
-export interface Mock { calls: { method: string; path: string; body: unknown; key: string | undefined }[]; tasks: typeof TASKS; failed: Failed[] }
+export interface Unread { id: string; receivedAt: string; sentAt: string | null; text: string | null; about: string; photos: number; danger: boolean; attempts: number; reason: string; residentName: string | null; phone: string | null }
+export interface Mock {
+  calls: { method: string; path: string; body: unknown; key: string | undefined }[]; tasks: typeof TASKS; failed: Failed[];
+  /** Неразобранные сообщения жителей; waiting — записаны и ещё ждут разбора. closeFails — столько раз закрыть не выйдет. */
+  unread: Unread[]; waiting: { count: number; oldestAt: string | null }; closeFails: number;
+}
 
 function addTask(m: Mock, b: Record<string, unknown>) {
   const x = { ...TASKS[0]!, ...b, id: 't99', number: 1499, status: 'new', emergencyGroup: null, escalationLevel: 0, version: 1, receivedAt: new Date().toISOString() };
@@ -68,6 +76,14 @@ function panel034(m: Mock, route: Route, path: string, method: string): Promise<
     if (path === '/resident-messages/failed') return json({ items: m.failed });
     const retry = /^\/resident-messages\/failed\/(f\d+)\/retry$/.exec(path);
     if (retry) { m.failed = m.failed.filter((f) => f.id !== retry[1]); return route.fulfill({ status: 204 }); }
+    if (path === '/resident-messages/unparsed') return json({ items: m.unread, waiting: m.waiting });
+    const close = /^\/resident-messages\/unparsed\/(u\d+)\/close$/.exec(path);
+    if (close) {
+      if (m.closeFails-- > 0) return json({ code: 'internal', message: 'Внутренняя ошибка' }, 500);
+      if (!m.unread.some((u) => u.id === close[1])) return json({ code: 'already_closed', message: 'Это сообщение уже закрыто или разобрано' }, 409);
+      m.unread = m.unread.filter((u) => u.id !== close[1]);
+      return route.fulfill({ status: 204 });
+    }
     const edit = /^\/tasks\/(t\d+)$/.exec(path);
     if (edit && method === 'PATCH') {
       const x = m.tasks.find((y) => y.id === edit[1])!;
@@ -81,8 +97,8 @@ function panel034(m: Mock, route: Route, path: string, method: string): Promise<
   return undefined;
 }
 
-export async function mockCore(page: Page, opts: { signedIn?: boolean; fail?: boolean; stale?: boolean; stekDown?: boolean } = {}): Promise<Mock> {
-  const m: Mock = { calls: [], tasks: structuredClone(TASKS), failed: [] };
+export async function mockCore(page: Page, opts: { signedIn?: boolean; fail?: boolean; stale?: boolean; stekDown?: boolean; bot?: 'gone' | 'deaf' | 'ok' } = {}): Promise<Mock> {
+  const m: Mock = { calls: [], tasks: structuredClone(TASKS), failed: [], unread: [], waiting: { count: 0, oldestAt: null }, closeFails: 0 };
   if (opts.signedIn !== false) {
     await page.addInitScript(() => localStorage.setItem('urbelyx.session', JSON.stringify({ token: 'x', expiresAt: '2999-01-01T00:00:00Z', mustChangePassword: false })));
   }
@@ -110,7 +126,7 @@ export async function mockCore(page: Page, opts: { signedIn?: boolean; fail?: bo
     if (extra) return extra;
     const hist = /^\/tasks\/(t\d+)\/history$/.exec(path);
     if (hist) return json({ items: [{ at: at(-30), action: 'created', actorId: null, actorName: null }, { at: at(-5), action: 'assign', actorId: 'u', actorName: 'Иванова Елена', assigneeName: 'Петров А. С.' }] });
-    const act = /^\/tasks\/(t\d+)\/(classify|assign|cancel|confirm|resolve|transfer|return)$/.exec(path);
+    const act = /^\/tasks\/(t\d+)\/(classify|assign|start|complete|cancel|confirm|resolve|transfer|return)$/.exec(path);
     if (act) {
       const x = m.tasks.find((y) => y.id === act[1])!;
       const body = route.request().postDataJSON?.() ?? {};
@@ -119,6 +135,7 @@ export async function mockCore(page: Page, opts: { signedIn?: boolean; fail?: bo
       const closed = { closedAt: new Date().toISOString() };
       if (act[2] === 'classify') Object.assign(x, { workTypeId: body.workTypeId, serviceId: body.serviceId ?? S.jeu1, needsAttention: false, attentionReason: null });
       if (act[2] === 'assign') Object.assign(x, { assigneeId: body.assigneeId, status: 'assigned' });
+      if (act[2] === 'start' || act[2] === 'complete') Object.assign(x, act[2] === 'start' ? { status: 'in_progress' } : { status: 'done', resultNote: body.note });
       if (act[2] === 'cancel') Object.assign(x, { status: 'cancelled', cancelReason: body.reason, ...closed });
       if (act[2] === 'resolve') Object.assign(x, { status: 'closed', resolution: body.kind, resultNote: body.note, ...closed });
       if (act[2] === 'transfer') Object.assign(x, { serviceId: body.serviceId, assigneeId: null, status: 'new', transferReason: body.reason });
