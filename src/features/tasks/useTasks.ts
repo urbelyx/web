@@ -3,7 +3,7 @@ import { loadDirectory, loadQuietTotal, loadTasks, searchTasks } from '../../api
 import type { Task } from '../../api/types';
 import type { Can } from '../../app/rights';
 import { useLoad } from '../../app/useLoad';
-import { gaps, inTab, makeNames, sortTasks, tabsFor, type Gap, type TabKey } from './model';
+import { firstTab, gaps, inTab, makeNames, sortTasks, tabsFor, type Gap, type TabKey } from './model';
 
 export interface Filters { unit: string; service: string; who: string; source: string; gap: '' | 'any' | Gap; closed: 'today' | 'week' }
 export const NO_FILTERS: Filters = { unit: '', service: '', who: '', source: '', gap: '', closed: 'today' };
@@ -57,7 +57,9 @@ export function useTasks(can: Can) {
   }, []);
   const names = useMemo(() => makeNames(dir.data), [dir.data]);
   const tabs = tabsFor(can);
-  const [tab, setTab] = useState<TabKey>(tabs[0]!);
+  // Первую вкладку выбираем один раз, по первому ответу ядра; дальше её меняет только человек.
+  const [picked, setTab] = useState<TabKey | null>(null);
+  const tab = picked ?? tabs[0]!;
   const [q, setQ] = useState('');
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const all = useMemo(() => tasks.data ?? [], [tasks.data]);
@@ -73,6 +75,7 @@ export function useTasks(can: Can) {
   // При поиске вкладка не важна: показываем все найденные.
   const list = sortTasks(pool.filter((t) => (search.items ? true : inTab(tab, t, now)) && pass(t)), now);
   const count = (k: TabKey) => all.filter((t) => inTab(k, t, now) && closedOk(t, NO_FILTERS, now)).length;
+  if (picked === null && tasks.data) setTab(firstTab(tabs, count));
   const quiet = quietTotal.data ?? 0;
   const searching = search.items !== null;
   return { tasks, dir, names, now, tabs, tab, setTab, q, setQ, filters, setFilters, all, pool, list, count, quiet, searching, searchFailed: search.failed };

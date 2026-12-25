@@ -13,6 +13,7 @@
 .hist h3{margin:0 0 6px;font-size:14px;color:#1f2d3a}
 .hist>div:not(.addnote){display:grid;grid-template-columns:44px 1fr;gap:8px;padding:2px 0}
 .foot{padding:12px 20px 16px;border-top:1px solid #eef1f4;display:flex;flex-direction:column;gap:8px}
+.foot>.btn.main{height:auto;min-height:40px;white-space:normal}
 .foot .row{display:flex;gap:8px;flex-wrap:wrap}
 .foot .row .btn{flex:1 1 auto}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -80,3 +81,20 @@ tr.click{cursor:pointer}tr.click:hover td{background:#f4f7fa}
 .card .form.edit{display:flex;flex-direction:column;gap:8px;margin:6px 0 12px;padding:12px;border:1px solid #d9e3ec;border-radius:10px}
 .card .form.edit .two label{flex:1}
 .card .form.edit .row{display:flex;gap:8px}
+.stand{margin:12px 0;font-size:14px;display:flex;flex-direction:column;gap:4px}.stand .lnk{margin-left:8px}
+.stand details{font-size:13px;color:#5b6b7a}.stand summary{cursor:pointer}.stand .line{display:grid;padding:2px 0}
+.stand .form,.foot .form{margin:8px 0 4px}.foot .sel{max-width:none;width:100%}.foot .form label:has(input){width:100%}
+.cx{margin:0 0 12px}.cx label{display:flex;align-items:center;gap:8px;font-size:14px;color:#5b6b7a}.cx .sel{width:auto}
+.hist>div.line.offer{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}.hist .offer .who{text-align:right}
+/* Отчёт с телефона: слева поле или время, справа было и стало. */
+.hist.changes>div{grid-template-columns:84px 1fr;font-size:14px;padding:4px 0}.hist.changes s{color:#5b6b7a}.hist.times>div{grid-template-columns:84px 1fr}
+.card .in>.need{margin:8px 0}.hist .need{margin:6px 0 0}
+/* Передача между службами: блок в карточке и список. */
+.handover{margin:0 0 14px;padding:10px 12px;border:1px solid #b9dde2;background:#f1f9fa;border-radius:10px;font-size:13.5px}.handover p{margin:4px 0 0;overflow-wrap:anywhere}
+.decide{display:flex;flex-direction:column;gap:6px;margin-top:8px}.decide p{margin:0}.decide label{display:flex;flex-direction:column;gap:3px;font-size:13px}
+.decide select{height:34px;border:1px solid #8494a3;border-radius:8px;padding:0 8px;font:inherit;font-size:14px;max-width:100%}.decide textarea{font:inherit;font-size:14px;border:1px solid #8494a3;border-radius:8px;padding:8px 10px;resize:vertical}
+.hands td{vertical-align:top;cursor:default}.hands td small,.hands td b{white-space:normal;overflow-wrap:anywhere}.hands .said{max-height:3.9em;overflow:hidden}
+.card .form fieldset{border:0;margin:0;padding:0;min-width:0;display:flex;flex-direction:column;gap:10px}.card .form fieldset:disabled{opacity:.65}
+.foot .drop{align-self:center}
+.opts label .who{min-width:0}.opts label .who small{display:block;margin:0}.opts label:has(input:disabled){cursor:default;color:#5b6b7a}
+.opts label>small{white-space:nowrap}

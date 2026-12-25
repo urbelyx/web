@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import type { Me } from '../../api/types';
 import type { Can } from '../../app/rights';
 import { Icon } from '../../ui/icons';
 import { Toast, useToast } from '../../ui/Toast';
@@ -8,44 +7,78 @@ import { EmergencyBar } from './list/EmergencyBar';
 import { Filters } from './list/Filters';
 import { Fresh } from './list/Fresh';
 import { Tabs } from './list/Tabs';
+import { DoneTable } from './list/DoneTable';
 import { TaskTable } from './list/TaskTable';
 import { Mass } from './list/Mass';
 import { usePicks } from './list/usePicks';
 import { useTasks } from './useTasks';
+import { useDoneList } from './useDoneList';
 import { useKeys } from './useKeys';
 import { NewTask } from './NewTask';
+import { useDraft } from './drafts';
+import type { Task } from '../../api/types';
 import { Export } from './Export';
 import { useAlert } from './useAlert';
 import { AlertAsk } from './list/AlertAsk';
 import { Undelivered } from './list/Undelivered';
+import { Unparsed } from './list/Unparsed';
+import { useUnparsed } from './useUnparsed';
+import { WaitingReports } from './reports/Lists';
+import { ReportSide } from './reports/ReportSide';
+import { useReport } from './reports/useReport';
 
 type Side = 'new' | 'export' | null;
 
 function Top({ st, can, onSide }: { st: ReturnType<typeof useTasks>; can: Can; onSide: (s: Side) => void }) {
+  const draft = !!useDraft('new');
   return (
     <div className="top">
       <label className="search"><Icon name="search" />
         <input id="q" placeholder={can('tasks.assign') ? 'Номер, адрес, телефон или текст' : 'Номер, адрес или текст'} aria-label="Поиск по всем заявкам" value={st.q} onChange={(e) => st.setQ(e.target.value)} />
       </label>
-      <div className="r"><Fresh at={st.tasks.at} /><button className="btn sm" onClick={() => onSide('export')}>Выгрузить</button>{can('tasks.create') && <button className="btn main sm" onClick={() => onSide('new')}>Новая заявка</button>}</div>
+      <div className="r"><Fresh at={st.tasks.at} calls={can.org('tasks.view') ? st.tasks.data : null} now={st.now} /><button className="btn sm" onClick={() => onSide('export')}>Выгрузить</button>{can('tasks.create') && <button className="btn main sm" onClick={() => onSide('new')}>{draft ? 'Продолжить заявку' : 'Новая заявка'}</button>}</div>
     </div>
   );
 }
 
-export function TasksScreen({ can, onNeed }: { me: Me; can: Can; onNeed: (n: number) => void }) {
-  const st = useTasks(can);
-  const toast = useToast();
-  const [selId, setSelId] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
-  const [side, setSide] = useState<Side>(null);
-  const sel = st.pool.find((t) => t.id === selId) ?? st.all.find((t) => t.id === selId) ?? st.list[0] ?? null;
-  const need = st.count('need');
+/** Над списком: аварии и сообщения жителей, которым нужен человек. */
+function Above({ st, can, alert, unread, onOpen }: { st: ReturnType<typeof useTasks>; can: Can; alert: ReturnType<typeof useAlert>; unread: ReturnType<typeof useUnparsed>; onOpen: (id: string) => void }) {
+  return <>
+    {can('tasks.assign') && <AlertAsk a={alert} />}
+    <EmergencyBar st={st} onShow={() => st.setTab('emg')} />
+    <Unparsed data={unread.data} onTask={unread.onTask} />
+    {can('tasks.assign') && <Undelivered onOpen={onOpen} />}
+  </>;
+}
+
+/** Какая заявка открыта. fresh — только что созданная: её карточка открывается сразу, не дожидаясь списка. */
+function useSelected(st: ReturnType<typeof useTasks>, first: string | null) {
+  const [selId, setSelId] = useState<string | null>(first);
+  const [open, setOpen] = useState(first !== null);
+  const [fresh, setFresh] = useState<Task | null>(null);
+  const known = st.pool.find((t) => t.id === selId) ?? st.all.find((t) => t.id === selId) ?? (fresh?.id === selId ? fresh : null);
+  return { sel: known ?? st.list[0] ?? null, setSelId, open, setOpen, setFresh };
+}
+
+/** Сколько заявок ждёт человека — в меню и в заголовке вкладки. */
+function useNeed(need: number, onNeed: (n: number) => void) {
   useEffect(() => {
-    onNeed(can('tasks.assign') ? need : 0);
-    document.title = (can('tasks.assign') && need ? `(${need}) ` : '') + 'Заявки — Urbelyx';
-  }, [need, can, onNeed]);
-  const choose = (id: string | null) => { setSelId(id); setOpen(!!id); if (id) setSide(null); };
-  useKeys(st.list, sel?.id ?? null, choose, () => setOpen(false));
+    onNeed(need);
+    document.title = (need ? `(${need}) ` : '') + 'Заявки — Urbelyx';
+  }, [need, onNeed]);
+}
+
+export function TasksScreen({ can, first = null, onNeed }: { can: Can; first?: string | null; onNeed: (n: number) => void }) {
+  const { st, on: accepting } = useDoneList(useTasks(can));
+  const toast = useToast();
+  const { sel, setSelId, open, setOpen, setFresh } = useSelected(st, first);
+  const [side, setSide] = useState<Side>(null);
+  const rep = useReport();
+  const unread = useUnparsed(can, () => { rep.close(); setSide('new'); });
+  useNeed(can('tasks.assign') ? st.count('need') : 0, onNeed);
+  const choose = (id: string | null) => { setSelId(id); setOpen(!!id); rep.close(); if (id) setSide(null); };
+
+  useKeys(st.list, sel?.id ?? null, choose, () => { setOpen(false); rep.close(); });
   const picks = usePicks();
   const alert = useAlert(st.tasks.data, can('tasks.assign'), choose);
   function afterAction(text: string) {
@@ -54,26 +87,33 @@ export function TasksScreen({ can, onNeed }: { me: Me; can: Can; onNeed: (n: num
     choose(next?.id ?? null);
     void st.tasks.reload();
   }
+  function created(text: string, t: Task, here: boolean) {
+    setFresh(t);
+    toast.say(text, here ? undefined : t.id);
+    if (here) choose(t.id);
+    void st.tasks.reload();
+    void unread.data.reload();
+  }
   return (
     <div className="body">
-      <Top st={st} can={can} onSide={setSide} />
+      <Top st={st} can={can} onSide={(s) => { rep.close(); unread.forget(); setSide(s); }} />
       <div className="content">
         <div className="mainc">
-          {can('tasks.assign') && <AlertAsk a={alert} />}
-          <EmergencyBar st={st} onShow={() => st.setTab('emg')} />
-          {can('tasks.assign') && <Undelivered onOpen={choose} />}
+          <Above st={st} can={can} alert={alert} unread={unread} onOpen={choose} />
+          <WaitingReports tick={rep.tick} onOpen={rep.open} />
           <div className="box">
             {st.searching ? <div className="found">Поиск по всем заявкам: найдено {st.list.length}{st.list.length === 200 ? ' (показаны первые 200)' : ''}. <button className="lnk" onClick={() => st.setQ('')}>Очистить</button></div> : <Tabs st={st} />}
             {st.searchFailed && <div className="err" role="status"><span>Поиск по всем заявкам сейчас не отвечает. Показаны совпадения среди заявок на экране.</span></div>}
             <Filters st={st} can={can} />
-            {picks.ids.size > 0 && <Mass st={st} picked={st.pool.filter((t) => picks.ids.has(t.id))} onClear={picks.clear} onDone={(text) => { toast.say(text); void st.tasks.reload(); }} />}
-            <TaskTable st={st} selId={sel?.id ?? null} onPick={choose} picks={can('tasks.assign') ? picks : undefined} />
+            {picks.ids.size > 0 && <Mass st={st} can={can} picked={st.pool.filter((t) => picks.ids.has(t.id))} onClear={picks.clear} onDone={(text) => { toast.say(text); void st.tasks.reload(); }} />}
+            {accepting && !st.tasks.error ? <DoneTable st={st} can={can} selId={sel?.id ?? null} onPick={choose} /> : <TaskTable st={st} selId={sel?.id ?? null} onPick={choose} picks={can('tasks.assign') ? picks : undefined} />}
           </div>
           {st.quiet > 0 && <p className="quiet">Старые заявки из СТЭК до запуска разбора ({st.quiet}) в списках не показаны.</p>}
         </div>
-        {side === 'export' ? <Export st={st} onClose={() => setSide(null)} />
-          : side === 'new' ? <NewTask st={st} onClose={() => setSide(null)} onDone={(text, id) => { setSide(null); toast.say(text, id); void st.tasks.reload(); }} />
-          : <TaskCard key={sel?.id ?? "none"} task={sel} st={st} can={can} open={open} onClose={() => setOpen(false)} onDone={afterAction} onReload={() => void st.tasks.reload()} />}
+        {rep.id ? <ReportSide key={rep.id} id={rep.id} onClose={rep.close} onDone={(text, taskId) => { rep.changed(); toast.say(text, taskId); void st.tasks.reload(); }} />
+          : side === 'export' ? <Export st={st} onClose={() => setSide(null)} />
+          : side === 'new' ? <NewTask key={unread.from?.id ?? 'new'} from={unread.from} st={st} can={can} onClose={() => setSide(null)} onDone={created} />
+          : <TaskCard key={sel?.id ?? "none"} task={sel} st={st} can={can} open={open} onClose={() => setOpen(false)} onDone={afterAction} onReload={() => void st.tasks.reload()} reportTick={rep.tick} onReport={rep.open} />}
       </div>
       <Toast t={toast} onOpen={(id) => choose(id)} />
     </div>
