@@ -15,6 +15,7 @@ const ACTION: Record<string, string> = {
   triage: 'Взята на разбор', triage_release: 'Возвращена с разбора', signal_accepted: 'Сигнал принят', signal_released: 'Сигнал передан дальше',
   signal_handover: 'Сигнал передан со сменой', emergency_confirmed: 'Авария подтверждена', emergency_dismissed: 'Пометка аварии снята', emergency_resolved: 'Авария устранена',
   danger_resolved: 'Одна из опасностей устранена', danger_dismissed: 'Одна из опасностей не подтвердилась',
+  dangers_merged: 'Опасности объединены в одну', danger_split: 'Опасность разделена на две',
   handover_request: 'Просьба передать', handover_decline: 'Служба отказалась', handover_dispute: 'Нет ответа в срок, решает диспетчер',
   handover_withdraw: 'Просьба о передаче отозвана', handover_keep: 'Диспетчер оставил у прежней службы', handover_close: 'Просьба о передаче закрыта вместе с заявкой',
   edit: 'Исправлено', resident_reply: 'Ответ жителю', resident_message: 'Сообщение жителя', resident_rated: 'Житель оценил работу',

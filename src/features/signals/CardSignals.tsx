@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { signals } from '../../api/signals';
+import { useEffect, useRef, useState } from 'react';
+import { signals, type Signal } from '../../api/signals';
 import type { Task } from '../../api/types';
 import type { Can } from '../../app/rights';
 import { useLoad } from '../../app/useLoad';
@@ -7,6 +7,7 @@ import { useRun } from '../tasks/actions/useRun';
 import { when } from '../tasks/format';
 import { isOpen, needsPerson } from '../tasks/model';
 import { Buttons } from './Buttons';
+import { Dangers } from './Dangers';
 import { dangerText, kindClass, kindText } from './texts';
 import { Recipients, State, Warnings } from './Who';
 
@@ -33,17 +34,35 @@ function Named({ taskId }: { taskId: string }) {
   return <p className="t-late">{active.length ? `Признак опасности: ${active.map(dangerText).join(', ')}` : 'В обращении назвали опасность'}</p>;
 }
 
+/** Сигнал аварии ядро числит за одной заявкой. Остальные заявки той же аварии находят его по общей группе: иначе из них не видно, кто её ведёт. */
+async function ofTask(t: Task): Promise<{ own: Signal[]; shared?: Signal }> {
+  // Сразу после объединения прежний сигнал ещё несколько секунд открыт, но опасностей в нём уже нет: их ведёт другая авария.
+  const empty = (s: Signal) => s.kind === 'emergency' && !s.dangers?.length && !!t.emergencyGroup && s.subjectId !== t.emergencyGroup;
+  const own = (await signals.list({ scope: 'all', taskId: t.id })).filter((s) => !empty(s));
+  if (!t.emergencyGroup || !isOpen(t) || own.some((s) => s.kind === 'emergency')) return { own };
+  return { own, shared: (await signals.list({ scope: 'all' })).find((s) => s.kind === 'emergency' && s.subjectId === t.emergencyGroup) };
+}
+
 /** Сигналы в карточке заявки: кто принял, кому ушло, что нажать. */
 export function CardSignals({ t, can, at, onDone }: { t: Task; can: Can; at: number | null; onDone: () => void }) {
   const [full, setFull] = useState('');
-  const data = useLoad(() => signals.list({ scope: 'all', taskId: t.id }), 15_000, isOpen(t));
-  const list = data.data ?? [];
+  const data = useLoad(() => ofTask(t), 15_000, isOpen(t));
+  // Заявка перешла в другую аварию (объединили, разделили) — прежний сигнал уже не о ней, ждать следующего обновления нельзя.
+  const group = useRef(t.emergencyGroup);
+  const { reload } = data;
+  useEffect(() => {
+    if (group.current === t.emergencyGroup) return;
+    group.current = t.emergencyGroup;
+    void reload();
+  }, [t.emergencyGroup, reload]);
+  const list = data.data?.own ?? [];
+  const shared = data.data?.shared;
   const done = () => { void data.reload(); onDone(); };
   const now = data.at ?? at ?? 0;
   const free = data.data !== null && !list.some((s) => s.kind === 'unclassified');
   return (
     <div className="cardsig">
-      {t.hazard && isOpen(t) && !list.some((s) => s.dangers?.length) && <Named taskId={t.id} />}
+      {t.hazard && isOpen(t) && !list.some((s) => s.dangers?.length) && !shared?.dangers?.length && <Named taskId={t.id} />}
       {list.map((s) => (
         <section key={s.id} aria-label={`Сигнал: ${kindText(s)}`}>
           <span className={`badge ${kindClass(s.kind)}`}>{kindText(s)}</span>
@@ -52,6 +71,8 @@ export function CardSignals({ t, can, at, onDone }: { t: Task; can: Can; at: num
           {full === s.id && <Recipients s={s} now={now} />}
           <Buttons s={s} onDone={done} onStale={done} />
         </section>))}
+      {shared && <section aria-label="Общая авария"><div className="st"><small>Авария общая с заявкой №{shared.taskNumber}</small><State s={shared} now={now} /><Warnings s={shared} /></div></section>}
+      <Dangers s={list.find((s) => s.kind === 'emergency' && s.state !== 'ended') ?? shared} t={t} now={now} onReload={done} />
       <Triage t={t} can={can} free={free} now={now} onDone={done} />
     </div>
   );

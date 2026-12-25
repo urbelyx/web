@@ -1,8 +1,10 @@
 import { api } from './client';
 import type { components } from './schema.d';
+import type { Task } from './types';
 
 type S = components['schemas'];
 export type SignalDanger = S['SignalDanger'];
+export type DangerReport = S['DangerReport'];
 export type Signal = S['Signal'];
 export type SignalKind = S['SignalKind'];
 export type SignalTarget = S['SignalTarget'];
@@ -29,6 +31,8 @@ const end = async (path: EndPath, s: Signal, v: Verdict, key: string): Promise<v
 };
 const t = (taskId: string, key: string) => ({ params: { path: { taskId }, header: { 'Idempotency-Key': key } } });
 
+const d = (dangerId: string, key: string) => ({ params: { path: { dangerId }, header: { 'Idempotency-Key': key } } });
+
 // Сигналы: кому сообщить, кто принял. Кто что может — решает ядро и присылает готовыми отметками (canAccept и другие).
 export const signals = {
   list: async (query: SignalQuery, signal?: AbortSignal): Promise<Signal[]> => take(await api.GET('/signals', { params: { query }, signal })).items,
@@ -38,6 +42,25 @@ export const signals = {
   confirm: async (id: string, key: string): Promise<void> => { take(await api.POST('/signals/{signalId}/confirm', p(id, key))); },
   dismiss: (s: Signal, v: Verdict, key: string): Promise<void> => end('/signals/{signalId}/dismiss', s, v, key),
   resolve: (s: Signal, v: Verdict, key: string): Promise<void> => end('/signals/{signalId}/resolve', s, v, key),
+  /** Это одна опасность: обращения from переходят к into. Отдаём состав обеих, какой человек видел: изменился — ядро откажет. */
+  merge: async (from: SignalDanger, into: SignalDanger, reason: string, key: string): Promise<void> => {
+    take(await api.POST('/dangers/{dangerId}/merge', { ...d(from.id, key), body: { into: into.id, version: from.version, intoVersion: into.version, reason } }));
+  },
+  /** Отмеченные обращения — о другой опасности: о ней ядро сразу зовёт всех. */
+  split: async (of: SignalDanger, reports: string[], reason: string, key: string): Promise<void> => {
+    take(await api.POST('/dangers/{dangerId}/split', { ...d(of.id, key), body: { reports, version: of.version, reason } }));
+  },
+  /** Открытые заявки дома: чьи обращения стоят за опасностью. */
+  houseTasks: async (houseId: string): Promise<Task[]> => {
+    const out: Task[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = take(await api.GET('/tasks', { params: { query: { houseId, status: ['new', 'assigned', 'in_progress', 'done'], limit: 200, cursor } } }));
+      out.push(...page.items);
+      cursor = page.nextCursor ?? undefined;
+    } while (cursor && out.length < 1000);
+    return out;
+  },
   /** Опасности заявки: сначала идущие, потом прошлые — с основанием и тем, кто решил. */
   dangersOf: async (taskId: string): Promise<TaskDanger[]> => take(await api.GET('/tasks/{taskId}/dangers', { params: { path: { taskId } } })).items,
   triage: async (taskId: string, key: string, takeOver: boolean): Promise<void> => { take(await api.POST('/tasks/{taskId}/triage', { ...t(taskId, key), body: { takeOver } })); },
