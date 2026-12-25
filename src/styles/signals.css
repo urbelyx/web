@@ -1,0 +1,14 @@
+/* Сигналы: раздел и блок в карточке заявки. */
+tr.sig{cursor:default}tr.sig td{vertical-align:top;padding:12px 14px}
+tr.sig td small{white-space:normal}
+.lnk.open,.lnk.who{padding:0;max-width:100%;text-align:left;overflow:hidden;text-overflow:ellipsis}.lnk.who{font-size:13px}
+.sigbtn{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}.sigbtn p{flex-basis:100%;margin:0}.sigbtn .danger{flex-basis:100%;display:flex;align-items:center;gap:8px;min-height:28px}
+.sigbtn textarea{flex-basis:100%;min-width:0;font:inherit;font-size:14px;padding:8px 10px;border:1px solid #8494a3;border-radius:8px;resize:vertical}
+.sigwho{list-style:none;margin:6px 0 0;padding:0;font-size:13px}.sigwho li{padding:4px 0;border-top:1px solid #eef1f4}
+.sigwho small{display:block;color:#5b6b7a}
+.cardsig{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}.cardsig:empty{display:none}.cardsig>p{margin:0}
+.cardsig section{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding-top:12px;border-top:1px solid #eef1f4}
+.cardsig .st small{display:block;color:#5b6b7a;font-size:13px}.cardsig .st small.t-late{color:#a4262c}.cardsig .st small.gap{color:#9a4b00}.cardsig .st b{font-weight:600}
+.rule{border-top:1px solid #e3e8ee;padding:12px 0}.rule summary{cursor:pointer;font-weight:600}.rule summary small{display:block;font-weight:400;color:#5b6b7a;font-size:13px}
+.rule .step{padding:10px 0;border-bottom:1px solid #eef1f4;display:flex;flex-direction:column;gap:8px}
+.part p.found{margin:0}

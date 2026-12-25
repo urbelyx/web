@@ -110,7 +110,8 @@ test('нагрузка из ядра: дежурный первым, СТЭК м
   await mockCore(page, { stekDown: true });
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/');
-  await expect(page.getByText(/СТЭК не отвечает с \d\d:\d\d/)).toBeVisible();
+  // Агент на связи только что, а звонки ядро последний раз получило 11 декабря: важно второе.
+  await expect(page.getByText(/^Звонки из СТЭК не приходят с 11\.12 \d\d:20$/)).toBeVisible();
   await page.getByRole('tab', { name: /Аварии/ }).click();
   await page.locator('tr[data-id="t1"]').click();
   await page.getByRole('button', { name: 'Отдать исполнителю' }).click();
@@ -119,6 +120,19 @@ test('нагрузка из ядра: дежурный первым, СТЭК м
   await expect(first).toContainText('на смене');
   await expect(first).toContainText('3 заявки');
 });
+
+for (const [bot, line] of [['gone', /^Сообщения из MAX не приходят с 11\.12 \d\d:40$/], ['deaf', /^Сообщения из MAX не приходят$/], ['ok', null]] as const) {
+  test(`бот жителей (${bot}): молчим, только если он в порядке, а о СТЭК говорим отдельно`, async ({ page }) => {
+    await mockCore(page, { bot });
+    await page.setViewportSize({ width: 1100, height: 768 });
+    await page.goto('/');
+    await expect(page.getByText('СТЭК на связи')).toBeVisible();
+    const said = page.getByText(/Сообщения из MAX/);
+    if (line) await expect(said).toHaveText(line);
+    else await expect(said).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1100);
+  });
+}
 
 test('после действия над найденной заявкой карточка свежая, без ложного «изменил другой»', async ({ page }) => {
   await mockCore(page);

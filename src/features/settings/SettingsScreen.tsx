@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { errorText } from '../../api/errors';
 import { stek, type OrgSettings } from '../../api/stek';
 import { useLoad } from '../../app/useLoad';
-import { ChatLimits } from './ChatLimits';
+import { CHATS, HANDOVER, Limits } from './Limits';
 import { Toast, useToast } from '../../ui/Toast';
 import { BotHours } from './Hours';
+import { SignalRulesForm } from './SignalRules';
 import { useRun } from '../tasks/actions/useRun';
 
-type Flag = 'messengerLogin' | 'aiSuggestions' | 'residentReplies' | 'residentAccounts' | 'meterReminders' | 'readingsExport' | 'houseChats';
+type Flag = 'messengerLogin' | 'aiSuggestions' | 'residentReplies' | 'residentAccounts' | 'meterReminders' | 'readingsExport' | 'houseChats' | 'taskOffers';
 const FLAGS: { key: Flag; title: string; on: string; off: string }[] = [
   { key: 'messengerLogin', title: 'Вход в приложение через MAX',
     on: 'Сотрудник, который связал свой MAX в профиле приложения, может входить без пароля: подтверждает вход в MAX.',
@@ -30,6 +31,9 @@ const FLAGS: { key: Flag; title: string; on: string; off: string }[] = [
   { key: 'houseChats', title: 'Домовые чаты',
     on: 'Помощник (ИИ) читает чаты, привязанные к домам. Если об одной проблеме пишут несколько жителей, появляется настоящая заявка с пометкой «Создано ИИ». В чат бот ничего не пишет. В ИИ уходит текст без имён, телефонов, адресов и квартир; переписка не хранится.',
     off: 'Сообщения домовых чатов не читаются.' },
+  { key: 'taskOffers', title: 'Предложение заявок исполнителям',
+    on: 'В службах с порядком «Предложить дежурным» заявка уходит двум наименее загруженным подходящим сотрудникам на смене, кто первым принял — за тем и закрепится. Нужны графики смен, специальности сотрудников и видов работ. Включайте только после того, как уведомления проверены на настоящих телефонах: без них сотрудник увидит предложение с опозданием.',
+    off: 'Заявка сразу назначается первому дежурному, как раньше.' },
 ];
 
 function Row({ f, value, onSaved }: { f: (typeof FLAGS)[number]; value: boolean; onSaved: (t: string) => void }) {
@@ -64,9 +68,13 @@ export function SettingsScreen() {
             <p className="dim">Сначала всё выключено. Включайте только по решению руководителя.</p>
             {!data.data ? <div className="empty">Загрузка…</div>
               : FLAGS.map((f) => <Row key={`${f.key}:${String(data.data?.[f.key])}`} f={f} value={!!data.data?.[f.key]} onSaved={(t) => { toast.say(t); void data.reload(); }} />)}
-            {data.data?.houseChats && <ChatLimits key={JSON.stringify(data.data)} s={data.data} onSaved={(t) => { toast.say(t); void data.reload(); }} />}
+            {data.data?.houseChats && <Limits key={JSON.stringify(data.data)} s={data.data} fields={CHATS} title="Пороги домовых чатов" said="Пороги домовых чатов сохранены" onSaved={(t) => { toast.say(t); void data.reload(); }} />}
+            {data.data && <div className="flag"><div><b>Передача заявки в другую службу</b>
+              <p className="dim small">Сколько ждать ответа службы, которую попросили. Не ответила в срок — решает диспетчер.</p></div>
+              <Limits key={JSON.stringify(data.data)} s={data.data} fields={HANDOVER} title="Срок ответа на передачу" said="Сроки ответа сохранены" onSaved={(t) => { toast.say(t); void data.reload(); }} /></div>}
             {data.data?.botHours && <BotHours key={JSON.stringify(data.data.botHours)} value={data.data.botHours} onSaved={(t) => { toast.say(t); void data.reload(); }} />}
           </div>
+          {data.data?.signalRules && <SignalRulesForm key={JSON.stringify(data.data.signalRules)} value={data.data.signalRules} onSaved={(t) => { toast.say(t); void data.reload(); }} />}
         </div>
       </div>
       <Toast t={toast} onOpen={() => undefined} />
