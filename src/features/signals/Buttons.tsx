@@ -28,10 +28,10 @@ function Question({ s, how, busy, onYes, onNo }: { s: Signal; how: keyof typeof 
 
 /** Кнопки сигнала. Что показать, решает ядро: canAccept, canRelease, canConfirm. */
 export function Buttons({ s, onDone, onStale }: { s: Signal; onDone: (text: string) => void; onStale: () => void }) {
-  const [asked, setAsked] = useState<{ how: keyof typeof END; dangerAt: Signal['dangerAt'] } | null>(null);
-  // Пока человек думал над вопросом, назвали новую опасность — вопрос снимается: ответ относился к прежней.
-  const ending = asked && asked.dangerAt === s.dangerAt ? asked.how : null;
-  const ask = (how: keyof typeof END) => setAsked({ how, dangerAt: s.dangerAt });
+  const [asked, setAsked] = useState<{ how: keyof typeof END; dangersVersion: Signal['dangersVersion'] } | null>(null);
+  // Пока человек думал над вопросом, состав опасностей изменился (назвали, объединили, разделили) — вопрос снимается: ответ относился к прежнему.
+  const ending = asked && asked.dangersVersion === s.dangersVersion ? asked.how : null;
+  const ask = (how: keyof typeof END) => setAsked({ how, dangersVersion: s.dangersVersion });
   const r = useRun(onStale);
   const act = (fn: (id: string, key: string) => Promise<void>, text: string) => void r.run((k) => fn(s.id, k), () => onDone(text));
   const finish = (how: keyof typeof END, v: Verdict) => void r.run((k) => signals[how](s, v, k), () => {
@@ -42,7 +42,7 @@ export function Buttons({ s, onDone, onStale }: { s: Signal; onDone: (text: stri
   return (
     <div className="sigbtn">
       {r.error && <p className="t-late" role="alert">{r.error}</p>}
-      {ending ? <Question key={`${ending}:${s.dangerAt ?? ''}`} s={s} how={ending} busy={r.busy} onYes={(v) => finish(ending, v)} onNo={() => setAsked(null)} /> : <>
+      {ending ? <Question key={`${ending}:${s.dangersVersion ?? ''}`} s={s} how={ending} busy={r.busy} onYes={(v) => finish(ending, v)} onNo={() => setAsked(null)} /> : <>
         {s.canAccept && <button className="btn sm main" disabled={r.busy} onClick={() => act(signals.accept, 'Сигнал принят')}>{s.kind === 'unclassified' ? 'Взять на разбор' : 'Принять'}</button>}
         {s.canRelease && <button className="btn sm" disabled={r.busy} onClick={() => act(signals.release, 'Сигнал передан дальше')}>Передать дальше</button>}
         {s.canConfirm && !s.confirmed && <button className="btn sm" disabled={r.busy} onClick={() => act(signals.confirm, 'Авария подтверждена')}>Подтвердить аварию</button>}

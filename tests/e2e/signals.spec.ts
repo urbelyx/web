@@ -45,8 +45,8 @@ test('авария: снять пометку только после подтв
   await expect(row(page, 'Учебная, 7')).toHaveCount(0);
 });
 
-test('авария устранена: сначала вопрос; назвали новую опасность — отказ, решение заново по свежей карточке', async ({ page }) => {
-  const { calls } = await enter(page, [signal('a', { dangerNow: '2026-12-23T10:05:00.000Z' })], '/#/signals');
+test('авария устранена: сначала вопрос; [5-C1] состав опасностей изменился, время то же — отказ, решение заново по свежей карточке', async ({ page }) => {
+  const { calls } = await enter(page, [signal('a', { versionNow: 'v2' })], '/#/signals');
   const a = row(page, 'Учебная, 12');
   await a.getByRole('button', { name: 'Авария устранена' }).click();
   await expect(a.getByText('Опасности больше нет?')).toBeVisible();
@@ -61,12 +61,11 @@ test('авария устранена: сначала вопрос; назвал
   await a.getByRole('button', { name: 'Да, устранена' }).click();
   await expect(a).toHaveCount(0);
   expect(calls).toHaveLength(2);
-  expect(calls[0]).toMatchObject({ path: 'a/resolve', body: { dangerAt: '2026-12-23T10:00:00.000Z' } });
-  expect(calls.at(-1)).toMatchObject({ path: 'a/resolve', body: { dangerAt: '2026-12-23T10:05:00.000Z' } });
+  expect(calls[0]).toMatchObject({ path: 'a/resolve', body: { dangersVersion: 'v1' } });
+  expect(calls.at(-1)).toMatchObject({ path: 'a/resolve', body: { dangersVersion: 'v2' } });
 });
 
 test('несколько опасностей: отметить закончившиеся, об остальных сигнал остаётся', async ({ page }) => {
-  const at = '2026-12-23T10:00:00.000Z';
   const { calls } = await enter(page, [signal('a', { dangers: [danger('d1', 'gas', 'газ', ['подъезд 2']), danger('d2', 'gas', 'газ', ['подъезд 3']), danger('d3', 'new_kind', 'новый вид')] })], '/#/signals');
   const a = row(page, 'Учебная, 12');
   await expect(a.getByText('Опасности: газ (подъезд 2), газ (подъезд 3), новый вид')).toBeVisible();
@@ -84,7 +83,7 @@ test('несколько опасностей: отметить закончив
   await a.getByLabel('Основание').fill('Ложный вызов');
   await a.getByRole('button', { name: 'Готово' }).click();
   await expect(a).toHaveCount(0);
-  expect(calls.map((c) => c.body)).toEqual([{ dangerAt: at, dangers: ['d1'], basis: 'Перекрыли кран, запаха нет' }, { dangerAt: at, dangers: ['d2', 'd3'], basis: 'Ложный вызов' }]);
+  expect(calls.map((c) => c.body)).toEqual([{ dangersVersion: 'v1', dangers: ['d1'], basis: 'Перекрыли кран, запаха нет' }, { dangersVersion: 'v1', dangers: ['d2', 'd3'], basis: 'Ложный вызов' }]);
 });
 
 test('из сигнала открывается его заявка, в карточке тот же сигнал и кнопки', async ({ page }) => {

@@ -2601,7 +2601,8 @@ export interface paths {
          * @description Все обращения об этой опасности переходят к `into`, эта заканчивается с отметкой `merged`; история обеих остаётся. Ядро само разные
          *     опасности не объединяет. Аварии были разные — становятся одной. Ошибка исправляется разделением (`split`).
          *     Право нужно в службах всех заявок обеих аварий, иначе 403. 409: `danger_ended` — одна уже закончилась; `other_kind` — разные виды
-         *     (к точному виду можно присоединить только `reported`); `other_house` — разные дома; `new_danger` — аварии изменились, обновите карточку.
+         *     (к точному виду можно присоединить только `reported`); `other_house` — разные дома; `new_danger` — опасности уже не те, что на карточке
+         *     (`version`, `intoVersion`), обновите её.
          */
         post: operations["mergeDanger"];
         delete?: never;
@@ -2624,7 +2625,7 @@ export interface paths {
          * @description Указанные обращения становятся отдельной опасностью того же вида, о ней сразу оповещаются все положенные. Заявки, которые больше ничего
          *     не связывает с прежней аварией, получают свою. У прежней остаётся запись, какие обращения ушли и почему.
          *     Право нужно в службах всех заявок аварии, иначе 403. 409: `danger_ended` — опасность закончилась; `task_closed` — по одну из сторон
-         *     не осталось бы открытой заявки; `new_danger` — авария изменилась, обновите карточку.
+         *     не осталось бы открытой заявки; `new_danger` — опасность уже не та, что на карточке (`version`), обновите её.
          */
         post: operations["splitDanger"];
         delete?: never;
@@ -5996,6 +5997,11 @@ export interface components {
          */
         SignalKind: "emergency" | "overdue" | "not_taken" | "unclassified" | "review" | "not_accepted" | "needs_manual" | "report_confirm" | "report_review" | "transfer_request" | "transfer_dispute" | "outage_check";
         /**
+         * @description Отпечаток состава: какие опасности идут, какие обращения о них говорят, что в них названо и где. Меняется при любом новом упоминании,
+         *     объединении, разделении, смене места или адреса. Клиент его не разбирает, а возвращает вместе с решением
+         */
+        DangersVersion: string;
+        /**
          * @description Кто сказал: resident — житель в мессенджере, call — звонок, staff — сотрудник, report — отчёт исполнителя, assistant — помощник ИИ,
          *     system — само ядро (по числу обращений)
          * @enum {string}
@@ -6020,6 +6026,7 @@ export interface components {
         /** @description Самостоятельная опасность. Две одного вида в разных местах — две записи, снимаются по отдельности */
         SignalDanger: {
             id: components["schemas"]["Id"];
+            version: components["schemas"]["DangersVersion"];
             kind: components["schemas"]["DangerKindCode"];
             title: string;
             /**
@@ -6093,9 +6100,11 @@ export interface components {
             confirmed: boolean;
             /**
              * Format: date-time
-             * @description Когда в последний раз назвали опасность. Верните в `resolve` и `dismiss`
+             * @description Когда в последний раз назвали опасность
              */
             dangerAt?: string | null;
+            /** @description Что именно человек видит на карточке. Верните в `resolve` и `dismiss`. Пусто — опасностей на карточке нет */
+            dangersVersion?: components["schemas"]["DangersVersion"] | null;
             /** @description Идущие опасности аварии от самой страшной. Пусто — сигнал закончился или не об аварии */
             dangers?: components["schemas"]["SignalDanger"][];
             /** @description Сколько обращений стоит за сигналом */
@@ -6145,11 +6154,10 @@ export interface components {
         Basis: string;
         EmergencyEnd: {
             /**
-             * Format: date-time
-             * @description `Signal.dangerAt` из карточки, которую видел человек. Пусто, если там пусто. Нет поля — 400.
-             *     За это время о какой-то опасности сказали снова или её сняли — 409 `new_danger`, ничего не меняется
+             * @description `Signal.dangersVersion` из карточки, которую видел человек. Пусто, если там пусто. Нет поля — 400.
+             *     За это время состав изменился: назвали снова, сняли, объединили, разделили, исправили место — 409 `new_danger`, ничего не меняется
              */
-            dangerAt: string | null;
+            dangersVersion: components["schemas"]["DangersVersion"] | null;
             basis: components["schemas"]["Basis"];
             /**
              * @description Какие опасности закончились (`Signal.dangers[].id`). Остальные остаются, и сигнал идёт дальше; он заканчивается с последней.
@@ -6200,9 +6208,12 @@ export interface components {
         };
         DangerMerge: {
             into: components["schemas"]["Id"];
+            version: components["schemas"]["DangersVersion"];
+            intoVersion: components["schemas"]["DangersVersion"];
             reason: components["schemas"]["Basis"];
         };
         DangerSplit: {
+            version: components["schemas"]["DangersVersion"];
             /** @description Обращения о другой опасности (`reports[].id`). Все сразу — 400 */
             reports: components["schemas"]["Id"][];
             reason: components["schemas"]["Basis"];
