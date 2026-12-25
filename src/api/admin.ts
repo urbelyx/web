@@ -1,5 +1,5 @@
 import { api } from './client';
-import type { DutyShift, Person, Service, WorkType } from './types';
+import type { DutyShift, Person, Service, Task, WorkType } from './types';
 
 // Запросы разделов «Сотрудники», «Дежурства», «Службы и сроки». Ошибку ядра пробрасываем как есть.
 function take<T>(r: { data?: T; error?: unknown }): T {
@@ -46,9 +46,14 @@ export const houses = {
   setLinks: (items: { houseId: string; serviceId: string }[]) => done(api.PUT('/houses/services', { body: { items } })),
 };
 
-export type NewTask = { title: string; workTypeId: string; description?: string; applicantPhone?: string;
+export type NewTask = { title: string; workTypeId: string; description?: string; applicantPhone?: string; serviceId?: string;
   address: { text: string; houseId?: string | null; premise?: string | null; entrance?: string | null } };
 
-export async function createTask(body: NewTask, key: string): Promise<{ id: string; number: number }> {
-  return take(await api.POST('/tasks', { params: { header: { 'Idempotency-Key': key } }, body }));
+/** Ответа ядра нет: обрыв связи или вместо ядра ответил шлюз. Заявка при этом могла уже появиться. */
+const NO_ANSWER = { code: 'no_answer' };
+export async function createTask(body: NewTask, key: string): Promise<Task> {
+  const r = await api.POST('/tasks', { params: { header: { 'Idempotency-Key': key } }, body }).catch(() => { throw NO_ANSWER; });
+  const code = (r.error as { code?: unknown } | undefined)?.code;
+  if (r.response.status >= 500 && typeof code !== 'string') throw NO_ANSWER;
+  return take(r);
 }

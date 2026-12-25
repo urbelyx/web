@@ -2,9 +2,10 @@ import { useState } from 'react';
 import type { HouseRef } from '../../api/admin';
 import { useHouses } from './useHouses';
 
+// text — адрес, который уже набрали (черновик).
 // Не нашёлся в справочнике — заявка уйдёт с адресом текстом.
-export function House({ value, onPick }: { value: HouseRef | null; onPick: (h: HouseRef | null, text: string) => void }) {
-  const [q, setQ] = useState('');
+export function House({ value, text = '', onPick }: { value: HouseRef | null; text?: string; onPick: (h: HouseRef | null, text: string) => void }) {
+  const [q, setQ] = useState(text);
   const list = useHouses(value ? '' : q);
   if (value) return <div className="picked"><b>{value.addressText}</b><button className="lnk" onClick={() => { onPick(null, ''); setQ(''); }}>Другой адрес</button></div>;
   return (

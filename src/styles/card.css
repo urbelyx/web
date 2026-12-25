@@ -94,3 +94,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:#f4f7fa}
 .decide{display:flex;flex-direction:column;gap:6px;margin-top:8px}.decide p{margin:0}.decide label{display:flex;flex-direction:column;gap:3px;font-size:13px}
 .decide select{height:34px;border:1px solid #8494a3;border-radius:8px;padding:0 8px;font:inherit;font-size:14px;max-width:100%}.decide textarea{font:inherit;font-size:14px;border:1px solid #8494a3;border-radius:8px;padding:8px 10px;resize:vertical}
 .hands td{vertical-align:top;cursor:default}.hands td small,.hands td b{white-space:normal;overflow-wrap:anywhere}.hands .said{max-height:3.9em;overflow:hidden}
+.card .form fieldset{border:0;margin:0;padding:0;min-width:0;display:flex;flex-direction:column;gap:10px}.card .form fieldset:disabled{opacity:.65}
+.foot .drop{align-self:center}
+.opts label .who{min-width:0}.opts label .who small{display:block;margin:0}.opts label:has(input:disabled){cursor:default;color:#5b6b7a}
+.opts label>small{white-space:nowrap}

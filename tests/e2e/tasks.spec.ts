@@ -33,6 +33,7 @@ test('отдать исполнителю и отменить с причино�
   await page.getByRole('tab', { name: /Аварии/ }).click();
   await page.locator('tr[data-id="t1"]').click();
   await page.getByRole('button', { name: 'Отдать исполнителю' }).click();
+  await page.getByRole('radio', { name: /Хасанов/ }).check();
   await page.getByRole('button', { name: 'Отдать', exact: true }).click();
   await expect.poll(() => m.calls.find((c) => c.path === '/tasks/t1/assign')?.body).toEqual({ assigneeId: 'p2', expectedVersion: 1 });
   await page.locator('tr[data-id="t2"]').click();
@@ -91,6 +92,7 @@ test('заявку изменил другой — понятное сообще
   await page.locator('tr[data-id="t1"]').click();
   const before = m.calls.filter((c) => c.path === '/tasks').length;
   await page.getByRole('button', { name: 'Отдать исполнителю' }).click();
+  await page.getByRole('radio', { name: /Хасанов/ }).check();
   await page.getByRole('button', { name: 'Отдать', exact: true }).click();
   await expect(page.getByText('Заявку только что изменил другой сотрудник')).toBeVisible();
   await expect.poll(() => m.calls.filter((c) => c.path === '/tasks').length).toBeGreaterThan(before);

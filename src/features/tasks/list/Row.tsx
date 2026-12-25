@@ -1,7 +1,7 @@
 import type { Task } from '../../../api/types';
 import { dispatchBadge, dispatchText } from '../dispatch';
 import { duration, flat, when } from '../format';
-import { clarification, gaps, isActive, isEmergency, minutesLeft, needsPerson, reasonText, RESOLUTION, sameHouse, SOURCE, STATUS, UP, UP_SHORT, type Names } from '../model';
+import { clarification, described, gaps, isActive, isEmergency, minutesLeft, needsPerson, reasonText, RESOLUTION, sameHouse, SOURCE, STATUS, UP, UP_SHORT, type Names } from '../model';
 
 export function StateBadge({ t }: { t: Task }) {
   if (isEmergency(t)) return <span className="badge b-emg">{t.emergencyConfirmed ? 'Авария' : 'Возможная авария'}</span>;
@@ -35,7 +35,7 @@ export function Row({ t, all, names, now, on, onPick, check }: Props) {
   const svc = names.service(t.serviceId) || t.serviceName;
   const who = names.person(t.assigneeId) || t.assigneeName;
   const wt = names.workType(t.workTypeId) || t.workTypeTitle || '';
-  const clar = clarification(t, wt);
+  const clar = clarification(t, wt) ?? described(t, wt);
   const gap = gaps(t, names);
   const n = sameHouse(t, all);
   const full = [t.address.text, flat(t.address.premise)].filter(Boolean).join(', ');

@@ -22,6 +22,7 @@ import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { ServicesScreen } from '../features/services/ServicesScreen';
 import { SignalsScreen } from '../features/signals/SignalsScreen';
 import { useSignalAlert } from '../features/signals/useSignalAlert';
+import { draftsOf, useKeepDrafts } from '../features/tasks/drafts';
 import { TasksScreen } from '../features/tasks/TasksScreen';
 import { HelpScreen } from '../features/help/HelpScreen';
 import { useDeaf } from '../ui/alarm';
@@ -37,6 +38,7 @@ const ROLE_TITLE: Record<string, string> = {
 async function loadMe(): Promise<Me> {
   const r = await api.GET('/me');
   if (r.error || !r.data) throw r.error;
+  draftsOf(r.data.userId);
   return r.data;
 }
 
@@ -89,11 +91,13 @@ const hm = (at: number) => new Date(at).toLocaleTimeString('ru-RU', { hour: '2-d
 export function Shell({ onSignOut, onWatch }: { onSignOut: () => void; onWatch: (on: boolean) => void }) {
   const me = useLoad(loadMe, 60_000);
   const [mini, setMini] = useState<boolean | null>(null);
+  useKeepDrafts();
   const isMini = mini ?? (typeof window !== 'undefined' && window.innerWidth < 1600);
   const [need, setNeed] = useState(0);
   async function signOut() {
     await api.POST('/auth/logout').catch(() => undefined);
     saveSession(null);
+    draftsOf('');
     onSignOut();
   }
   const m = me.data;

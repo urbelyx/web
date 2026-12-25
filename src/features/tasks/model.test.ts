@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { duration, flat, plural } from './format';
-import { acceptOrder, gaps, inTab, lastCall, makeNames, OTHER_UNIT, sameHouse, sortTasks, tabsFor } from './model';
+import { acceptOrder, firstTab, gaps, inTab, lastCall, makeNames, OTHER_UNIT, sameHouse, sortTasks, tabsFor } from './model';
 import { min, NOW, task } from './fixtures';
 
 describe('вкладки', () => {
@@ -15,10 +15,16 @@ describe('вкладки', () => {
     expect(inTab('late', task({ id: 'a', dueAt: min(-5) }), NOW)).toBe(true);
     expect(inTab('late', task({ id: 'b', dueAt: min(-5), status: 'done' }), NOW)).toBe(false);
   });
+  it('начинаем с аварий, только если принимать нечего, а авария есть', () => {
+    const from = (done: number, emg: number, tabs = tabsFor(() => true)) => firstTab(tabs, (k) => (k === 'done' ? done : k === 'emg' ? emg : 0));
+    expect([from(0, 1), from(2, 1), from(0, 0), from(0, 1, ['need', 'emg'])]).toEqual(['emg', 'done', 'done', 'need']);
+  });
   it('вкладки по правам', () => {
     expect(tabsFor((p) => p === 'tasks.assign')[0]).toBe('need');
     expect(tabsFor((p) => ['tasks.assign', 'tasks.confirm'].includes(p))[0]).toBe('done');
     expect(tabsFor(() => false)).not.toContain('need');
+    expect(tabsFor((p) => p === 'tasks.complete')[0]).toBe('work');
+    expect(tabsFor((p) => p === 'tasks.view')[0]).toBe('emg');
     // Мастер и начальник участка и назначают, и принимают: новые заявки без исполнителя им нужны так же, как диспетчеру.
     expect(tabsFor((p) => ['tasks.assign', 'tasks.confirm'].includes(p))).toContain('free');
   });
@@ -82,11 +88,14 @@ describe('квартира', () => {
 });
 
 describe('уточнение', () => {
-  it('без уточнения — звонок, но не заявка из MAX, где житель всё описал', () => {
-    const base = { title: 'Течь', workTypeTitle: 'Течь', description: 'Течёт батарея в комнате' };
-    const names = makeNames(null);
-    expect(gaps(task({ id: 'a', ...base, source: { kind: 'call', externalId: null } }), names)).toContain('clar');
-    expect(gaps(task({ id: 'b', ...base, source: { kind: 'messenger', externalId: null } }), names)).not.toContain('clar');
+  const names = makeNames(null);
+  const base = { title: 'Течь', workTypeTitle: 'Течь', description: 'Течёт батарея в комнате' };
+  const has = (over: object) => gaps(task({ id: 'a', ...base, ...over }), names).includes('clar');
+  it('описание беды — уточнение, откуда бы заявка ни пришла', () => {
+    expect((['call', 'manual', 'messenger'] as const).map((kind) => has({ source: { kind, externalId: null } }))).toEqual([false, false, false]);
+  });
+  it('описания нет, оно повторяет вид работ или его написал помощник — уточнения нет', () => {
+    expect([has({ description: null }), has({ description: ' течь ' }), has({ aiCreated: true })]).toEqual([true, true, true]);
   });
 });
 

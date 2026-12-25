@@ -74,11 +74,12 @@ export function Actions({ t, st, can, onDone, onAsked }: Props) {
   if (t.status === 'done') return can.task('tasks.confirm', t) ? <Done t={t} st={st} can={can} onDone={onDone} onReturn={() => setMode('return')} /> : null;
   const canAssign = can.task('tasks.assign', t);
   if (!t.workTypeId && canAssign) return <div className="foot"><Classify t={t} st={st} can={can} onDone={onDone} /><Secondary t={t} st={st} can={can} set={setMode} /></div>;
-  const main = canAssign && t.status !== 'in_progress';
+  // У начатой работы это не главный шаг: ход уже есть, исполнителя меняют, только если он не справится.
+  const main = !own && t.status !== 'in_progress';
   return (
     <div className="foot">
       {own && <OwnWork t={t} st={st} onDone={onDone} onComplete={() => setMode('complete')} />}
-      {main && <button className={own ? 'btn' : 'btn main'} onClick={() => setMode('assign')}>{t.assigneeId ? 'Отдать другому' : 'Отдать исполнителю'}</button>}
+      {canAssign && <button className={main ? 'btn main' : 'btn'} onClick={() => setMode('assign')}>{t.assigneeId ? 'Отдать другому' : 'Отдать исполнителю'}</button>}
       <Secondary t={t} st={st} can={can} set={setMode} />
     </div>
   );

@@ -84,8 +84,13 @@ export function clarification(t: Task, wt: string): string | null {
   return t.title.trim().toLowerCase() === wt.toLowerCase() ? null : t.title.trim();
 }
 
-/** Житель сам описал беду в чате MAX — это и есть уточнение, спрашивать его ещё раз незачем. */
-export const saidByResident = (t: Task) => t.source.kind === 'messenger' && !t.aiCreated && !!t.description?.trim();
+/** Описание беды — тоже уточнение: переспрашивать жителя незачем. Не считаем текст помощника по домовому чату
+ *  (квартиры в нём нет) и слова, которые только повторяют вид работ. */
+export function described(t: Task, wt: string): string | null {
+  const text = t.description?.trim();
+  if (!text || t.aiCreated) return null;
+  return [wt, t.title].some((x) => x.trim().toLowerCase() === text.toLowerCase()) ? null : text;
+}
 
 /** Что программа не смогла определить сама: вид работ, уточнение, ЖЭУ дома. Только для открытых заявок. */
 export type Gap = 'wt' | 'clar' | 'unit';
@@ -95,7 +100,7 @@ export function gaps(t: Task, names: Names): Gap[] {
   const wt = names.workType(t.workTypeId) || t.workTypeTitle || '';
   const out: Gap[] = [];
   if (!wt) out.push('wt');
-  else if (!clarification(t, wt) && !saidByResident(t)) out.push('clar');
+  else if (!clarification(t, wt) && !described(t, wt)) out.push('clar');
   if (!names.unitOfHouse(t.address.houseId)) out.push('unit');
   return out;
 }
@@ -125,12 +130,17 @@ export function inTab(k: TabKey, t: Task, now: number): boolean {
   }
 }
 
-/** Вкладки по правам: кто разбирает — первая «Нужен человек», кто подтверждает — «Ждут подтверждения». */
+/** Вкладки по правам: кто разбирает — первая «Нужен человек», кто подтверждает — «Ждут подтверждения», кто делает — «В работе»: это его заявки. */
 export function tabsFor(can: (p: string) => boolean): TabKey[] {
   if (can('tasks.assign') && !can('tasks.confirm')) return ['need', 'wrote', 'emg', 'free', 'late', 'work', 'all'];
   if (can('tasks.assign') && can('tasks.confirm')) return ['done', 'need', 'wrote', 'emg', 'free', 'late', 'work', 'all'];
+  if (can('tasks.complete')) return ['work', 'emg', 'late', 'done', 'all'];
   return ['emg', 'late', 'work', 'done', 'all'];
 }
+
+/** С какой вкладки начать: принимать нечего, а авария есть — с аварий. */
+export const firstTab = (tabs: TabKey[], count: (k: TabKey) => number): TabKey =>
+  (tabs[0] === 'done' && !count('done') && count('emg') ? 'emg' : tabs[0]!);
 
 /** Порядок: авария, просрочено, меньше часа, остальное — новые сверху. */
 export function rank(t: Task, now: number): number {

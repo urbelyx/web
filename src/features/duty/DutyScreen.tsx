@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { admin } from '../../api/admin';
 import { errorText } from '../../api/errors';
-import type { DutyShift, Person } from '../../api/types';
+import type { DutyShift, Person, Service } from '../../api/types';
 import type { Can } from '../../app/rights';
 import { useLoad } from '../../app/useLoad';
 import { Toast, useToast } from '../../ui/Toast';
@@ -38,9 +38,17 @@ function Remove({ serviceId, shiftId, onDone }: { serviceId: string; shiftId: st
   return <button className="lnk" title={r.error || 'Убрать смену'} disabled={r.busy} onClick={() => void r.run(() => admin.removeShift(serviceId, shiftId), onDone)}>Убрать</button>;
 }
 
-interface DaysProps { days: ReturnType<typeof byDay>; now: number; name: (id: string) => string; edit: boolean; service: string; dispatch: boolean; onChange: (t: string) => void }
+/** Чем грозит день без смен. Предупреждаем только там, где заявки получает дежурный. */
+function emptyDay(s: Service | undefined): string {
+  if (s?.isDefault) return 'Никого. Дежурного диспетчера в этот день нет.';
+  if (s?.deliveryMode === 'on_duty') return 'Никого. Новые заявки этой службы будут ждать в «Нужен человек».';
+  if (s?.deliveryMode === 'via_master') return 'Никого. Заявки этой службы раздаёт мастер, смены для этого не нужны.';
+  return s ? 'Никого. Исполнителя в этой службе назначают вручную, смены для этого не нужны.' : 'Никого.';
+}
 
-function Days({ days, now, name, edit, service, dispatch, onChange: changed }: DaysProps) {
+interface DaysProps { days: ReturnType<typeof byDay>; now: number; name: (id: string) => string; edit: boolean; service: string; empty: string; onChange: (t: string) => void }
+
+function Days({ days, now, name, edit, service, empty, onChange: changed }: DaysProps) {
   return (
             <div className="days">
               {days.map(({ day, items }) => (
@@ -55,7 +63,7 @@ function Days({ days, now, name, edit, service, dispatch, onChange: changed }: D
                         {edit && <Remove serviceId={service} shiftId={s.id} onDone={() => changed('Смена убрана')} />}
                       </div>
                     );
-                  }) : <div className="dim">{dispatch ? 'Никого. Дежурного диспетчера в этот день нет.' : 'Никого. Новые заявки этой службы будут ждать в «Нужен человек».'}</div>}
+                  }) : <div className="dim">{empty}</div>}
                 </section>
               ))}
             </div>
@@ -95,7 +103,7 @@ export function DutyScreen({ can }: { can: Can }) {
           <div className="box">
             <h1 className="h">Дежурства</h1>
             {all && base.data ? <Calendar key={from} services={base.data.services} people={base.data.people} from={from} />
-              : <Days days={days} now={shifts.at} name={name} edit={edit} service={service} dispatch={!!base.data?.services.find((s) => s.id === service)?.isDefault} onChange={changed} />}
+              : <Days days={days} now={shifts.at} name={name} edit={edit} service={service} empty={emptyDay(base.data?.services.find((s) => s.id === service))} onChange={changed} />}
           </div>
         </div>
       </div>

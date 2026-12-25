@@ -1,6 +1,6 @@
 import type { Task } from '../../../api/types';
 import { duration, when } from '../format';
-import { clarification, isActive, minutesLeft, OTHER_UNIT, RESOLUTION, saidByResident, SOURCE, UP, type Names } from '../model';
+import { clarification, described, isActive, minutesLeft, OTHER_UNIT, RESOLUTION, SOURCE, UP, type Names } from '../model';
 
 // Телефон службы («Позвонить в ЖЭУ»).
 const phoneOf = (t: Task): string => t.servicePhone ?? '';
@@ -21,7 +21,7 @@ export function Facts({ t, names, now }: { t: Task; names: Names; now: number })
   return (
     <dl>
       <dt>Вид работ</dt><dd>{wt || <span className="gap">не выбран</span>}</dd>
-      <dt>Уточнение</dt><dd>{clar ?? (saidByResident(t) ? 'в тексте жителя' : open ? <span className="gap">нет — уточните {t.aiCreated ? 'в чате дома' : 'у жителя'}</span> : '—')}</dd>
+      <dt>Уточнение</dt><dd>{clar ?? (described(t, wt) ? 'в описании' : open ? <span className="gap">нет — уточните {t.aiCreated ? 'в чате дома' : 'у жителя'}</span> : '—')}</dd>
       <dt>ЖЭУ дома</dt><dd>{unit === OTHER_UNIT ? 'другое ЖЭУ' : unit ?? <span className={open ? 'gap' : ''}>{t.address.houseId ? 'дом не в списке ЖЭУ (274 дома)' : 'дом не определён по адресу'}</span>}</dd>
       <dt>Служба</dt><dd>{names.service(t.serviceId) || t.serviceName || 'не выбрана'}{phoneOf(t) && <> · <a href={`tel:${phoneOf(t).replace(/[^\d+]/g, '')}`}>{phoneOf(t)}</a></>}</dd>
       <dt>Исполнитель</dt><dd>{names.person(t.assigneeId) || t.assigneeName || 'не назначен'}</dd>
