@@ -3,6 +3,7 @@ import { loadWorkload } from '../../../api/load';
 import type { Task } from '../../../api/types';
 import { useLoad } from '../../../app/useLoad';
 import { staffWork } from '../../../api/staffWork';
+import { awayText } from '../../away/away';
 import { POSITION } from '../../people/roles';
 import { plural } from '../format';
 import type { TasksState } from '../useTasks';
@@ -10,8 +11,6 @@ import { actions } from './run';
 import { useRun } from './useRun';
 
 interface Worker { id: string; name: string; position?: string; onDuty: boolean | null; open: number; overdue?: number; away?: string }
-const until = (iso?: string | null) => (iso ? ` до ${new Date(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}` : '');
-const AWAY: Record<string, string> = { vacation: 'в отпуске', sick: 'на больничном', business_trip: 'в командировке', day_off: 'отгул', other: 'отсутствует' };
 
 // Нагрузку считает ядро (дежурные первыми). Если ядро её не отдало — сотрудники службы из справочника.
 function useWorkers(t: Task, st: TasksState): Worker[] | null {
@@ -22,7 +21,7 @@ function useWorkers(t: Task, st: TasksState): Worker[] | null {
       .map((p) => ({ id: p.id, name: p.name, onDuty: null, open: st.all.filter((x) => x.assigneeId === p.id && (x.status === 'assigned' || x.status === 'in_progress')).length }));
     loadWorkload(t.serviceId).then(
       (items) => { if (live) setList(items.map((w) => ({ id: w.personId, name: w.name, position: w.position, onDuty: w.onDuty, open: w.open, overdue: w.overdue,
-        away: w.offline ? 'не на связи' : w.absent ? `${AWAY[w.absenceKind ?? 'other'] ?? 'отсутствует'}${until(w.absentUntil)}` : undefined }))); },
+        away: w.offline ? 'не на связи' : w.absent ? awayText(w.absenceKind, w.absentUntil) : undefined }))); },
       () => { if (live) setList(fallback()); },
     );
     return () => { live = false; };

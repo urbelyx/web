@@ -41,6 +41,7 @@ const ME = { userId: 'u', orgId: 'o', name: 'Иванова Елена', roles: 
 function fixedRoute(path: string, opts: { stekDown?: boolean; bot?: 'gone' | 'deaf' | 'ok' }): unknown {
   if (path === '/me') return (ME);
   if (path === '/services') return ({ items: DIR.services });
+  if (path === '/absences') return ({ items: [] });
   if (path === '/people') return ({ items: DIR.people });
   if (path === '/work-types') return ({ items: DIR.workTypes });
   if (path === '/tasks/workload') return ({ items: [

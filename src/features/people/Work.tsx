@@ -15,7 +15,7 @@ function Availability({ p, onSaved }: { p: Person; onSaved: Saved }) {
   return (
     <div className="sec">
       <p>{off ? <span className="badge b-need">Не на связи</span> : <span className="badge b-ok">На связи</span>}</p>
-      <p className="dim small">{off ? 'Новые заявки ему сами не уходят.' : 'Если сотрудник заболел или не отвечает, отметьте: новые заявки ему не будут уходить сами.'}</p>
+      <p className="dim small">{off ? 'Новые заявки ему сами не уходят. Те, что уже за ним, сами никому не перейдут: раздайте их в разделе «Заявки».' : 'Если сотрудник заболел или не отвечает, отметьте: новые заявки ему не будут уходить сами.'}</p>
       {r.error && <p className="t-late" role="alert">{r.error}</p>}
       <button className="btn sm" disabled={r.busy} onClick={() => void r.run(() => staffWork.setAvailability(p.id, off ? 'available' : 'offline'), () => onSaved(off ? 'Снова на связи' : 'Отмечен: не на связи'))}>
         {off ? 'Снова на связи' : 'Отметить: не на связи'}

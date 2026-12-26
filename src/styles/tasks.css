@@ -86,3 +86,6 @@ td.pick input,th.pick input{width:18px;height:18px;cursor:pointer;accent-color:#
 .alert.undel li .btn{margin-left:0}
 .alert.undel .txt{white-space:pre-wrap;overflow-wrap:anywhere}
 .alert.undel .acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.alert.undel li .t-late{display:inline}
+/* Раздача заявок отсутствующего. */
+.handout ul{list-style:none;margin:0;padding:0}.handout .in li{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-top:1px solid #eef1f4}.handout .in li p{margin:0}
+.handout .sel{width:100%;max-width:none;text-overflow:ellipsis}.handout .badge{margin-left:8px}.handout .all{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#5b6b7a;margin:8px 0 14px}
