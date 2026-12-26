@@ -4,7 +4,7 @@ import type { Shift } from './rows';
 
 /** Как повторять: сколько дней подряд ставим и какой длины круг. Будни — отдельно, по дням недели. */
 export const REPEAT = {
-  once: { title: 'Не повторять', on: 1, of: 1 },
+  once: { title: 'Одна смена', on: 1, of: 1 },
   day3: { title: 'Сутки через трое', on: 1, of: 4 },
   two2: { title: 'Два через два', on: 2, of: 4 },
   work: { title: 'По будням', on: 5, of: 7 },

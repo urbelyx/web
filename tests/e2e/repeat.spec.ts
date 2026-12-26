@@ -12,8 +12,9 @@ async function open(page: Page, who: string, day: string) {
 test('сутки через трое: видно дни до сохранения, больничный пропущен, лишний день снят, всё уходит одним запросом', async ({ page }) => {
   const m = await mockCalendar(page);
   await open(page, 'Хасанов Т. М.', '21 декабря');
-  await card(page).getByLabel('Первый день').or(card(page).getByLabel('День')).fill('2026-12-17');
-  await card(page).getByLabel('Повторять').selectOption('day3');
+  await card(page).getByLabel('День').fill('2026-12-17');
+  await card(page).getByLabel('График').selectOption('day3');
+  await card(page).getByRole('button', { name: 'Изменить' }).click();
   await expect(card(page).getByLabel('До', { exact: true })).toHaveValue('08:00');
   await expect(card(page).getByLabel('Ставить по')).toHaveValue('2027-01-16');
   // 17 декабря ещё на больничном; дальше 21, 25, 29 декабря и 2, 6, 10, 14 января.
@@ -41,7 +42,8 @@ test('связь оборвалась: форма на месте, повтор 
     return route.abort();
   });
   await open(page, 'Петров А. С.', '21 декабря');
-  await card(page).getByLabel('Повторять').selectOption('work');
+  await card(page).getByLabel('График').selectOption('work');
+  await card(page).getByRole('button', { name: 'Изменить' }).click();
   await card(page).getByLabel('Ставить по').fill('2026-12-27');
   await expect(card(page)).toContainText('Праздники программа не знает');
   await card(page).getByRole('button', { name: 'Поставить 5 смен' }).click();
@@ -54,7 +56,8 @@ test('связь оборвалась: форма на месте, повтор 
 test('занятые дни пропускаются; дальше трёх месяцев не поставить', async ({ page }) => {
   await mockCalendar(page);
   await open(page, 'Петров А. С.', '17 декабря');
-  await card(page).getByLabel('Повторять').selectOption('two2');
+  await card(page).getByLabel('График').selectOption('two2');
+  await card(page).getByRole('button', { name: 'Изменить' }).click();
   await card(page).getByLabel('До', { exact: true }).fill('08:00');
   await expect(card(page).locator('.pd.busy')).toHaveText(['18']);
   await expect(card(page)).toContainText('где смена уже стоит');

@@ -1,5 +1,5 @@
-import type { Absence } from '../../api/staff';
-import type { DutyShift, Person, Service } from '../../api/types';
+import type { Absence, AbsenceKind } from '../../api/staff';
+import type { DutyShift, Me, Person, Service } from '../../api/types';
 import type { Day } from './days';
 
 export type Shift = DutyShift & { serviceTitle: string };
@@ -32,41 +32,67 @@ function minus(list: Span[], cut: Span[]): Span[] {
 const total = (list: Span[]) => list.reduce((s, [a, b]) => s + (b - a), 0) / 60_000;
 const inside = (list: Span[], d: Day): Span[] => list.map(([a, b]): Span => [Math.max(a, d.at), Math.min(b, d.end)]).filter(([a, b]) => b > a);
 
-export interface Cell { day: Day; shifts: Shift[]; minutes: number; away: Absence[]; /** Смена стоит, а человек в это время отсутствует. */ lost: boolean }
-export interface Bar { a: Absence; from: number; to: number; lane: number }
-export interface Row { id: string; name: string; services: string[]; cells: Cell[]; bars: Bar[]; minutes: number; awayDays: number; planned: boolean }
+export interface Cell { day: Day; /** Смены, начавшиеся в этот день. */ starts: Shift[]; /** Начались раньше и ещё идут. */ tails: Shift[]; minutes: number; away: Absence[] }
+/** from–to — дни отсутствия, a–b — сколько столбцов занимает вместе с подписью. */
+export interface Bar { away: Absence; from: number; to: number; a: number; b: number; lane: number }
+/** Сколько столбцов нужно подписи, чтобы прочитать её целиком. */
+export type Wide = Partial<Record<AbsenceKind, number>>;
+export type Kind = 'day' | 'night' | 'full';
+/** Сутки — от 20 часов. Ночная — половина времени и больше приходится на 22:00–06:00, остальное дневная. */
+export function kindOf(s: { startsAt: string; endsAt: string }): Kind {
+  const [a, b] = span(s);
+  if (b - a >= 20 * 3_600_000) return 'full';
+  const d = new Date(a);
+  const nights = [-1, 0, 1].map((i): Span => [new Date(d.getFullYear(), d.getMonth(), d.getDate() + i, 22).getTime(), new Date(d.getFullYear(), d.getMonth(), d.getDate() + i + 1, 6).getTime()]);
+  return total(nights.map(([x, y]): Span => [Math.max(a, x), Math.min(b, y)]).filter(([x, y]) => y > x)) * 2 >= total([[a, b]]) ? 'night' : 'day';
+}
 
-/** Полосы отсутствий. Пересекающиеся встают друг под другом, чтобы ни одна не спряталась. */
-function barsOf(away: Absence[], days: Day[]): Bar[] {
+/** До какого времени смена остаётся без человека: он в это время отсутствует. 0 — отсутствия нет. */
+export const gapEnd = (s: Shift, away: Absence[]) => Math.max(0, ...away.filter((a) => a.personId === s.personId && Date.parse(a.startsAt) < Date.parse(s.endsAt) && Date.parse(a.endsAt) > Date.parse(s.startsAt)).map((a) => Math.min(Date.parse(a.endsAt), Date.parse(s.endsAt))));
+
+/** Какую службу открыть сразу: свою, а из нескольких — где человек начальник или мастер.
+ * Своей нет — все. Все и у того, кто ведёт график всей организации (кадровик) и ни одной службой не руководит. */
+export function ownService(services: Service[], me: Pick<Me, 'memberships'>, keepsAll = false): string {
+  const mine = services.flatMap((s) => { const m = me.memberships?.find((x) => x.serviceId === s.id); return m ? [{ id: s.id, leads: m.position === 'chief' || m.position === 'master' }] : []; });
+  return (mine.find((s) => s.leads) ?? (keepsAll ? undefined : mine[0]))?.id ?? '';
+}
+
+export interface Row { id: string; name: string; services: string[]; cells: Cell[]; bars: Bar[]; minutes: number; awayDays: number; planned: boolean; /** Смены, на которые не хватает человека: номер → до какого времени. */ gaps: Map<string, number> }
+
+/** Полосы отсутствий. Пересекающиеся встают друг под другом, чтобы ни одна не спряталась. Короткой полосе даём место под слово целиком. */
+function barsOf(away: Absence[], days: Day[], wide: Wide): Bar[] {
   const ends: number[] = [];
   return [...away].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)).flatMap((a) => {
     const from = days.findIndex((d) => overlaps(a, d));
     if (from < 0) return [];
     const to = days.findLastIndex((d) => overlaps(a, d));
-    const free = ends.findIndex((e) => e < from);
+    const b = Math.min(days.length - 1, Math.max(to, from + (wide[a.kind] ?? 1) - 1));
+    const start = Math.min(from, Math.max(0, b - (wide[a.kind] ?? 1) + 1));
+    const free = ends.findIndex((e) => e < start);
     const lane = free < 0 ? ends.length : free;
-    ends[lane] = to;
-    return [{ a, from, to, lane }];
+    ends[lane] = b;
+    return [{ away: a, from, to, a: start, b, lane }];
   });
 }
 
-export function rowOf(p: { id: string; name: string; services: string[] }, data: Pick<Data, 'shifts' | 'away'>, days: Day[]): Row {
+export function rowOf(p: { id: string; name: string; services: string[] }, data: Pick<Data, 'shifts' | 'away'>, days: Day[], wide: Wide = {}): Row {
   const shifts = data.shifts.filter((s) => s.personId === p.id);
   const away = data.away.filter((a) => a.personId === p.id);
   const off = union(away.map(span));
   const all = union(shifts.map(span));
   const present = minus(all, off);
   const cells = days.map((day): Cell => {
-    const minutes = total(inside(present, day));
-    return { day, minutes, shifts: shifts.filter((s) => overlaps(s, day)), away: away.filter((a) => overlaps(a, day)), lost: total(inside(all, day)) > minutes };
+    const on = shifts.filter((s) => overlaps(s, day)).sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+    const began = (s: Shift) => Date.parse(s.startsAt) >= day.at;
+    return { day, minutes: total(inside(present, day)), starts: on.filter(began), tails: on.filter((s) => !began(s)), away: away.filter((a) => overlaps(a, day)) };
   });
-  return { ...p, cells, bars: barsOf(away, days), planned: cells.some((c) => c.shifts.length > 0),
-    // Итог — сумма того, что видно в клетках: его можно проверить глазами.
+  return { ...p, cells, bars: barsOf(away, days, wide), planned: cells.some((c) => c.starts.length + c.tails.length > 0),
+    gaps: new Map(shifts.map((s): [string, number] => [s.id, gapEnd(s, away)]).filter(([, end]) => end > 0)),
     minutes: cells.reduce((s, c) => s + c.minutes, 0), awayDays: cells.filter((c) => c.away.length > 0).length };
 }
 
 /** Кого показать: работающих и тех, у кого в этом периоде что-то было, даже если вход им уже закрыли. */
-export function rowsOf(data: Data, days: Day[], serviceId: string, me: { userId: string; name: string }): Row[] {
+export function rowsOf(data: Data, days: Day[], serviceId: string, me: { userId: string; name: string }, wide: Wide = {}): Row[] {
   const order = new Map(data.services.map((s, i) => [s.id, i]));
   const busy = new Set([...data.shifts, ...data.away].map((x) => x.personId));
   const known = new Map(data.people.filter((p) => p.active || busy.has(p.id)).map((p) => [p.id, { id: p.id, name: p.name, services: p.memberships.map((m) => m.serviceId).filter((s) => order.has(s)) }]));
@@ -77,7 +103,7 @@ export function rowsOf(data: Data, days: Day[], serviceId: string, me: { userId:
   return [...known.values()]
     .filter((p) => (serviceId ? p.services.includes(serviceId) || data.shifts.some((s) => s.serviceId === serviceId && s.personId === p.id) : p.services.length > 0 || busy.has(p.id)))
     .sort((a, b) => (serviceId ? 0 : first(a) - first(b)) || a.name.localeCompare(b.name, 'ru'))
-    .map((p) => rowOf(p, data, days));
+    .map((p) => rowOf(p, data, days, wide));
 }
 
 /** Дни, начиная с сегодняшнего, когда в службе весь день никого на смене. Отсутствующий и отключённый дежурными не считаются, как и в ядре. */

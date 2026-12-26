@@ -7,7 +7,7 @@ import { plural } from '../tasks/format';
 import { useRun } from '../tasks/actions/useRun';
 import { dayAfter, dayTitle, dm, midnight } from './days';
 import { loadPerson } from './load';
-import { planOf, repeatDays, untilOf, type Planned, type Repeat } from './repeat';
+import { planOf, repeatDays, type Planned, type Repeat } from './repeat';
 import { hours } from './rows';
 
 const DAY = 86_400_000;
@@ -36,18 +36,15 @@ function Summary({ plan, chosen, repeat }: { plan: Planned[]; chosen: Planned[];
     {' '}Лишний день снимается нажатием.{repeat === 'work' && ' Праздники программа не знает, снимите их сами.'}</p>;
 }
 
-interface PlanProps { services: Service[]; service: string; personId: string; date: string; repeat: Repeat; times: { start: string; end: string }; onDone: (text: string) => void }
+interface PlanProps { services: Service[]; service: string; personId: string; date: string; until: string; max: string; repeat: Repeat; times: { start: string; end: string }; onDone: (text: string) => void }
 
 /** Смены вперёд: сначала видно, какие дни получатся, потом они ставятся все разом. */
 export function PlanForm(p: PlanProps) {
-  const [picked, setPicked] = useState('');
   const [off, setOff] = useState<Set<string>>(new Set());
-  const max = untilOf(p.date, 3);
-  const until = picked && picked >= p.date && picked <= max ? picked : untilOf(p.date, 1);
   // Занятые дни нужны за все три месяца, а календарь показывает один: загружаем сразу весь срок (key у формы — человек и день).
-  const own = useLoad(() => loadPerson(p.services, p.personId, new Date(midnight(p.date) - DAY).toISOString(), new Date(dayAfter(max) + DAY).toISOString()));
+  const own = useLoad(() => loadPerson(p.services, p.personId, new Date(midnight(p.date) - DAY).toISOString(), new Date(dayAfter(p.max) + DAY).toISOString()));
   const r = useRun();
-  const plan = own.data ? planOf(repeatDays(p.date, until, p.repeat), p.times, own.data, own.at ?? 0) : [];
+  const plan = own.data ? planOf(repeatDays(p.date, p.until, p.repeat), p.times, own.data, own.at ?? 0) : [];
   const chosen = plan.filter((x) => !x.skip && !off.has(x.date));
   const toggle = (d: string) => setOff((s) => { const n = new Set(s); if (!n.delete(d)) n.add(d); return n; });
   const save = async () => {
@@ -56,7 +53,6 @@ export function PlanForm(p: PlanProps) {
     p.onDone(now === chosen.length ? `Поставлено: ${shiftsText(now)}` : `Поставлено: ${shiftsText(now)} из ${chosen.length}. Остальные дни уже заняты`);
   };
   return <>
-    <label>Ставить по (включительно)<input type="date" value={until} min={p.date} max={max} onChange={(e) => setPicked(e.target.value)} /></label>
     {!own.data && !own.error && <p className="dim">Смотрю, какие дни свободны…</p>}
     {own.error != null && <p className="t-late" role="alert">{errorText(own.error)} <button className="lnk" onClick={() => void own.reload()}>Повторить</button></p>}
     {own.data && <><Preview plan={plan} off={off} onToggle={toggle} /><Summary plan={plan} chosen={chosen} repeat={p.repeat} /></>}

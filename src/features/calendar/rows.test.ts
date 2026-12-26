@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Absence } from '../../api/staff';
-import type { Person, Service } from '../../api/types';
+import type { Me, Person, Service } from '../../api/types';
 import { dayAfter, daysOf, midnight, startOf } from './days';
-import { emptyDays, hours, rowOf, rowsOf, type Data, type Shift } from './rows';
+import { emptyDays, hours, kindOf, ownService, rowOf, rowsOf, type Data, type Shift } from './rows';
 
 const iso = (s: string) => new Date(s).toISOString();
 const sh = (personId: string, a: string, b: string, serviceId = 's1'): Shift => ({ id: `${personId}${a}${serviceId}`, personId, serviceId, serviceTitle: serviceId, startsAt: iso(a), endsAt: iso(b) });
@@ -26,12 +26,12 @@ describe('часы по графику', () => {
     expect(row([sh('p1', '2026-12-10T08:00', '2026-12-10T20:00'), sh('p1', '2026-12-10T08:00', '2026-12-10T20:00'), sh('p1', '2026-12-10T18:00', '2026-12-10T22:00', 's2')]).minutes).toBe(14 * 60);
   });
 
-  it('больничный вычитается, а смена в эти дни видна как потерянная', () => {
+  it('больничный вычитается, а смена в эти дни отмечена: нужен другой', () => {
     const r = row([sh('p1', '2026-12-10T20:00', '2026-12-11T08:00'), sh('p1', '2026-12-12T08:00', '2026-12-12T20:00')], [off('p1', '2026-12-11', '2026-12-12')]);
     expect(r.minutes).toBe(4 * 60);
     expect(r.awayDays).toBe(2);
-    expect(r.cells[9]!.lost).toBe(false);
-    expect(r.cells[10]!.lost && r.cells[11]!.lost).toBe(true);
+    // Первой смене замена нужна с полуночи до её конца, второй — на всю.
+    expect([...r.gaps.values()]).toEqual([Date.parse(iso('2026-12-11T08:00')), Date.parse(iso('2026-12-12T20:00'))]);
     expect(r.bars).toMatchObject([{ from: 10, to: 11, lane: 0 }]);
   });
 
@@ -42,6 +42,25 @@ describe('часы по графику', () => {
 
   it('пересекающиеся отсутствия не прячут друг друга, соседние стоят в одну строку', () => {
     expect(row([], [off('p1', '2026-12-01', '2026-12-10', 'vacation'), off('p1', '2026-12-08', '2026-12-14'), off('p1', '2026-12-11', '2026-12-12', 'other')]).bars.map((b) => b.lane)).toEqual([0, 1, 0]);
+  });
+
+  it('одна смена — одна отметка в день начала, назавтра только хвост; край месяца тоже', () => {
+    const r = row([sh('p1', '2026-11-30T08:00', '2026-12-01T08:00'), sh('p1', '2026-12-04T08:00', '2026-12-05T08:00')]);
+    expect(r.cells.flatMap((c, i) => c.starts.map(() => i))).toEqual([3]);
+    expect(r.cells.flatMap((c, i) => c.tails.map(() => i))).toEqual([0, 4]);
+  });
+
+  it('день, ночь, сутки', () => {
+    const k = (a: string, b: string) => kindOf({ startsAt: iso(a), endsAt: iso(b) });
+    expect([k('2026-12-10T08:00', '2026-12-10T20:00'), k('2026-12-10T16:00', '2026-12-11T00:00'), k('2026-12-10T08:00', '2026-12-10T16:30')]).toEqual(['day', 'day', 'day']);
+    expect([k('2026-12-10T20:00', '2026-12-11T08:00'), k('2026-12-10T00:00', '2026-12-10T08:00')]).toEqual(['night', 'night']);
+    expect(k('2026-12-10T08:00', '2026-12-11T08:00')).toBe('full');
+  });
+
+  it('короткой полосе дают место под слово, у края месяца — слева; дни отсутствия те же', () => {
+    const r = rowOf(p1, { shifts: [], away: [off('p1', '2026-12-05', '2026-12-05'), off('p1', '2026-12-07', '2026-12-07'), off('p1', '2026-12-31', '2026-12-31')] }, december, { sick: 3 });
+    expect(r.bars).toMatchObject([{ from: 4, to: 4, a: 4, b: 6, lane: 0 }, { from: 6, a: 6, b: 8, lane: 1 }, { from: 30, to: 30, a: 28, b: 30, lane: 0 }]);
+    expect(r.awayDays).toBe(3);
   });
 
   it('запись часов', () => expect([0, 720, 450, 440].map(hours)).toEqual(['0', '12', '7,5', '7:20']));
@@ -66,6 +85,18 @@ describe('строки календаря', () => {
     const d: Data = { ...data, away: [off('a', '2026-12-17', '2026-12-17')],
       shifts: [sh('a', '2026-12-16T08:00', '2026-12-16T20:00'), sh('a', '2026-12-17T08:00', '2026-12-17T20:00'), sh('old', '2026-12-18T08:00', '2026-12-18T20:00'), sh('b', '2026-12-19T08:00', '2026-12-19T20:00', 's2')] };
     expect(emptyDays(rowsOf(d, week, 's1', me), 's1', d, week, midnight('2026-12-16')).map((x) => x.n)).toEqual([17, 18, 19, 20]);
+  });
+});
+
+describe('какая служба открыта сразу', () => {
+  const list = [service('s1'), service('s2'), service('s3')];
+  const mine = (...m: [string, 'worker' | 'master' | 'chief'][]) => ownService(list, { memberships: m.map(([serviceId, position]) => ({ serviceId, serviceName: '', position })) } as Me);
+  it('своя; из нескольких — где начальник или мастер; своей нет — все', () => {
+    expect([mine(['s2', 'worker']), mine(['s3', 'worker'], ['s2', 'worker']), mine(['s1', 'worker'], ['s3', 'chief']), mine(), mine(['чужая', 'chief'])]).toEqual(['s2', 's2', 's3', '', '']);
+  });
+  it('кадровик ведёт график всех: открыты все службы, даже если сам числится в одной; руководителю — его', () => {
+    const as = (position: 'worker' | 'chief') => ownService(list, { memberships: [{ serviceId: 's2', serviceName: '', position }] } as Me, true);
+    expect([as('worker'), as('chief')]).toEqual(['', 's2']);
   });
 });
 

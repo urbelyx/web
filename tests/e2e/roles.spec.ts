@@ -80,8 +80,7 @@ test('пустой график пугает только там, где зая�
   const warn = page.getByText('будут ждать в «Нужен человек»');
   await expect(warn).toBeVisible();
   await page.getByLabel('Служба').selectOption({ label: 'ЖЭУ № 1' });
-  await expect(page.getByText('раздаёт мастер')).toBeVisible();
+  await expect(warn).toHaveCount(0);
   await page.getByLabel('Служба').selectOption({ label: 'Подъезды' });
-  await expect(page.getByText('назначают вручную')).toBeVisible();
   await expect(warn).toHaveCount(0);
 });
