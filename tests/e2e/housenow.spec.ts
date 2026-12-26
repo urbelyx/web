@@ -66,7 +66,7 @@ test('новая заявка: видно ещё до записи, можно �
 test('заявки ещё нет в списке: открывается она, а не чужая; не открылась — так и сказано', async ({ page }) => {
   await open(page, () => FULL);
   let ok = false;
-  await page.route('**/api/tasks/t77', (r) => (ok ? r.fulfill({ json: { ...TASKS[0], id: 't77', number: 1477, emergencyGroup: null, title: 'Не горит лампа в подъезде' } }) : r.fulfill({ status: 404, json: { code: 'not_found', message: 'Заявка не найдена' } })));
+  await page.route('**/api/tasks/t77', (r) => (ok ? r.fulfill({ json: { ...TASKS[0], id: 't77', number: 1477, emergencyGroup: null, emergency: false, title: 'Не горит лампа в подъезде' } }) : r.fulfill({ status: 404, json: { code: 'not_found', message: 'Заявка не найдена' } })));
   await block(page).getByRole('button', { name: 'Показать все 5' }).click();
   const lamp = block(page).getByRole('button', { name: 'Не горит лампа' });
   await lamp.click();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { duration, flat, plural } from './format';
-import { acceptOrder, firstTab, gaps, inTab, lastCall, makeNames, OTHER_UNIT, reasonText, sameHouse, sortTasks, tabsFor } from './model';
+import { acceptOrder, firstTab, gaps, inTab, isEmergency, lastCall, makeNames, OTHER_UNIT, reasonText, sameHouse, sortTasks, tabsFor } from './model';
 import { min, NOW, task } from './fixtures';
 
 describe('вкладки', () => {
@@ -51,9 +51,23 @@ describe('порядок', () => {
       task({ id: 'calm-new', receivedAt: min(-5) }),
       task({ id: 'soon', dueAt: min(30) }),
       task({ id: 'late', dueAt: min(-1) }),
-      task({ id: 'emg', emergencyGroup: 'g1' }),
+      task({ id: 'emg', emergencyGroup: 'g1', emergency: true }),
     ];
     expect(sortTasks(list, NOW).map((t) => t.id)).toEqual(['emg', 'late', 'soon', 'calm-new', 'calm-old']);
+  });
+});
+
+describe('после «Авария устранена»', () => {
+  // Пометки остаются историей; авария ли сейчас — решает ядро.
+  const over = task({ id: 'over', hazard: 'gas', emergencyGroup: 'g1', emergency: false });
+  it('не во вкладке «Аварии» и не впереди: дальше обычная заявка', () => {
+    expect(isEmergency(over)).toBe(false);
+    expect(inTab('emg', over, NOW)).toBe(false);
+    expect(inTab('all', over, NOW)).toBe(true);
+    expect(sortTasks([over, task({ id: 'late', dueAt: min(-1) }), task({ id: 'emg', hazard: 'gas', emergency: true })], NOW).map((t) => t.id)).toEqual(['emg', 'late', 'over']);
+  });
+  it('закрытая аварией не бывает', () => {
+    expect(isEmergency(task({ id: 'x', emergency: true, status: 'closed' }))).toBe(false);
   });
 });
 
@@ -107,7 +121,7 @@ describe('уточнение', () => {
 describe('приёмка', () => {
   it('сверху авария, затем кто ждёт дольше, без времени — в конце', () => {
     const list = [task({ id: 'c', status: 'done', doneAt: null }), task({ id: 'a', status: 'done', doneAt: min(-10) }), task({ id: 'b', status: 'done', doneAt: min(-500) }),
-      task({ id: 'd', status: 'done', doneAt: min(-1), emergencyGroup: 'g' })];
+      task({ id: 'd', status: 'done', doneAt: min(-1), emergencyGroup: 'g', emergency: true })];
     expect(acceptOrder(list).map((t) => t.id)).toEqual(['d', 'b', 'a', 'c']);
   });
 });

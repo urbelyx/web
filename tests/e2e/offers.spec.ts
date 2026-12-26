@@ -6,7 +6,7 @@ import { mockAdmin } from './mockAdmin';
 const iso = (m: number) => new Date(Date.now() + m * 60000).toISOString();
 const base = { orgId: 'o', number: 1401, version: 1, workTypeId: 'w1', title: 'Нет горячей воды', serviceId: 's1', status: 'new', dueAt: iso(400), description: null,
   source: { kind: 'call', externalId: null }, address: { text: 'ул. Учебная, 5', houseId: 'h1', premise: 'кв. 3', entrance: null }, applicantPhone: null, assigneeId: null,
-  needsAttention: false, attentionReason: null, quiet: false, escalationLevel: 0, escalatedAt: null, receivedAt: iso(-9), createdAt: iso(-9), emergencyGroup: null, complexity: 2, complexityManual: false };
+  needsAttention: false, attentionReason: null, quiet: false, escalationLevel: 0, escalatedAt: null, receivedAt: iso(-9), createdAt: iso(-9), emergencyGroup: null, emergency: false, complexity: 2, complexityManual: false };
 const OFFERED = { ...base, id: 'o1', dispatch: { state: 'offering', waitingUntil: null, reason: null, pending: 1 } };
 const WAITING = { ...base, id: 'o2', number: 1402, address: { ...base.address, text: 'ул. Учебная, 6' }, dispatch: { state: 'waiting_shift', waitingUntil: iso(180), reason: null, pending: 0 } };
 

@@ -6,7 +6,7 @@ const at = (m: number) => new Date(now + m * 60000).toISOString();
 const S = { jeu1: 's1', jeu2: 's2', avar: 's3', disp: 's0' };
 const base = { orgId: 'o', description: null, source: { kind: 'call', externalId: null }, assigneeId: null, needsAttention: false,
   attentionReason: null as string | null, quiet: false, escalationLevel: 0, escalatedAt: null, startedAt: null, externalDueAt: null,
-  emergencyGroup: null, externalState: null, resultNote: null, closedAt: null, resolution: null, cancelReason: null,
+  emergencyGroup: null, emergency: false, externalState: null, resultNote: null, closedAt: null, resolution: null, cancelReason: null,
   returnReason: null, transferReason: null, version: 1 };
 function t(i: number, over: Record<string, unknown>) {
   return { ...base, id: `t${i}`, number: 1400 + i, workTypeId: 'w1', title: 'Нет горячей воды', serviceId: S.jeu1, status: 'new', dueAt: at(400 - i * 7),
@@ -14,8 +14,8 @@ function t(i: number, over: Record<string, unknown>) {
     applicantPhone: `+7 900 000-00-${String(i).padStart(2, '0')}`, receivedAt: at(-i * 9), createdAt: at(-i * 9), ...over };
 }
 export const TASKS = [
-  t(1, { emergencyGroup: 'g', escalationLevel: 2, address: { text: 'ул. Учебная, 12', houseId: 'h12', premise: 'кв. 31', entrance: null } }),
-  t(2, { emergencyGroup: 'g', address: { text: 'ул. Учебная, 12', houseId: 'h12', premise: 'кв. 8', entrance: null } }),
+  t(1, { emergencyGroup: 'g', emergency: true, escalationLevel: 2, address: { text: 'ул. Учебная, 12', houseId: 'h12', premise: 'кв. 31', entrance: null } }),
+  t(2, { emergencyGroup: 'g', emergency: true, address: { text: 'ул. Учебная, 12', houseId: 'h12', premise: 'кв. 8', entrance: null } }),
   t(3, { workTypeId: null, title: 'шумит в подвале, капает', serviceId: S.disp, needsAttention: true, attentionReason: 'unknown_topic',
     description: 'В подвале что-то шумит и капает второй день, запах сырости. Просим прислать кого-нибудь посмотреть до вечера.' }),
   t(4, { needsAttention: true, attentionReason: 'no_one_on_duty', serviceId: S.avar, workTypeId: 'w3', title: 'Течь' }),
@@ -70,7 +70,7 @@ export interface Mock {
 }
 
 function addTask(m: Mock, b: Record<string, unknown>) {
-  const x = { ...TASKS[0]!, ...b, id: 't99', number: 1499, status: 'new', emergencyGroup: null, escalationLevel: 0, version: 1, receivedAt: new Date().toISOString() };
+  const x = { ...TASKS[0]!, ...b, id: 't99', number: 1499, status: 'new', emergencyGroup: null, emergency: false, escalationLevel: 0, version: 1, receivedAt: new Date().toISOString() };
   m.tasks.push(x as (typeof TASKS)[number]);
   return x;
 }

@@ -4408,7 +4408,7 @@ export interface components {
             items: components["schemas"]["SessionInfo"][];
         };
         /**
-         * @description emergency — авария или опасность; raised — поднята выше по срокам; normal — обычная
+         * @description emergency — авария или опасность сейчас (устранённая не считается); raised — поднята выше по срокам; normal — обычная
          * @enum {string}
          */
         Urgency: "emergency" | "raised" | "normal";
@@ -5627,9 +5627,15 @@ export interface components {
              */
             receivedAt: string;
             /**
+             * @description По заявке сейчас идёт авария или есть подозрение на неё. Только по этому полю заявку показывают аварией: `emergencyGroup` и `hazard`
+             *     остаются и после «Авария устранена», это история. Устранили все опасности заявки — false, ремонт идёт обычной заявкой; остаётся
+             *     хоть одна — true. Сданная работа остаётся аварией, пока человек не решил, что опасности нет
+             */
+            emergency: boolean;
+            /**
              * @description «Возможная авария»: по одному дому за короткое время пришло много обращений из любых источников
              *     (порог и окно — настройки организации). Задачи группы помечены одним номером и поднимаются срочно
-             *     (не ниже начальника службы). Каждое обращение остаётся своей задачей
+             *     (не ниже начальника службы). Каждое обращение остаётся своей задачей. Идёт ли авария сейчас — `emergency`
              */
             emergencyGroup?: components["schemas"]["Id"] | null;
             /**
@@ -5658,7 +5664,7 @@ export interface components {
             returnReason?: string | null;
             /** @description Почему последний раз передали в другую службу */
             transferReason?: string | null;
-            /** @description Самая страшная опасность заявки. По ней идёт аварийный сигнал, даже если тема не распознана. Все — `GET /tasks/{taskId}/dangers` */
+            /** @description Самая страшная опасность заявки, в том числе уже устранённая (идёт ли сейчас — `emergency`). Все — `GET /tasks/{taskId}/dangers` */
             hazard?: components["schemas"]["DangerKindCode"] | null;
             /** @description Аварию подтвердил человек (`POST /signals/{id}/confirm`) */
             emergencyConfirmed?: boolean;
@@ -5888,7 +5894,7 @@ export interface components {
             status: components["schemas"]["TaskStatus"];
             /** Format: date-time */
             dueAt: string;
-            /** @description Пометка «возможная авария» */
+            /** @description Авария или подозрение на неё сейчас, как `Task.emergency` */
             emergency: boolean;
         };
         Handover: {
@@ -7785,7 +7791,7 @@ export interface components {
             startedAt: string | null;
             /** Format: date-time */
             receivedAt: string;
-            /** @description Авария или подозрение на неё */
+            /** @description Авария или подозрение на неё сейчас, как `Task.emergency` */
             emergency: boolean;
             /** @description Аварию подтвердил человек */
             emergencyConfirmed: boolean;
@@ -11006,7 +11012,7 @@ export interface operations {
                  *     Только задачи, которые сотрудник и так видит по праву tasks.view. Работник до взятия видит краткий вид — `GET /me/offers`
                  */
                 available?: boolean;
-                /** @description created — новые сверху (по умолчанию). due — срочные сверху: «возможная авария», затем по сроку */
+                /** @description created — новые сверху (по умолчанию). due — срочные сверху: идущая авария (`Task.emergency`), затем по сроку */
                 sort?: "created" | "due";
                 /** @description Только задачи, где программа не уверена */
                 needsAttention?: boolean;
@@ -11016,7 +11022,7 @@ export interface operations {
                 escalated?: boolean;
                 /** @description Как закрыты без выезда; `repair` — только закрытые обычным порядком (выполненная работа) */
                 resolution?: "consultation" | "solved_by_phone" | "contacts_given" | "passed_to_partner" | "repair";
-                /** @description Только открытые задачи с пометкой «возможная авария» */
+                /** @description Только открытые задачи, по которым авария идёт сейчас (`Task.emergency`); false — остальные */
                 emergency?: boolean;
             };
             header?: never;

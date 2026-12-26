@@ -51,7 +51,7 @@ test('начальник: без выезда и отмена есть, пере
 
 test('начальник указывает вид работ: заявка остаётся в своей службе, чужая работа остановлена', async ({ page }) => {
   const m = await enter(page, 'chief', CHIEF);
-  Object.assign(m.tasks.find((t) => t.id === 't1')!, { workTypeId: null, needsAttention: true, emergencyGroup: null, attentionReason: 'unknown_topic' });
+  Object.assign(m.tasks.find((t) => t.id === 't1')!, { workTypeId: null, needsAttention: true, emergencyGroup: null, emergency: false, attentionReason: 'unknown_topic' });
   await page.reload();
   await page.getByRole('tab', { name: /Нужен человек/ }).click();
   await page.locator('tr[data-id="t1"]').click();

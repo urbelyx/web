@@ -5,7 +5,7 @@ import type { Can } from '../../app/rights';
 import { useLoad } from '../../app/useLoad';
 import { useRun } from '../tasks/actions/useRun';
 import { when } from '../tasks/format';
-import { isOpen, needsPerson } from '../tasks/model';
+import { isEmergency, isOpen, needsPerson } from '../tasks/model';
 import { Buttons } from './Buttons';
 import { Dangers } from './Dangers';
 import { dangerText, kindClass, kindText } from './texts';
@@ -65,7 +65,7 @@ export function CardSignals({ t, can, at, onDone }: { t: Task; can: Can; at: num
   const free = data.data !== null && !list.some((s) => s.kind === 'unclassified');
   return (
     <div className="cardsig">
-      {t.hazard && isOpen(t) && !list.some((s) => s.dangers?.length) && !shared?.dangers?.length && <Named taskId={t.id} />}
+      {t.hazard && isEmergency(t) && !list.some((s) => s.dangers?.length) && !shared?.dangers?.length && <Named taskId={t.id} />}
       {list.map((s) => (
         <section key={s.id} aria-label={`Сигнал: ${kindText(s)}`}>
           <span className={`badge ${kindClass(s.kind)}`}>{kindText(s)}</span>

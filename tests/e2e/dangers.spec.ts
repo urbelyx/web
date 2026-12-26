@@ -107,3 +107,22 @@ test('без права на аварию и для общего счёта об
   await expect(page.getByText('Опасность: газ (подвал)')).toBeVisible();
   await expect(box(page)).toHaveCount(0);
 });
+
+test('«Авария устранена»: заявка уходит из аварий и дальше идёт обычной', async ({ page }) => {
+  const m = await mockCore(page);
+  await mockSignals(page, []);
+  await page.setViewportSize({ width: 1512, height: 1000 });
+  // Ядро: у первой заявки аварию устранили (пометки остались историей), у второй авария идёт.
+  Object.assign(m.tasks.find((t) => t.id === 't1')!, { hazard: 'gas', emergencyGroup: 'g1', emergency: false, escalationLevel: 0 });
+  await page.goto('/');
+  await page.getByRole('tab', { name: /Аварии/ }).click();
+  await expect(page.locator('tr[data-id="t2"]')).toBeVisible();
+  await expect(page.locator('tr[data-id="t1"]')).toHaveCount(0);
+  await page.getByRole('tab', { name: /^Все/ }).click();
+  await expect(page.locator('tr[data-id="t1"]').getByText('Новая')).toBeVisible();
+  await page.locator('tr[data-id="t1"]').click();
+  const open = page.getByLabel('Карточка заявки');
+  await expect(open.getByText('№1401')).toBeVisible();
+  await expect(open.getByText(/авария/i)).toHaveCount(0);
+  await expect(open.getByText(/опасность/i)).toHaveCount(0);
+});
