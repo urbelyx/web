@@ -10,7 +10,7 @@ async function enter(page: Page, scope = 'service'): Promise<Mock> {
   const m = await mockCore(page);
   m.tasks = m.tasks.filter((t) => ['t5', 't6', 't10', 't11'].includes(t.id)).map((t) => ({ ...t, serviceId: 's1' }));
   await page.route('**/api/me', (r) => r.fulfill({ json: { userId: 'u', orgId: 'o', name: 'Проверка', roles: ['master'],
-    grants: ['tasks.view', 'tasks.assign', 'people.view', 'services.view'].map((permission) => ({ permission, scope })), memberships: [{ serviceId: 's1', serviceName: 'ЖЭУ № 1', position: 'master' }] } }));
+    grants: ['tasks.view', 'tasks.assign', 'people.view', 'services.view'].map((permission) => ({ permission, scope, ...(scope === 'service' && { serviceIds: ['s1'] }) })), memberships: [{ serviceId: 's1', serviceName: 'ЖЭУ № 1', position: 'master' }] } }));
   await page.setViewportSize({ width: 1366, height: 900 });
   await page.goto('/');
   await page.getByRole('tab', { name: /^Все/ }).click();
