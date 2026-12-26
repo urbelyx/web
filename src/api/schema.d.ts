@@ -1746,6 +1746,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tasks/{taskId}/wait": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Отложить заявку: причина и день возврата
+         * @description Назначенная или начатая заявка (иначе 409 `bad_status`); начинать работу ради этого не нужно. Повторный вызов
+         *     продлевает или исправляет: прежняя запись остаётся в истории, те же причина, день и слова ничего не меняют.
+         *     Свою заявку откладывает исполнитель, в своей службе — мастер, начальник и его заместитель. Диспетчер — нет (403).
+         *     Дальше 30 дней — только начальник службы или заместитель, иначе 403 `wait_too_long`. День раньше завтрашнего — 400.
+         *     По заявке идёт авария — 409 `emergency_active`. Если опасность названа в самом `note`, заявка не откладывается:
+         *     слова сохраняются записью к заявке, уходит сигнал об аварии, в ответе `wait` пуст.
+         *     Ожидание кончается: «Продолжить» (DELETE), начало или сдача работы, закрытие, отмена, другой исполнитель или служба,
+         *     появление опасности и утро дня возврата. В этот день исполнитель получает уведомление; если он отсутствует, отключён
+         *     или больше не в службе, у заявки появляется `needsAttention` с причиной `wait_over`.
+         */
+        post: operations["setTaskWait"];
+        /**
+         * Продолжить: снять ожидание раньше дня возврата
+         * @description Те же люди, что могут отложить. Заявка уже не ждёт — не ошибка, вернётся как есть.
+         */
+        delete: operations["endTaskWait"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tasks/{taskId}/resolve": {
         parameters: {
             query?: never;
@@ -5430,6 +5462,39 @@ export interface components {
             pending: number;
         };
         /**
+         * @description От чего зависит продолжение. resident — не открыли или житель просит позже; material — нет материала или техники;
+         *     other_service — нужна ещё одна служба; contractor — нужен подрядчик; shutdown — нужно отключить стояк или ждать погоды;
+         *     decision — нужны деньги или решение руководства; no_time — не успели, сняли на срочную работу
+         * @enum {string}
+         */
+        TaskWaitReason: "resident" | "material" | "other_service" | "contractor" | "shutdown" | "decision" | "no_time";
+        /**
+         * @description Действующее ожидание. Срок заявки (`dueAt`) оно не двигает: просроченная заявка остаётся просроченной.
+         *     Напоминания и подъём по срокам идут как без него
+         */
+        TaskWait: {
+            reason: components["schemas"]["TaskWaitReason"];
+            /**
+             * Format: date
+             * @description День возврата по времени организации. Утром этого дня ожидание кончается само
+             */
+            until: string;
+            /** @description Чего именно ждём: «насос», «ключи от подвала» */
+            note: string | null;
+            /**
+             * Format: date-time
+             * @description С какого времени заявка ждёт без перерыва. Продление его не меняет
+             */
+            since: string;
+            /** @description Кто поставил нынешний день возврата */
+            by: {
+                id: components["schemas"]["Id"];
+                name: string;
+            };
+        };
+        /** @description Чего ждёт заявка (`POST /tasks/{taskId}/wait`); пусто — не ждёт */
+        TaskWaitOrNull: components["schemas"]["TaskWait"] | null;
+        /**
          * @description `cutoff` — приостановить (отключить), `restore` — возобновить (подключить)
          * @enum {string}
          */
@@ -5576,6 +5641,7 @@ export interface components {
              *     work_conflict — на этот вид работ действуют равные договорённости с разными исполнителями, решает диспетчер;
              *     call_mismatch — внешняя система исправила запись звонка, а программа исправление не приняла: сверьте заявку с записью
              *     (непринятые слова — в ходе заявки); снимается правкой заявки или когда исправление принято;
+             *     wait_over — пришёл день возврата (`wait`), а исполнителя нет: отдайте заявку другому;
              *     при подборе исполнителя — причина из `DispatchReason` (например, no_specialty, not_accepted)
              */
             attentionReason?: string | null;
@@ -5611,6 +5677,7 @@ export interface components {
              * @description Когда взяли в работу
              */
             startedAt?: string | null;
+            wait?: components["schemas"]["TaskWaitOrNull"];
             /**
              * Format: date-time
              * @description Срок по виду работ
@@ -5723,6 +5790,8 @@ export interface components {
             new: number;
             /** @description Открытые, поднятые выше по срокам (escalation_level > 0); столько же, сколько `GET /tasks?escalated=true` */
             escalated: number;
+            /** @description Отложенные (`wait`). Они же входят в open, inProgress и overdue */
+            waiting: number;
         };
         Workload: {
             items: {
@@ -5736,10 +5805,13 @@ export interface components {
                 absenceKind?: components["schemas"]["AbsenceKind"];
                 /** @description Начальник отметил «не на связи» (такой сотрудник тоже absent) */
                 offline?: boolean;
-                /** @description Открытые задачи (назначена и в работе) */
+                /** @description Назначенные и начатые, которые можно делать сейчас. Отложенных здесь нет, они в waiting */
                 open: number;
+                /** @description Из них начатые */
                 inProgress: number;
-                /** @description Открытые задачи сотрудника с прошедшим сроком */
+                /** @description Отложенные (`Task.wait`) */
+                waiting: number;
+                /** @description Назначенные и начатые с прошедшим сроком, вместе с отложенными */
                 overdue?: number;
                 /** @description Выполненные, ждут проверки начальником */
                 review?: number;
@@ -5774,7 +5846,8 @@ export interface components {
              *     triage, triage_release (взяли на разбор, вернули), signal_accepted, signal_released, signal_handover (сигнал приняли,
              *     передали, передан со сменой), emergency_confirmed, emergency_dismissed (не авария),
              *     emergency_resolved (авария устранена), danger_resolved и danger_dismissed (устранена или снята одна из опасностей, авария идёт),
-             *     dangers_merged (человек решил, что опасность одна), danger_split (что их несколько)
+             *     dangers_merged (человек решил, что опасность одна), danger_split (что их несколько),
+             *     wait (отложили: причина и день возврата), wait_ended (ожидание кончилось само или нажали «Продолжить»)
              */
             action: string;
             /** @description Кто сделал; пусто — программа (приём звонка, подъём по сроку) */
@@ -5792,7 +5865,8 @@ export interface components {
             people?: string[];
             /**
              * @description Для передачи (transfer, handover_*) — причина словами: передачи, отказа или решения диспетчера.
-             *     Для offer_declined (`DeclineReason`), dispatch_alerted (`DispatchReason`) и offers_closed — код причины
+             *     Для offer_declined (`DeclineReason`), dispatch_alerted (`DispatchReason`) и offers_closed — код причины.
+             *     Для wait — `TaskWaitReason`; для wait_ended — returned (нажали «Продолжить»), expired (пришёл день), danger (авария)
              */
             reason?: string | null;
             /**
@@ -5800,6 +5874,11 @@ export interface components {
              * @description Начало смены — для dispatch_waiting
              */
             until?: string | null;
+            /**
+             * Format: date
+             * @description День возврата — для wait
+             */
+            waitUntil?: string | null;
             /** @description Для edit — что исправили. У описания from и to пустые (текст в журнал не пишется) */
             changes?: {
                 /** @enum {string} */
@@ -5846,6 +5925,17 @@ export interface components {
         };
         /** @description Версия задачи, которую видел человек (`Task.version`). Не совпала — 409 `stale_version` */
         ExpectedVersion: number;
+        TaskWaitInput: {
+            reason: components["schemas"]["TaskWaitReason"];
+            /**
+             * Format: date
+             * @description День возврата: не раньше завтра по времени организации
+             */
+            until: string;
+            /** @description Чего именно ждём. Необязательно */
+            note?: string;
+            expectedVersion?: components["schemas"]["ExpectedVersion"];
+        };
         TaskResolve: {
             /** @enum {string} */
             kind: "consultation" | "solved_by_phone";
@@ -11018,6 +11108,8 @@ export interface operations {
                 needsAttention?: boolean;
                 /** @description Только задачи, где житель написал и ему ещё не ответили (и не отметили прочитанным) */
                 residentWaiting?: boolean;
+                /** @description Только отложенные — с действующим ожиданием (`Task.wait`) */
+                waiting?: boolean;
                 /** @description Только задачи, поднятые выше (просрочены или не взяты вовремя) */
                 escalated?: boolean;
                 /** @description Как закрыты без выезда; `repair` — только закрытые обычным порядком (выполненная работа) */
@@ -11278,6 +11370,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TaskNote"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    setTaskWait: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskWaitInput"];
+            };
+        };
+        responses: {
+            /** @description Заявка после действия */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    endTaskWait: {
+        parameters: {
+            query?: {
+                /** @description Версия заявки, которую видел человек. Не совпала — 409 `stale_version` */
+                expectedVersion?: number;
+            };
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Заявка после действия */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
                 };
             };
             400: components["responses"]["BadRequest"];

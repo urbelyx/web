@@ -1,6 +1,7 @@
 import type { Task } from '../../../api/types';
 import { duration, when } from '../format';
 import { clarification, described, isActive, minutesLeft, OTHER_UNIT, RESOLUTION, SOURCE, UP, type Names } from '../model';
+import { waitLine } from '../wait';
 
 // Телефон службы («Позвонить в ЖЭУ»).
 const phoneOf = (t: Task): string => t.servicePhone ?? '';
@@ -31,6 +32,7 @@ export function Facts({ t, names, now }: { t: Task; names: Names; now: number })
         {t.escalationLevel > 0 && isActive(t) && <><br /><span className="dim">{UP[t.escalationLevel]}{t.escalatedAt ? ` в ${when(t.escalatedAt, now)}` : ''}</span></>}
         {ext && <><br /><span className="dim">в СТЭК: {ext}</span></>}
       </dd>
+      {t.wait && <><dt>Ожидание</dt><dd>{waitLine(t)}{t.wait.note && `: ${t.wait.note}`}<br /><span className="dim">с {when(t.wait.since, now)}, {t.wait.by.name}</span></dd></>}
       {t.resolution && t.resolution !== 'outage' && <><dt>Без выезда</dt><dd>{RESOLUTION[t.resolution] ?? 'другой результат'}{t.referral && <Given h={t.referral} now={now} />}</dd></>}
       {t.externalRoute && <><dt>В СТЭК передали</dt><dd>{t.externalRoute}</dd></>}
       {t.cancelReason && t.status === 'cancelled' && <><dt>Почему отменена</dt><dd>{t.cancelReason}</dd></>}

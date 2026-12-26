@@ -4,6 +4,7 @@ import type { Task, TaskHistoryItem } from '../../../api/types';
 import { when } from '../format';
 import { declinedText } from '../dispatch';
 import { reasonText, UP, type Names } from '../model';
+import { WAIT_ENDED, waitText } from '../wait';
 import { Times } from './Facts';
 
 const ACTION: Record<string, string> = {
@@ -46,6 +47,8 @@ const SERVICE = new Set(['transfer', 'classify', 'handover_request', 'handover_d
 function text(h: TaskHistoryItem, now: number): string {
   const line = dispatchLine(h, now);
   if (line) return line;
+  if (h.action === 'wait') return `Отложена: ${waitText(h.reason, h.waitUntil)}`;
+  if (h.action === 'wait_ended') return WAIT_ENDED[h.reason ?? ''] ?? 'Больше не ждёт';
   if (h.action === 'escalate') return h.level && UP[h.level] ? `Не взяли вовремя, ${UP[h.level]}` : ACTION.escalate!;
   if (h.action === 'edit' && h.changes?.length) {
     const parts = h.changes.map((c) => (c.field === 'description' ? 'описание' : c.from && c.to ? `адрес: ${c.from} → ${c.to}` : 'адрес'));

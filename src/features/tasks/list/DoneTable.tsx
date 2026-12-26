@@ -27,7 +27,7 @@ function DoneRow({ t, st, own, on, onPick }: RowProps) {
 
 /** Отдельный список: работы сданы и ждут приёмки. Сверху возможные аварии, затем кто ждёт дольше. */
 export function DoneTable({ st, can, selId, onPick }: { st: TasksState; can: Can; selId: string | null; onPick: (id: string) => void }) {
-  const filtered = st.q || st.filters.unit || st.filters.service || st.filters.who || st.filters.source || st.filters.gap;
+  const filtered = st.q || st.filters.unit || st.filters.service || st.filters.who || st.filters.source || st.filters.gap || st.filters.wait;
   const first = st.tasks.loading && !st.tasks.data;
   return (
     <table aria-label="Работы, ожидающие приёмки">

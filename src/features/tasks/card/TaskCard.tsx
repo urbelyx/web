@@ -3,6 +3,7 @@ import type { Task } from '../../../api/types';
 import type { Can } from '../../../app/rights';
 import { flat, when } from '../format';
 import { isEmergency, isOpen, SOURCE, STATUS } from '../model';
+import { waitLine } from '../wait';
 import { StateBadge } from '../list/Row';
 import type { TasksState } from '../useTasks';
 import { Actions } from './Actions';
@@ -58,7 +59,7 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload, re
             : <h2>{addr}{can.task('tasks.assign', t) && !['closed', 'cancelled', 'done'].includes(t.status) && <button className="lnk fix" onClick={() => { setFixed(''); setEditing(true); }}>Исправить</button>}</h2>}
           {fixed && !editing && <div className="ok" role="status">{fixed}</div>}
           {t.applicantPhone && <Phone phone={t.applicantPhone} />}
-          <StateBadge t={t} />{isEmergency(t) && <> <span className={`badge ${STATUS[t.status][1]}`}>{STATUS[t.status][0]}</span></>}
+          <StateBadge t={t} />{isEmergency(t) && <> <span className={`badge ${STATUS[t.status][1]}`}>{STATUS[t.status][0]}</span></>}{t.wait && <> <span className="badge b-asg">{waitLine(t)}</span></>}
           <div className={`q ${full ? 'full' : ''}`}>{text}</div>
           {text.length > 220 && !full && <button className="lnk more" onClick={() => setFull(true)}>Показать полностью</button>}
           <CardSignals t={t} can={can} at={st.tasks.at} onDone={onReload} />

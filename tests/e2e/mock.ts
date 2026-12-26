@@ -7,7 +7,7 @@ const S = { jeu1: 's1', jeu2: 's2', avar: 's3', disp: 's0' };
 const base = { orgId: 'o', description: null, source: { kind: 'call', externalId: null }, assigneeId: null, needsAttention: false,
   attentionReason: null as string | null, quiet: false, escalationLevel: 0, escalatedAt: null, startedAt: null, externalDueAt: null,
   emergencyGroup: null, emergency: false, externalState: null, resultNote: null, closedAt: null, resolution: null, cancelReason: null,
-  returnReason: null, transferReason: null, version: 1 };
+  returnReason: null, transferReason: null, wait: null, version: 1 };
 function t(i: number, over: Record<string, unknown>) {
   return { ...base, id: `t${i}`, number: 1400 + i, workTypeId: 'w1', title: 'Нет горячей воды', serviceId: S.jeu1, status: 'new', dueAt: at(400 - i * 7),
     address: { text: `ул. Учебная, ${i % 9 + 1}`, houseId: `h${i % 9}`, premise: `кв. ${i * 3}`, entrance: null },
@@ -37,6 +37,13 @@ const DIR = {
 const ME = { userId: 'u', orgId: 'o', name: 'Иванова Елена', roles: ['dispatcher'],
   grants: ['self.view', 'tasks.view', 'tasks.create', 'tasks.assign', 'tasks.handover', 'tasks.cancel', 'tasks.resolve', 'people.view', 'services.view'].map((p) => ({ permission: p, scope: 'org' })) };
 
+/** Отложить и продолжить. Названа опасность — ядро не откладывает. */
+function waitRoute(x: ReturnType<typeof t>, method: string, body: { reason: string; until: string; note?: string } | null) {
+  const wait = method === 'POST' && body && !/газ/.test(body.note ?? '')
+    ? { reason: body.reason, until: body.until, note: body.note ?? null, since: new Date().toISOString(), by: { id: 'u', name: 'Проверка' } } : null;
+  return Object.assign(x, { wait, version: x.version + 1 });
+}
+
 /** По адресу ничего не происходит. */
 export const QUIET_HOUSE = { complete: true, owner: { kind: 'own', partnerTitle: null }, outages: [], tasks: [], total: 0, today: { requests: 0, premises: 0 } };
 
@@ -48,8 +55,8 @@ function fixedRoute(path: string, opts: { stekDown?: boolean; bot?: 'gone' | 'de
   if (path === '/people') return ({ items: DIR.people });
   if (path === '/work-types') return ({ items: DIR.workTypes });
   if (path === '/tasks/workload') return ({ items: [
-      { personId: 'p2', name: 'Хасанов Т. М.', position: 'worker', onDuty: true, absent: false, open: 3, inProgress: 1 },
-      { personId: 'p1', name: 'Петров А. С.', position: 'worker', onDuty: false, absent: true, absenceKind: 'vacation', open: 8, inProgress: 0 }] });
+      { personId: 'p2', name: 'Хасанов Т. М.', position: 'worker', onDuty: true, absent: false, open: 3, inProgress: 1, waiting: 2 },
+      { personId: 'p1', name: 'Петров А. С.', position: 'worker', onDuty: false, absent: true, absenceKind: 'vacation', open: 8, inProgress: 0, waiting: 0 }] });
   if (path === '/integration/status') return ({ items: [{ connector: 'accounting', lastHeartbeatAt: at(-40), sourceReachable: !opts.stekDown,
       stale: !!opts.stekDown, streams: [{ stream: 'calls', lastReadAt: opts.stekDown ? '2026-12-11T04:20:00Z' : at(-1) }] },
       ...(opts.bot ? [{ connector: 'messenger', lastHeartbeatAt: opts.bot === 'gone' ? '2026-12-11T05:40:00Z' : new Date().toISOString(),
@@ -89,6 +96,8 @@ function panel034(m: Mock, route: Route, path: string, method: string): Promise<
       m.unread = m.unread.filter((u) => u.id !== close[1]);
       return route.fulfill({ status: 204 });
     }
+    const waitOf = /^\/tasks\/(t\d+)\/wait$/.exec(path);
+    if (waitOf) return json(waitRoute(m.tasks.find((y) => y.id === waitOf[1])!, method, route.request().postDataJSON?.()));
     const edit = /^\/tasks\/(t\d+)$/.exec(path);
     if (edit && method === 'PATCH') {
       const x = m.tasks.find((y) => y.id === edit[1])!;

@@ -3,10 +3,11 @@ import type { Task } from '../../api/types';
 import type { Can } from '../../app/rights';
 import { duration, flat, plural } from '../tasks/format';
 import { clarification, isEmergency, minutesLeft } from '../tasks/model';
+import { waitingToo, waitLine } from '../tasks/wait';
 import type { Away } from './away';
 import { useHandout, type Taker } from './useHandout';
 
-const label = (w: Taker) => [w.name, w.skills || 'специальность не указана', w.onDuty && 'на смене', `${w.open} ${plural(w.open, 'заявка', 'заявки', 'заявок')}`].filter(Boolean).join(' · ');
+const label = (w: Taker) => [w.name, w.skills || 'специальность не указана', w.onDuty && 'на смене', `${w.open} ${plural(w.open, 'заявка', 'заявки', 'заявок')}${waitingToo(w.waiting)}`].filter(Boolean).join(' · ');
 
 function Item({ t, now, takers, who, busy, onPick }: { t: Task; now: number; takers: Taker[] | null; who: string; busy: boolean; onPick: (who: string) => void }) {
   const left = minutesLeft(t, now);
@@ -15,7 +16,7 @@ function Item({ t, now, takers, who, busy, onPick }: { t: Task; now: number; tak
   const place = [t.address.text, flat(t.address.premise)].filter(Boolean).join(', ');
   return (
     <li>
-      <div><b>№{t.number}</b> {what}{isEmergency(t) && <span className="badge b-emg">Авария</span>}{t.status === 'in_progress' && <span className="badge b-work">Уже начата</span>}</div>
+      <div><b>№{t.number}</b> {what}{isEmergency(t) && <span className="badge b-emg">Авария</span>}{t.status === 'in_progress' && <span className="badge b-work">Уже начата</span>}{t.wait && <span className="badge b-asg">{waitLine(t)}</span>}</div>
       <div className="dim">{place || 'Адрес не указан'} · {left < 0 ? <span className="t-late">просрочена на {duration(left)}</span> : `осталось ${duration(left)}`}</div>
       {takers === null ? <p className="t-late">Список сотрудников не загрузился.</p>
         : !takers.length ? <p className="need">В службе «{t.serviceName}» сейчас некому отдать. Передайте заявку в другую службу из её карточки.</p>

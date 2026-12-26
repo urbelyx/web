@@ -3,6 +3,7 @@ import { errorText } from '../../../api/errors';
 import { reports, type TaskReport } from '../../../api/reports';
 import { useLoad } from '../../../app/useLoad';
 import { plural } from '../format';
+import { waitingToo } from '../wait';
 
 /** Повторная проверка: кто из сотрудников службы посмотрит работу отключённого. */
 export function Recheck({ r, busy, onSend, onBack }: { r: TaskReport; busy: boolean; onSend: (assigneeId: string, note: string) => void; onBack: () => void }) {
@@ -18,7 +19,7 @@ export function Recheck({ r, busy, onSend, onBack }: { r: TaskReport; busy: bool
     <div className="opts" role="radiogroup" aria-label="Кто проверит работу">
       {people.map((p) => <label key={p.personId}><input type="radio" name="recheck" checked={pick === p.personId} onChange={() => setPick(p.personId)} /> {p.name}
         {p.onDuty && <span className="duty">на смене</span>}{p.offline ? <span className="away">не на связи</span> : p.absent && <span className="away">отсутствует</span>}
-        <small>{p.open} {plural(p.open, 'заявка', 'заявки', 'заявок')}</small></label>)}
+        <small>{p.open} {plural(p.open, 'заявка', 'заявки', 'заявок')}{waitingToo(p.waiting)}</small></label>)}
     </div>
     <textarea rows={2} maxLength={500} placeholder="Что проверить, необязательно" aria-label="Что проверить" value={note} onChange={(e) => setNote(e.target.value)} />
     <p className="dim">Заявка останется открытой и перейдёт этому сотруднику. Отчёт и фото сохранятся.</p>

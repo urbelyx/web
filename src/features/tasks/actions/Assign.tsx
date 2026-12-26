@@ -7,10 +7,11 @@ import { awayText } from '../../away/away';
 import { POSITION } from '../../people/roles';
 import { plural } from '../format';
 import type { TasksState } from '../useTasks';
+import { waitingToo } from '../wait';
 import { actions } from './run';
 import { useRun } from './useRun';
 
-interface Worker { id: string; name: string; position?: string; onDuty: boolean | null; open: number; overdue?: number; away?: string }
+interface Worker { id: string; name: string; position?: string; onDuty: boolean | null; open: number; waiting?: number; overdue?: number; away?: string }
 
 // Нагрузку считает ядро (дежурные первыми). Если ядро её не отдало — сотрудники службы из справочника.
 function useWorkers(t: Task, st: TasksState): Worker[] | null {
@@ -18,9 +19,9 @@ function useWorkers(t: Task, st: TasksState): Worker[] | null {
   useEffect(() => {
     let live = true;
     const fallback = () => (st.dir.data?.people ?? []).filter((p) => p.active && p.memberships.some((m) => m.serviceId === t.serviceId))
-      .map((p) => ({ id: p.id, name: p.name, onDuty: null, open: st.all.filter((x) => x.assigneeId === p.id && (x.status === 'assigned' || x.status === 'in_progress')).length }));
+      .map((p) => ({ id: p.id, name: p.name, onDuty: null, open: st.all.filter((x) => x.assigneeId === p.id && !x.wait && (x.status === 'assigned' || x.status === 'in_progress')).length }));
     loadWorkload(t.serviceId).then(
-      (items) => { if (live) setList(items.map((w) => ({ id: w.personId, name: w.name, position: w.position, onDuty: w.onDuty, open: w.open, overdue: w.overdue,
+      (items) => { if (live) setList(items.map((w) => ({ id: w.personId, name: w.name, position: w.position, onDuty: w.onDuty, open: w.open, waiting: w.waiting, overdue: w.overdue,
         away: w.offline ? 'не на связи' : w.absent ? awayText(w.absenceKind, w.absentUntil) : undefined }))); },
       () => { if (live) setList(fallback()); },
     );
@@ -59,7 +60,7 @@ export function Assign({ t, st, onDone, onBack }: { t: Task; st: TasksState; onD
         {people.map((p) => (
           <label key={p.id}><input type="radio" name="who" disabled={p.id === t.assigneeId} checked={who === p.id} onChange={() => setWho(p.id)} /> <span className="who">{p.name}<small>{[skills(p), p.id === t.assigneeId && 'исполняет сейчас'].filter(Boolean).join(' · ')}</small></span>
             {p.onDuty && <span className="duty">на смене</span>}{p.away && <span className="away">{p.away}</span>}
-            <small>{p.open} {plural(p.open, 'заявка', 'заявки', 'заявок')}{p.overdue ? <span className="t-late">, просрочено {p.overdue}</span> : null}</small></label>
+            <small>{p.open} {plural(p.open, 'заявка', 'заявки', 'заявок')}{waitingToo(p.waiting)}{p.overdue ? <span className="t-late">, просрочено {p.overdue}</span> : null}</small></label>
         ))}
       </div>
       {r.error && <div className="note" role="alert">{r.error}</div>}

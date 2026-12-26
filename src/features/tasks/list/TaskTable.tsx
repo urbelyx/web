@@ -10,7 +10,7 @@ const SKELETON = Array.from({ length: 8 }, (_, i) => (
 ));
 
 function Empty({ st, cols }: { st: TasksState; cols: number }) {
-  const filtered = st.q || st.filters.unit || st.filters.service || st.filters.who || st.filters.source;
+  const filtered = st.q || st.filters.unit || st.filters.service || st.filters.who || st.filters.source || st.filters.gap || st.filters.wait;
   return (
     <tr><td colSpan={cols} style={{ height: 'auto' }}><div className="empty">
       {filtered ? <><b>По этим условиям заявок нет</b><button className="lnk" onClick={() => { st.setQ(''); st.setFilters(NO_FILTERS); }}>Сбросить поиск и фильтры</button></>

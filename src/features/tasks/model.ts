@@ -31,6 +31,7 @@ const REASON: Record<string, string> = {
   outage_check: 'Отключение?',
   outage_overdue: 'Ресурс дали?',
   call_mismatch: 'Сверьте с записью СТЭК',
+  wait_over: 'Пора вернуться, исполнителя нет',
 };
 export const reasonText = (code: string | null | undefined) => (code ? (REASON[code] ?? 'Нужен человек') : 'Нужен человек');
 

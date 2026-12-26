@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest';
+import type { Me } from '../../api/types';
+import { makeCan } from '../../app/rights';
+import { task } from './fixtures';
+import { canWait, dayAfter, waitingToo, waitLine, waitText } from './wait';
+
+const me = (scope: string, ...grants: string[]) => makeCan({ userId: 'u', grants: grants.map((permission) => ({ permission, scope })), memberships: [{ serviceId: 's-jeu1' }] } as unknown as Me);
+const wait = { reason: 'material', until: '2026-12-30', note: null, since: '2026-12-26T10:00:00Z', by: { id: 'u', name: 'П' } } as const;
+
+describe('ожидание', () => {
+  it('словами', () => {
+    expect(waitLine(task({ id: '1', wait }))).toBe('ждёт материал до 30.12');
+    expect(waitLine(task({ id: '1' }))).toBeNull();
+    expect(waitText('no_time', '2027-01-05')).toBe('отложена до 05.01');
+    expect([waitingToo(2), waitingToo(0), waitingToo(undefined)]).toEqual([', ждут 2', '', '']);
+    expect(dayAfter(1, new Date(2026, 11, 31, 23).getTime())).toBe('2027-01-01');
+  });
+  it('откладывает исполнитель свою, мастер и начальник в своей службе; диспетчер и чужая служба — нет', () => {
+    const mine = task({ id: '1', status: 'assigned', assigneeId: 'u' });
+    const other = task({ id: '2', status: 'in_progress', assigneeId: 'x' });
+    const worker = me('own', 'tasks.complete');
+    expect([canWait(mine, worker), canWait(other, worker)]).toEqual([true, false]);
+    expect(canWait(other, me('service', 'tasks.assign'))).toBe(true);
+    expect(canWait({ ...other, serviceId: 's-jeu2' }, me('service', 'tasks.assign'))).toBe(false);
+    expect(canWait(other, me('org', 'tasks.assign'))).toBe(false);
+  });
+  it('аварию, новую и сданную не откладывают', () => {
+    const chief = me('service', 'tasks.assign');
+    for (const over of [{ status: 'new' }, { status: 'done' }, { status: 'assigned', emergency: true }, { status: 'assigned', quiet: true }] as const) {
+      expect(canWait(task({ id: '1', assigneeId: 'x', ...over }), chief)).toBe(false);
+    }
+  });
+});

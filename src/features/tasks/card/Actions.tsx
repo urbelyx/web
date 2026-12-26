@@ -12,11 +12,12 @@ import { OutageCheck } from '../actions/OutageCheck';
 import { actions } from '../actions/run';
 import { AskTransfer } from '../actions/AskTransfer';
 import { canAsk, Transfer, transferTargets } from '../actions/Transfer';
+import { Wait, WaitButtons } from '../actions/Wait';
 import { useRun } from '../actions/useRun';
 import { isEmergency, isOpen } from '../model';
 import type { TasksState } from '../useTasks';
 
-type Mode = '' | 'assign' | 'cancel' | 'resolve' | 'referral' | 'transfer' | 'ask' | 'return' | 'complete';
+type Mode = '' | 'assign' | 'cancel' | 'resolve' | 'referral' | 'transfer' | 'ask' | 'return' | 'complete' | 'wait';
 interface Props { t: Task; st: TasksState; can: Can; onDone: (text: string) => void; onAsked: (text: string) => void }
 
 // Выполнена — подтвердить или вернуть. Права и состояние проверяет ядро; здесь только не показываем лишнего.
@@ -69,6 +70,7 @@ export function Actions({ t, st, can, onDone, onAsked }: Props) {
   if (mode === 'transfer') return <div className="foot"><Transfer {...form} /></div>;
   if (mode === 'ask') return <div className="foot"><AskTransfer {...form} onDone={onAsked} /></div>;
   if (mode === 'return') return <div className="foot"><Return {...form} /></div>;
+  if (mode === 'wait') return <div className="foot"><Wait {...form} /></div>;
   const own = canWork(t, can);
   if (mode === 'complete' && own) return <div className="foot"><Complete t={t} st={st} onDone={onDone} onBack={back} /></div>;
   if (t.status === 'done') return can.task('tasks.confirm', t) ? <Done t={t} st={st} can={can} onDone={onDone} onReturn={() => setMode('return')} /> : null;
@@ -80,6 +82,7 @@ export function Actions({ t, st, can, onDone, onAsked }: Props) {
     <div className="foot">
       {own && <OwnWork t={t} st={st} onDone={onDone} onComplete={() => setMode('complete')} />}
       {canAssign && <button className={main ? 'btn main' : 'btn'} onClick={() => setMode('assign')}>{t.assigneeId ? 'Отдать другому' : 'Отдать исполнителю'}</button>}
+      <WaitButtons t={t} st={st} can={can} onDone={onDone} onOpen={() => setMode('wait')} />
       <Secondary t={t} st={st} can={can} set={setMode} />
     </div>
   );

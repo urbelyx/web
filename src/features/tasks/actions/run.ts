@@ -7,6 +7,7 @@ import type { Task } from '../../../api/types';
 // Idempotency-Key — один на действие: повтор после обрыва связи не выполнит его дважды.
 type R = { error?: unknown };
 export type ResolveKind = 'consultation' | 'solved_by_phone';
+export type WaitReason = components['schemas']['TaskWaitReason'];
 export type FieldResult = components['schemas']['FieldResult'];
 
 const p = (t: Task, key: string) => ({ params: { path: { taskId: t.id }, header: { 'Idempotency-Key': key } } });
@@ -23,6 +24,16 @@ export const actions = {
     ok(api.POST('/tasks/{taskId}/assign', { ...p(t, key), body: { assigneeId, expectedVersion: t.version } })),
   start: (t: Task, key: string) =>
     ok(api.POST('/tasks/{taskId}/start', { ...p(t, key), body: { expectedVersion: t.version } })),
+  /** Отложена ли: если в пояснении названа опасность, ядро не откладывает, а зовёт людей. */
+  wait: async (t: Task, key: string, w: { reason: WaitReason; until: string; note: string }): Promise<boolean> => {
+    const res = await api.POST('/tasks/{taskId}/wait', { ...p(t, key), body: { reason: w.reason, until: w.until, ...(w.note ? { note: w.note } : {}), expectedVersion: t.version } });
+    if (res.error !== undefined) throw res.error;
+    return res.data.wait !== null;
+  },
+  resume: (t: Task, key: string) => {
+    const { path, header } = p(t, key).params;
+    return ok(api.DELETE('/tasks/{taskId}/wait', { params: { path, header, query: { expectedVersion: t.version } } }));
+  },
   complete: (t: Task, key: string, note: string, fieldResult?: FieldResult) =>
     ok(api.POST('/tasks/{taskId}/complete', { ...p(t, key), body: { note, ...(fieldResult ? { fieldResult } : {}), expectedVersion: t.version } })),
   cancel: (t: Task, key: string, reason: string) =>

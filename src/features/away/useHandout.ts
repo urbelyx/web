@@ -9,7 +9,7 @@ import { useLoad } from '../../app/useLoad';
 import { actions } from '../tasks/actions/run';
 import { sortTasks } from '../tasks/model';
 
-export interface Taker { id: string; name: string; skills: string; onDuty: boolean; open: number }
+export interface Taker { id: string; name: string; skills: string; onDuty: boolean; open: number; waiting: number }
 /** Кто из службы может взять; null — список не загрузился. */
 export type Takers = Record<string, Taker[] | null>;
 
@@ -18,7 +18,7 @@ async function loadTakers(services: string[], personId: string): Promise<Takers>
   const [people, titles] = await Promise.all([admin.people(), staffWork.specialties()]);
   const skills = (id: string) => (people.find((p) => p.id === id)?.specialties ?? []).map((c) => titles.find((s) => s.code === c)?.title).filter(Boolean).join(', ');
   const lists = await Promise.all(services.map((s) => loadWorkload(s).then((list) => list.filter((w) => !w.absent && w.personId !== personId)
-    .map((w) => ({ id: w.personId, name: w.name, skills: skills(w.personId), onDuty: w.onDuty, open: w.open })), () => null)));
+    .map((w) => ({ id: w.personId, name: w.name, skills: skills(w.personId), onDuty: w.onDuty, open: w.open, waiting: w.waiting })), () => null)));
   return Object.fromEntries(services.map((s, i) => [s, lists[i]!]));
 }
 

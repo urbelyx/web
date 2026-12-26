@@ -5,8 +5,8 @@ import type { Can } from '../../app/rights';
 import { useLoad } from '../../app/useLoad';
 import { firstTab, gaps, inTab, makeNames, sortTasks, tabsFor, type Gap, type TabKey } from './model';
 
-export interface Filters { unit: string; service: string; who: string; source: string; gap: '' | 'any' | Gap; closed: 'today' | 'week' }
-export const NO_FILTERS: Filters = { unit: '', service: '', who: '', source: '', gap: '', closed: 'today' };
+export interface Filters { unit: string; service: string; who: string; source: string; gap: '' | 'any' | Gap; wait: boolean; closed: 'today' | 'week' }
+export const NO_FILTERS: Filters = { unit: '', service: '', who: '', source: '', gap: '', wait: false, closed: 'today' };
 
 const digits = (s: string) => s.replace(/\D/g, '');
 
@@ -71,6 +71,7 @@ export function useTasks(can: Can) {
     && (!filters.service || t.serviceId === filters.service)
     && (!filters.who || t.assigneeId === filters.who)
     && (!filters.source || t.source.kind === filters.source)
+    && (!filters.wait || !!t.wait)
     && (!filters.gap || (filters.gap === 'any' ? gaps(t, names).length > 0 : gaps(t, names).includes(filters.gap)));
   // При поиске вкладка не важна: показываем все найденные.
   const list = sortTasks(pool.filter((t) => (search.items ? true : inTab(tab, t, now)) && pass(t)), now);

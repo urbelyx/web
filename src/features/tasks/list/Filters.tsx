@@ -19,11 +19,15 @@ export function Filters({ st }: { st: TasksState; can: Can }) {
   const services = (d?.services ?? []).filter((s) => !s.isDefault).map((s) => [s.id, s.title] as [string, string]);
   const people = (d?.people ?? []).filter((p) => st.all.some((t) => t.assigneeId === p.id)).map((p) => [p.id, p.name] as [string, string]).sort((a, b) => a[1].localeCompare(b[1]));
   const gapCount = st.all.filter((t) => gaps(t, st.names).length > 0).length;
-  const any = f.unit || f.service || f.who || f.source || f.gap;
+  const any = f.unit || f.service || f.who || f.source || f.gap || f.wait;
+  const waits = st.all.filter((t) => t.wait).length;
+  // Отложенные бывают только среди назначенных и начатых: на других вкладках список оказался бы пустым.
+  const onlyWaiting = () => { set({ wait: !f.wait }); if (!f.wait && st.tab !== 'all') st.setTab('work'); };
   return (
     <div className="filters">
       <button className={`chip ${f.gap ? 'on' : ''}`} aria-pressed={!!f.gap} title="Без вида работ, без уточнения или дом не за ЖЭУ"
         onClick={() => set({ gap: f.gap ? '' : 'any' })}>Нужно уточнить{gapCount > 0 && <i>{gapCount}</i>}</button>
+      {(waits > 0 || f.wait) && <button className={`chip ${f.wait ? 'on' : ''}`} aria-pressed={f.wait} title="Отложенные с причиной и днём возврата" onClick={onlyWaiting}>Ждут{waits > 0 && <i>{waits}</i>}</button>}
       {units.length > 1 && <Pick value={f.unit} label="Все ЖЭУ" options={units} onChange={(v) => set({ unit: v })} />}
       <Pick value={f.service} label="Все службы" options={services} onChange={(v) => set({ service: v })} />
       <Pick value={f.who} label="Все исполнители" options={people} onChange={(v) => set({ who: v })} />
