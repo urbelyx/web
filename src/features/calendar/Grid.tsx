@@ -59,7 +59,7 @@ function PersonRow({ r, p }: { r: Row; p: Props }) {
   // Хвост вчерашней смены: в неделе всегда, в месяце — у начала месяца и сегодня, пока смена идёт. Для остальных дней он в подсказке.
   const tails = (c: Cell, i: number) => (p.view === 'week' || i === 0 ? c.tails : c.day.at <= p.now && c.day.end > p.now ? c.tails.filter((s) => Date.parse(s.endsAt) > p.now) : []);
   const still = (c: Cell) => c.tails.map((s) => `На смене до ${hm(s.endsAt)}, с ${dm(s.startsAt)}. `).join('');
-  const where = r.services.map((s) => p.titles.get(s)).filter(Boolean).join(', ');
+  const where = r.services.map((s) => p.titles.get(s)).filter(Boolean).join(', ').replaceAll('№ ', '№\u00a0');
   return (
     <div className="cr" role="row" aria-label={r.name}>
       <div className="cn" role="rowheader" style={{ gridRow: `1 / ${lanes + 1}` }}><b title={r.name}>{r.name}</b>{p.showService && where && <small title={where}>{where}</small>}<Need r={r} p={p} /></div>

@@ -5,18 +5,18 @@
 .seg .btn.on{background:#e6f4f5;border-color:#0f7c8c;color:#0b6876;position:relative}
 .calview .box{container-type:inline-size}
 .cgrid{overflow:auto;max-height:calc(100vh - 210px);font-size:13px;font-variant-numeric:tabular-nums}
-.cr{display:grid;grid-template-columns:176px repeat(var(--n),minmax(29px,1fr)) 124px;min-width:max-content;border-bottom:1px solid #eef1f4;position:relative}
-.cgrid.by-month .cr{min-width:calc(300px + var(--n)*29px)}
-.cgrid.by-week .cr{min-width:calc(300px + 7*112px)}
+.cr{display:grid;grid-template-columns:140px repeat(var(--n),minmax(29px,1fr)) 92px;min-width:max-content;border-bottom:1px solid #eef1f4;position:relative}
+.cgrid.by-month .cr{min-width:calc(232px + var(--n)*29px)}
+.cgrid.by-week .cr{grid-template-columns:200px repeat(var(--n),minmax(112px,1fr)) 124px;min-width:calc(324px + 7*112px)}
 .cr.head{position:sticky;top:0;z-index:3;background:#fafbfc;font-size:12px;color:#5b6b7a}
 .cr.head .cn,.cr.head .ch{background:#fafbfc;font-weight:600;justify-content:center}
 .cr.head .cd{display:flex;flex-direction:column;align-items:center;padding:6px 0;line-height:1.25}
 .cr.head .cd b{font-size:13px;color:#1f2d3a}
-.cn,.ch{display:flex;flex-direction:column;justify-content:center;padding:5px 12px 5px 16px;background:#fff;line-height:1.3;min-height:40px;z-index:2}
+.cn,.ch{display:flex;flex-direction:column;justify-content:center;padding:5px 6px 5px 14px;background:#fff;line-height:1.3;min-height:40px;z-index:2}
 .cn{position:sticky;left:0;grid-column:1;border-right:1px solid #e3e8ee}
 .ch{position:sticky;right:0;border-left:1px solid #e3e8ee;padding:5px 10px}
-.cn b,.cn small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cn b{font-weight:600}
-.ch small{white-space:nowrap}.cn small,.ch small{font-size:12px;color:#5b6b7a}.ch b{font-size:14px}
+.cn b,.cn small{overflow-wrap:break-word}.cn b{font-weight:600}
+.cn small,.ch small{font-size:12px;color:#5b6b7a}.ch b{font-size:14px}
 .cd{border:0;border-right:1px solid #eef1f4;background:none;padding:0}
 .cd.we{background:#f4f6f8}.cd.today{background:#e3f1f3}
 button.cd:hover{background:#d5ebee}
@@ -28,9 +28,10 @@ button.cd:hover{background:#d5ebee}
 .cb i{position:absolute;inset:0 auto 0 0;border-radius:6px;background:#dfe6ee}.cb span{position:relative;padding:0 3px}.cb .start{margin-right:auto}.cb .end{margin-left:auto}
 .cb.sick{color:#7a3c00}.cb.sick i{background:#ffe3c2}
 /* В месяце слово, пока помещается; в узкой клетке первая буква, ключ к ним внизу. */
-.by-month .cs,.by-month .cb{font-size:12px}.by-month .cs{margin:3px 1px;letter-spacing:-.04em;white-space:nowrap}.by-month .cs.full{margin:3px 0;font-weight:500}.by-month .cs .l{letter-spacing:0}.by-month .cs .l{display:none}
+.by-month .cs,.by-month .cb{font-size:12px}.by-month .cs{margin:3px 1px;letter-spacing:-.04em;white-space:nowrap}/* Сутки и правда заходят на следующий день: плашка чуть шире клетки, слову хватает полей. */
+.by-month .cs.full{margin:3px -5px 3px 0;font-weight:500}.by-month .cs .l{letter-spacing:0}.by-month .cs .l{display:none}
 .clegend .key{display:none}
-@container (max-width:1360px){.by-month .cs .w{display:none}.by-month .cs .l{display:inline}.clegend .key{display:inline}}
+@container (max-width:1360px){.by-month .cs .w{display:none}.by-month .cs .l{display:inline}.by-month .cs.full{margin:3px 1px;font-weight:600}.clegend .key{display:inline}}
 .need{font:inherit;font-size:12px;font-weight:600;line-height:1.3;text-align:left;color:#a4262c;background:none;border:0;padding:0;margin-top:2px}.need:hover{text-decoration:underline}
 button.cs:hover,button.cb:hover{filter:brightness(.95)}
 .cstack{display:flex;flex-direction:column;z-index:1;align-self:center;pointer-events:none}.cstack .cs{pointer-events:auto;align-self:stretch}
@@ -44,7 +45,7 @@ button.cs:hover,button.cb:hover{filter:brightness(.95)}
 .calview .shade.open{display:block;position:fixed;inset:0;background:#0b25451f;z-index:29}
 .calview .card .no{display:flex;justify-content:space-between;padding-right:0}.calview .card .no .lnk{margin-left:auto}
 .calview .card .tabs{padding:0;margin:8px 0 12px}
-.calview .card .cline{margin:0;line-height:1.5;display:flex;justify-content:space-between;align-items:baseline;gap:8px}.calview .card .cmore{align-self:flex-start}
+.calview .card .cline{margin:0;line-height:1.5;display:flex;justify-content:space-between;align-items:baseline;gap:8px}.calview .card .cline .lnk{padding:0;flex:none}.calview .card .cmore{align-self:flex-start}
 .calview .card .two label{flex:1}.calview .card .form .btn{align-self:stretch}
 .calview .card .day{margin:4px 0 12px}.calview .card .day .duty{margin-left:8px}
 .calview .card .one{padding:10px 0;border-top:1px solid #eef1f4;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
