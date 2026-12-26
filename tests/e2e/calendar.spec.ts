@@ -131,7 +131,7 @@ test('смену можно убрать; отбор по службе и дни
 test('сначала открыта своя служба; вчерашние сутки видны сегодня, пока идут', async ({ page }) => {
   const m = await mockCalendar(page);
   m.shifts.push({ id: 'd9', serviceId: 's1', personId: 'p1', startsAt: at('12-15T20:00'), endsAt: at('12-16T20:00') });
-  await page.route('**/api/me', (route) => route.fulfill({ json: { userId: 'u', orgId: 'o', name: 'Начальник', roles: ['chief'], memberships: [{ serviceId: 's1', serviceName: 'ЖЭУ № 1', position: 'chief' }], grants: ALL.map((permission) => ({ permission, scope: 'service' })) } }));
+  await page.route('**/api/me', (route) => route.fulfill({ json: { userId: 'u', orgId: 'o', name: 'Начальник', roles: ['chief'], memberships: [{ serviceId: 's1', serviceName: 'ЖЭУ № 1', position: 'chief' }], grants: ALL.map((permission) => ({ permission, scope: 'service', serviceIds: ['s1'] })) } }));
   await page.goto('/#/calendar');
   await expect(row(page, 'Петров А. С.')).toBeVisible();
   await expect(page.getByLabel('Служба')).toHaveValue('s1');

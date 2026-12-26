@@ -2,7 +2,7 @@ import type { ApiError } from './types';
 
 // Текст для человека. Ядро уже пишет сообщение по-русски; здесь — запасные тексты по коду.
 const BY_CODE: Record<string, string> = {
-  forbidden: 'Нет прав на это действие.',
+  forbidden: 'У вас нет права на это действие. Если вы кого-то замещали, срок мог закончиться.',
   no_answer: 'Сервер не ответил. Заявка могла уже появиться. Нажмите «Повторить»: вторая не появится.',
   already_accepted: 'Сигнал уже принял другой сотрудник.',
   signal_ended: 'Сигнал уже закончился: причина исчезла.',
@@ -54,7 +54,7 @@ export function errorText(e: unknown, fallback = 'Не получилось. П�
   if (e && typeof e === 'object' && 'code' in e) {
     const err = e as ApiError;
     const known = BY_CODE[err.code];
-    if (err.code === 'stale_version' && known) return known;
+    if ((err.code === 'stale_version' || err.message === 'Нет права на действие') && known) return known;
     if (err.message && /[а-яё]/i.test(err.message) && !/[a-z]{3,} [a-z]{3,}/.test(err.message)) return err.message;
     return known ?? fallback;
   }

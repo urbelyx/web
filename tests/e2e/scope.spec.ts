@@ -14,7 +14,7 @@ const ALL = [{ id: 's0', title: 'Диспетчерская', isDefault: true },
 async function enter(page: Page, role: string, grants: string[], scope: 'service' | 'org' = 'service', userId = 'u'): Promise<Mock> {
   const m = await mockCore(page);
   m.tasks = m.tasks.filter((t) => scope === 'org' || t.serviceId === 's1');
-  const me = { userId, orgId: 'o', name: 'Проверка', roles: [role], grants: grants.map((permission) => ({ permission, scope })),
+  const me = { userId, orgId: 'o', name: 'Проверка', roles: [role], grants: grants.map((permission) => ({ permission, scope, ...(scope === 'service' && { serviceIds: ['s1'] }) })),
     memberships: scope === 'org' ? [] : [{ serviceId: 's1', serviceName: 'ЖЭУ № 1', position: role }] };
   const reply = (path: string, items: unknown[]) => page.route(`**/api${path}`, (r) => (r.request().method() === 'GET' ? r.fulfill({ json: { items } }) : r.fallback()));
   await page.route('**/api/me', (r) => r.fulfill({ json: me }));

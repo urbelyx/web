@@ -57,9 +57,9 @@ export function Actions({ t, st, can, onDone, onAsked }: Props) {
   const [mode, setMode] = useState<Mode>('');
   const back = () => setMode('');
   // Ждёт проверки или уже закрыта как отключение: сначала решение диспетчера, исполнителя пока не назначают.
-  const linked = t.outage?.link === 'linked' && t.status === 'closed' && can('tasks.assign');
+  const linked = t.outage?.link === 'linked' && t.status === 'closed' && can.task('tasks.assign', t);
   if (linked || (t.outage?.link === 'check' && t.status === 'new' && mode !== 'cancel')) {
-    return <div className="foot"><OutageCheck t={t} st={st} can={can} onDone={onDone} />{!linked && can('tasks.cancel') && <div className="sec"><button className="btn sm warn" onClick={() => setMode('cancel')}>Отменить</button></div>}</div>;
+    return <div className="foot"><OutageCheck t={t} st={st} can={can} onDone={onDone} />{!linked && can.task('tasks.cancel', t) && <div className="sec"><button className="btn sm warn" onClick={() => setMode('cancel')}>Отменить</button></div>}</div>;
   }
   if (!isOpen(t)) return null;
   const form = { t, st, can, onDone, onBack: back };

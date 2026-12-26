@@ -13,7 +13,7 @@ type Hand = ReturnType<typeof hand>;
 
 async function enter(page: Page, grants: string[], scope: 'service' | 'org', items: Hand[] = []): Promise<Mock & { hands: Hand[] }> {
   const m = Object.assign(await mockCore(page), { hands: items });
-  await page.route('**/api/me', (r) => r.fulfill({ json: { userId: 'u', orgId: 'o', name: 'Проверка', roles: ['chief'], grants: grants.map((permission) => ({ permission, scope })),
+  await page.route('**/api/me', (r) => r.fulfill({ json: { userId: 'u', orgId: 'o', name: 'Проверка', roles: ['chief'], grants: grants.map((permission) => ({ permission, scope, ...(scope === 'service' && { serviceIds: ['s1'] }) })),
     memberships: scope === 'org' ? [] : [{ serviceId: 's1', serviceName: 'ЖЭУ № 1', position: 'chief' }] } }));
   if (scope === 'service') await page.route('**/api/services', (r) => r.fulfill({ json: { items: [{ id: 's1', title: 'ЖЭУ № 1', isDefault: false }] } }));
   await page.route('**/api/handovers**', (r) => {
@@ -113,7 +113,7 @@ test('директор видит передачи без кнопок, маст
   await page.getByRole('link', { name: 'Передачи' }).click();
   await expect(page.getByRole('table', { name: 'Передачи между службами' }).locator('tbody tr')).toContainText('Ждёт ответа');
   await expect(page.getByRole('table').getByRole('button')).toHaveCount(0);
-  await page.route('**/api/me', (r) => r.fulfill({ json: { userId: 'u', orgId: 'o', name: 'М', roles: ['master'], grants: [{ permission: 'tasks.view', scope: 'service' }], memberships: [{ serviceId: 's1', serviceName: 'ЖЭУ № 1', position: 'master' }] } }));
+  await page.route('**/api/me', (r) => r.fulfill({ json: { userId: 'u', orgId: 'o', name: 'М', roles: ['master'], grants: [{ permission: 'tasks.view', scope: 'service', serviceIds: ['s1'] }], memberships: [{ serviceId: 's1', serviceName: 'ЖЭУ № 1', position: 'master' }] } }));
   await page.reload();
   await expect(page.getByRole('link', { name: 'Заявки' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Передачи' })).toHaveCount(0);

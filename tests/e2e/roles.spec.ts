@@ -3,7 +3,7 @@ import { mockCore, type Mock } from './mock';
 import { mockSignals, signal } from './mockSignals';
 
 const me = (role: string, grants: [string, string][]) => ({ userId: 'p1', orgId: 'o', name: 'Петров А. С.', roles: [role],
-  grants: grants.map(([permission, scope]) => ({ permission, scope })), memberships: [{ serviceId: 's1', serviceName: 'ЖЭУ № 1', position: role }] });
+  grants: grants.map(([permission, scope]) => ({ permission, scope, ...(scope === 'service' && { serviceIds: ['s1'] }) })), memberships: [{ serviceId: 's1', serviceName: 'ЖЭУ № 1', position: role }] });
 const WORKER = me('worker', [['tasks.view', 'own'], ['tasks.complete', 'own'], ['services.view', 'service']]);
 const CHIEF = me('chief', ['tasks.view', 'tasks.assign', 'tasks.confirm', 'services.view', 'people.view', 'duty.view'].map((p) => [p, 'service']));
 const on = (page: Page) => page.getByRole('tab', { selected: true });

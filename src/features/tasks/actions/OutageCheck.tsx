@@ -31,8 +31,8 @@ export function OutageCheck({ t, st, can, onDone }: { t: Task; st: TasksState; c
       </div>
       {r.error && <div className="note" role="alert">{r.error}</div>}
       {skip && <LinkSkip r={skip} t={t} busy={r.busy} onNote={(note) => void link(note)} />}
-      {waiting && (!skip || outdated(skip, t)) && can('tasks.resolve') && <button className="btn main" disabled={r.busy} onClick={() => void link()}>Подтвердить связь</button>}
-      {can('tasks.assign') && <button className="btn" disabled={r.busy} onClick={() => void r.run(async (key) => { await outages.repair(t, key); }, () => onDone('Отправлена на ремонт'))}>На ремонт</button>}
+      {waiting && (!skip || outdated(skip, t)) && can.task('tasks.resolve', t) && <button className="btn main" disabled={r.busy} onClick={() => void link()}>Подтвердить связь</button>}
+      {can.task('tasks.assign', t) && <button className="btn" disabled={r.busy} onClick={() => void r.run(async (key) => { await outages.repair(t, key); }, () => onDone('Отправлена на ремонт'))}>На ремонт</button>}
     </>
   );
 }
