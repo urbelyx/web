@@ -4,7 +4,8 @@ import type { Signal, SignalWork } from '../../api/signals';
 export interface Crew { key: string; title: string | null; main: boolean; busy: SignalWork[]; free: SignalWork[] }
 
 const ORDER = ['in_progress', 'done', 'assigned'];
-const byState = (a: SignalWork, b: SignalWork) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status);
+/** Отсутствующий первым: его работу надо передать, и под «Ещё» она спрятаться не должна. */
+const byState = (a: SignalWork, b: SignalWork) => Number(!!b.away) - Number(!!a.away) || ORDER.indexOf(a.status) - ORDER.indexOf(b.status);
 
 const crew = (key: string, title: string | null, main: boolean, works: SignalWork[]): Crew =>
   ({ key, title, main, busy: works.filter((w) => w.assigned).sort(byState), free: works.filter((w) => !w.assigned) });
