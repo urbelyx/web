@@ -15,7 +15,7 @@ export function Filters({ st }: { st: TasksState; can: Can }) {
   const f = st.filters;
   const set = (patch: Partial<F>) => st.setFilters({ ...f, ...patch });
   const d = st.dir.data;
-  const units = [...new Set(d?.houseService.map((h) => h.serviceId))].map((id) => [st.names.service(id), st.names.service(id)] as [string, string]).sort();
+  const units = [...new Set(d?.houseService.map((h) => h.serviceId))].filter((id) => d?.services.some((s) => s.id === id)).map((id) => [st.names.service(id), st.names.service(id)] as [string, string]).sort();
   const services = (d?.services ?? []).filter((s) => !s.isDefault).map((s) => [s.id, s.title] as [string, string]);
   const people = (d?.people ?? []).filter((p) => st.all.some((t) => t.assigneeId === p.id)).map((p) => [p.id, p.name] as [string, string]).sort((a, b) => a[1].localeCompare(b[1]));
   const gapCount = st.all.filter((t) => gaps(t, st.names).length > 0).length;

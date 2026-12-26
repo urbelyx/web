@@ -1,47 +1,80 @@
-import { useMemo, useState } from 'react';
-import { createTask, type HouseRef } from '../../api/admin';
+import { useEffect, useMemo, useRef } from 'react';
+import type { NewTask as Body } from '../../api/admin';
+import type { Task } from '../../api/types';
+import type { UnparsedMessage } from '../../api/unparsed';
 import { House } from './HousePick';
-import { useRun } from './actions/useRun';
+import type { Can } from '../../app/rights';
+import { targetForNew } from './actions/ownService';
+import { draftId, dropDraft, fieldsOf, sendDraft, setFields, useDraft, type Fields } from './drafts';
 import type { TasksState } from './useTasks';
 
+const Title = ({ from }: { from: UnparsedMessage | null }) => <>
+  <h2>{from ? 'Заявка по сообщению жителя' : 'Новая заявка'}</h2>
+  {from && from.photos > 0 && <p className="dim">Снимков в сообщении: {from.photos}. Они попадут в переписку заявки.</p>}
+</>;
+
+/** Готова ли форма и что уйдёт в ядро. */
+function prepare(f: Fields, st: TasksState, can: Can) {
+  const chosen = st.dir.data?.workTypes.find((w) => w.id === f.wt);
+  const to = targetForNew(can, st.dir.data?.services ?? [], st.dir.data?.houseService.find((h) => h.houseId === f.house?.id)?.serviceId, chosen);
+  const serviceId = to.serviceId ?? (to.choose ? f.svc : '');
+  const body: Body = { title: chosen?.title ?? '', workTypeId: f.wt, description: f.text.trim(), ...(serviceId ? { serviceId } : {}), ...(f.phone.trim() ? { applicantPhone: f.phone.trim() } : {}),
+    address: { text: f.addr.trim(), houseId: f.house?.id ?? null, premise: f.premise.trim() || null } };
+  return { to, body, ok: !!f.addr.trim() && !!chosen && !!f.text.trim() && !to.stop && (!to.choose || !!f.svc) };
+}
+
+function WorkTypes({ f, set, st }: { f: Fields; set: (c: Partial<Fields>) => void; st: TasksState }) {
+  const types = useMemo(() => (st.dir.data?.workTypes ?? []).filter((w) => !w.notification && w.title.toLowerCase().includes(f.q.toLowerCase().trim())), [st.dir.data, f.q]);
+  return (
+    <div className="pickwt">
+      <h4>Что сделать</h4>
+      <input placeholder="Найти вид работ" value={f.q} onChange={(e) => set({ q: e.target.value })} aria-label="Найти вид работ" />
+      <div className="chips">{types.slice(0, f.q ? 12 : 8).map((w) => <button key={w.id} className={f.wt === w.id ? 'on' : ''} onClick={() => set({ wt: w.id })}>{w.title}</button>)}</div>
+    </div>
+  );
+}
+
+interface Props {
+  st: TasksState; can: Can; from?: UnparsedMessage | null; onClose: () => void;
+  /** here — форма ещё на экране: человек не ушёл к другой заявке, пока ждали ответа. */
+  onDone: (text: string, task: Task, here: boolean) => void;
+}
+
 // «Новая заявка» (право tasks.create): по телефонному звонку или обращению лично. Службу выбирает ядро по своим правилам.
-export function NewTask({ st, onDone, onClose }: { st: TasksState; onDone: (text: string, id: string) => void; onClose: () => void }) {
-  const [house, setHouse] = useState<HouseRef | null>(null);
-  const [addr, setAddr] = useState('');
-  const [premise, setPremise] = useState('');
-  const [phone, setPhone] = useState('');
-  const [text, setText] = useState('');
-  const [q, setQ] = useState('');
-  const [wt, setWt] = useState('');
-  const r = useRun();
-  const types = useMemo(() => (st.dir.data?.workTypes ?? []).filter((w) => !w.notification && w.title.toLowerCase().includes(q.toLowerCase().trim())), [st.dir.data, q]);
-  const title = st.dir.data?.workTypes.find((w) => w.id === wt)?.title ?? '';
-  const ok = addr.trim() && wt && text.trim();
-  const go = () => r.run(async (key) => {
-    const t = await createTask({ title, workTypeId: wt, description: text.trim(), ...(phone.trim() ? { applicantPhone: phone.trim() } : {}),
-      address: { text: addr.trim(), houseId: house?.id ?? null, premise: premise.trim() || null } }, key);
-    onDone(`Заявка №${t.number} создана`, t.id);
-  }, () => undefined);
+// from — по сообщению жителя, которое программа не разобрала. Набранное живёт в drafts.ts, а не здесь.
+export function NewTask({ st, can, from = null, onDone, onClose }: Props) {
+  const d = useDraft(draftId(from));
+  const f = fieldsOf(d, from);
+  const set = (c: Partial<Fields>) => setFields(from, c);
+  const { to, body, ok } = prepare(f, st, can);
+  const here = useRef(true);
+  useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
+  const go = () => void sendDraft(from, body).then((r) => { if (r) onDone(r.text, r.task, here.current); });
+  const busy = !!d?.busy;
   return (
     <aside className="card open" aria-label="Новая заявка">
       <button className="x" onClick={onClose} title="Закрыть">×</button>
       <div className="in form">
-        <h2>Новая заявка</h2>
-        <label>Адрес</label>
-        <House value={house} onPick={(h, t) => { setHouse(h); setAddr(t); }} />
-        <div className="two">
-          <label>Квартира<input value={premise} maxLength={50} onChange={(e) => setPremise(e.target.value)} /></label>
-          <label>Телефон жителя<input value={phone} maxLength={32} inputMode="tel" onChange={(e) => setPhone(e.target.value)} /></label>
-        </div>
-        <label>Что случилось<textarea rows={3} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} /></label>
-        <div className="pickwt">
-          <h4>Что сделать</h4>
-          <input placeholder="Найти вид работ" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Найти вид работ" />
-          <div className="chips">{types.slice(0, q ? 12 : 8).map((w) => <button key={w.id} className={wt === w.id ? 'on' : ''} onClick={() => setWt(w.id)}>{w.title}</button>)}</div>
-        </div>
-        {r.error && <div className="note" role="alert">{r.error}</div>}
+        <Title from={from} />
+        <fieldset disabled={busy || !!d?.sent || !!d?.made}>
+          <label>Адрес</label>
+          <House value={f.house} text={f.addr} onPick={(house, addr) => set({ house, addr })} />
+          <div className="two">
+            <label>Квартира<input value={f.premise} maxLength={50} onChange={(e) => set({ premise: e.target.value })} /></label>
+            <label>Телефон жителя<input value={f.phone} maxLength={32} inputMode="tel" onChange={(e) => set({ phone: e.target.value })} /></label>
+          </div>
+          <label>Что случилось<textarea rows={3} maxLength={2000} value={f.text} onChange={(e) => set({ text: e.target.value })} /></label>
+          <WorkTypes f={f} set={set} st={st} />
+          {to.choose && <label>Служба<select value={f.svc} onChange={(e) => set({ svc: e.target.value })}><option value="">— выберите —</option>
+            {(st.dir.data?.services ?? []).filter((s) => can.in('tasks.create', s.id)).map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</select></label>}
+        </fieldset>
+        {to.stop && <div className="note" role="status">{to.stop}</div>}
+        {d?.error && <div className="note" role="alert">{d.error}</div>}
       </div>
-      <div className="foot"><button className="btn main" disabled={!ok || r.busy} onClick={() => void go()}>{ok ? 'Создать заявку' : 'Заполните адрес, что случилось и вид работ'}</button></div>
+      <div className="foot">
+        <button className="btn main" disabled={!ok || busy} onClick={go}>{d?.sent ? 'Повторить' : ok || to.stop ? 'Создать заявку' : `Заполните адрес, что случилось${to.choose ? ', вид работ и службу' : ' и вид работ'}`}</button>
+        {d && !busy && <button className="lnk drop" onClick={() => { dropDraft(draftId(from)); onClose(); }}>Убрать черновик</button>}
+      </div>
     </aside>
   );
 }
