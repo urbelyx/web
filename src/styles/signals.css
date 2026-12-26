@@ -6,6 +6,10 @@ tr.sig td small{white-space:normal}
 .sigbtn textarea{flex-basis:100%;min-width:0;font:inherit;font-size:14px;padding:8px 10px;border:1px solid #8494a3;border-radius:8px;resize:vertical}
 .sigwho{list-style:none;margin:6px 0 0;padding:0;font-size:13px}.sigwho li{padding:4px 0;border-top:1px solid #eef1f4}
 .sigwho small{display:block;color:#5b6b7a}
+/* Кто делает работу: по каждой опасности отдельно. */
+.works{margin:8px 0;font-size:13px;min-width:0}.cardsig .works{margin:0}.works .cap{display:block;color:#5b6b7a}.works ul{list-style:none;margin:0;padding:0}
+.works li{padding-top:4px;overflow-wrap:anywhere}.works li+li{margin-top:4px}.works .about{display:block;margin-top:2px}.works b,tr.sig .works b{display:inline;font-weight:600}.works b.t-late{color:#a4262c}
+.works small,tr.sig .works small{display:block;color:#5b6b7a;font-size:13px}.works .gap{color:#9a4b00}
 .cardsig{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}.cardsig:empty{display:none}.cardsig>p{margin:0}
 .cardsig section{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding-top:12px;border-top:1px solid #eef1f4}
 .cardsig .st small{display:block;color:#5b6b7a;font-size:13px}.cardsig .st small.t-late{color:#a4262c}.cardsig .st small.gap{color:#9a4b00}.cardsig .st b{font-weight:600}

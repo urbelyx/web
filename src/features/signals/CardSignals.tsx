@@ -10,6 +10,7 @@ import { Buttons } from './Buttons';
 import { Dangers } from './Dangers';
 import { dangerText, kindClass, kindText } from './texts';
 import { Recipients, State, Warnings } from './Who';
+import { Works } from './Works';
 
 // Кто разбирает заявку с неизвестной темой. Без сигнала (например, заявку создали вручную) взять можно здесь же.
 function Triage({ t, can, free, now, onDone }: { t: Task; can: Can; free: boolean; now: number; onDone: () => void }) {
@@ -69,11 +70,12 @@ export function CardSignals({ t, can, at, onDone }: { t: Task; can: Can; at: num
         <section key={s.id} aria-label={`Сигнал: ${kindText(s)}`}>
           <span className={`badge ${kindClass(s.kind)}`}>{kindText(s)}</span>
           <div className="st"><State s={s} now={now} /><Warnings s={s} /></div>
+          <Works s={s} now={now} />
           <button className="lnk who" aria-expanded={full === s.id} onClick={() => setFull(full === s.id ? '' : s.id)}>{full === s.id ? 'Скрыть' : `Кому сообщили: ${s.recipients.length}`}</button>
           {full === s.id && <Recipients s={s} now={now} />}
           <Buttons s={s} onDone={done} onStale={done} />
         </section>))}
-      {shared && <section aria-label="Общая авария"><div className="st"><small>Авария общая с заявкой №{shared.taskNumber}</small><State s={shared} now={now} /><Warnings s={shared} /></div></section>}
+      {shared && <section aria-label="Общая авария"><div className="st"><small>Авария общая с заявкой №{shared.taskNumber}</small><State s={shared} now={now} /><Warnings s={shared} /></div><Works s={shared} now={now} /></section>}
       <Dangers s={list.find((s) => s.kind === 'emergency' && s.state !== 'ended') ?? shared} t={t} now={now} onReload={done} />
       <Triage t={t} can={can} free={free} now={now} onDone={done} />
     </div>
