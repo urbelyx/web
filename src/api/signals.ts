@@ -6,6 +6,7 @@ type S = components['schemas'];
 export type SignalDanger = S['SignalDanger'];
 export type DangerReport = S['DangerReport'];
 export type Signal = S['Signal'];
+export type SignalWork = S['SignalWork'];
 export type SignalKind = S['SignalKind'];
 export type SignalTarget = S['SignalTarget'];
 export type SignalDigest = S['SignalDigest'];

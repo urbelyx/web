@@ -9,6 +9,7 @@ import { Buttons } from './Buttons';
 import { Digest } from './Digest';
 import { kindClass, kindText, sortSignals } from './texts';
 import { Recipients, State, Warnings } from './Who';
+import { Works } from './Works';
 
 type Tab = 'mine' | 'all' | 'ended' | 'digest';
 const TITLE: Record<Tab, string> = { mine: 'Мне', all: 'Все открытые', ended: 'Завершённые', digest: 'Сводка' };
@@ -27,6 +28,7 @@ function Row({ s, now, onOpen, onDone, onStale }: { s: Signal; now: number; onOp
         {s.taskId && s.addressText ? <button className="lnk open" onClick={() => onOpen(s.taskId!)}>{s.addressText}</button> : <b>{s.title}</b>}
         <small>{[s.taskNumber ? `№${s.taskNumber}` : '', s.addressText ? s.title : '', s.serviceName, s.reports > 1 ? `${s.reports} ${plural(s.reports, 'обращение', 'обращения', 'обращений')}` : ''].filter(Boolean).join(' · ')}</small>
         <Warnings s={s} />
+        <Works s={s} now={now} />
       </td>
       <td style={{ width: 260 }}>
         <State s={s} now={now} />

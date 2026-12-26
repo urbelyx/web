@@ -5450,6 +5450,8 @@ export interface components {
              *     foreign_house — дом другой организации; house_unclear — неясно, чей дом, решает диспетчер;
              *     outage_check — совпало с действующим отключением, проверить связь; outage_overdue — то же, но срок отключения прошёл;
              *     work_conflict — на этот вид работ действуют равные договорённости с разными исполнителями, решает диспетчер;
+             *     call_mismatch — внешняя система исправила запись звонка, а программа исправление не приняла: сверьте заявку с записью
+             *     (непринятые слова — в ходе заявки); снимается правкой заявки или когда исправление принято;
              *     при подборе исполнителя — причина из `DispatchReason` (например, no_specialty, not_accepted)
              */
             attentionReason?: string | null;
@@ -6166,6 +6168,31 @@ export interface components {
             reports: components["schemas"]["DangerReport"][];
         };
         /**
+         * @description Заявка сигнала глазами того, кто его ведёт. Принявший сигнал организует, а работу делает исполнитель — это разные люди.
+         *     К какой опасности относится заявка, видно по `dangers[].reports[].taskId`
+         */
+        SignalWork: {
+            taskId: components["schemas"]["Id"];
+            taskNumber: number;
+            serviceId: components["schemas"]["Id"];
+            serviceName: string;
+            status: components["schemas"]["TaskStatus"];
+            /** @description Исполнитель назначен */
+            assigned: boolean;
+            /** @description Пусто, если не назначен или заявка сотруднику не видна. Не спутать помогает `assigned` */
+            assignee: components["schemas"]["PersonRef"] | null;
+            /**
+             * Format: date-time
+             * @description Когда исполнитель начал работу. Пусто — не начата, в том числе после смены исполнителя
+             */
+            startedAt: string | null;
+            /**
+             * Format: date-time
+             * @description Последнее действие сотрудника по заявке (назначил, начал, записал, исправил, передал, сдал, вернул). Действия программы не считаются
+             */
+            lastActionAt: string | null;
+        };
+        /**
          * @description duty_dispatcher — дежурный диспетчер (никто не дежурит — все доступные диспетчеры); all_dispatchers — все доступные диспетчеры;
          *     service_lead — начальник службы, а если его нет на месте — заместитель; chief — начальник; deputy — заместитель;
          *     master — мастера службы (нет мастеров — начальник); acceptor — кто вправе принять работу; dispatch_lead — начальник
@@ -6229,6 +6256,8 @@ export interface components {
             dangersVersion?: components["schemas"]["DangersVersion"] | null;
             /** @description Идущие опасности аварии от самой страшной. Пусто — сигнал закончился или не об аварии */
             dangers?: components["schemas"]["SignalDanger"][];
+            /** @description Заявки идущего сигнала: у аварии — все её открытые, у «срок прошёл» и «не взяли» — одна. У других видов и у закончившегося пусто */
+            works?: components["schemas"]["SignalWork"][];
             /** @description Сколько обращений стоит за сигналом */
             reports: number;
             /** @description На момент сигнала дежурного диспетчера не было */
