@@ -31,7 +31,7 @@ export function Wait({ t, st, onDone, onBack }: Props & { onBack: () => void }) 
       </div>
       <label className="day">Вернуться к заявке <input type="date" min={tomorrow} max={dayAfter(366, st.now)} value={until} onChange={(e) => setUntil(e.target.value)} /></label>
       <textarea rows={2} maxLength={200} placeholder="Пояснение, необязательно" aria-label="Пояснение" value={note} onChange={(e) => setNote(e.target.value)} />
-      <div className="dim">{problem || 'Срок заявки не изменится, напоминания о просрочке придут как обычно.'}</div>
+      <div className="dim">{problem || 'Срок заявки не изменится, просрочка останется видна. До этого дня звать по ней не будем.'}</div>
       {r.error && <div className="note" role="alert">{r.error}</div>}
       <div className="row">
         <button className="btn main" disabled={!!problem || r.busy} onClick={send}>{t.wait ? 'Сохранить' : 'Отложить'}</button>
