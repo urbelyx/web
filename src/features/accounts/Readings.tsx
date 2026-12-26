@@ -4,6 +4,7 @@ import { errorText } from '../../api/errors';
 import { readingsApi, type ReadingsExport, type SubmissionStatus } from '../../api/readings';
 import { useLoad } from '../../app/useLoad';
 import { useRun } from '../tasks/actions/useRun';
+import { flat } from '../tasks/format';
 
 const PROBLEM: Record<string, string> = {
   no_previous: 'нет прошлого показания', jump: 'расход намного больше обычного', less_than_previous: 'меньше прошлого',
@@ -62,7 +63,7 @@ export function Readings({ onOpen }: { onOpen: (accountId: string) => void }) {
           : !list.data.items.length ? <tr><td colSpan={6}><div className="empty"><b>Пусто</b></div></td></tr>
             : list.data.items.map((s) => (
               <tr key={s.id}>
-                <td><button className="lnk" style={{ textAlign: 'left', whiteSpace: 'normal' }} onClick={() => onOpen(s.accountId)}>{s.address}{s.premise ? `, кв. ${s.premise}` : ''}</button><small>счёт {s.accountNumber} · {day(s.createdAt)}</small></td>
+                <td><button className="lnk" style={{ textAlign: 'left', whiteSpace: 'normal' }} onClick={() => onOpen(s.accountId)}>{s.address}{s.premise ? `, ${flat(s.premise)}` : ''}</button><small>счёт {s.accountNumber} · {day(s.createdAt)}</small></td>
                 <td>{s.service}{s.serialNumber && <small>№{s.serialNumber}</small>}</td>
                 <td className="num"><b>{num(s.value)}</b></td>
                 <td className="num">{num(s.previousValue)}{s.previousReadOn && <small>{day(s.previousReadOn)}</small>}</td>
