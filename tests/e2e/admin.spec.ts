@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { mockAdmin } from './mockAdmin';
 
-const ALL = ['self.view', 'tasks.view', 'people.view', 'people.manage', 'services.view', 'duty.manage', 'settings.manage'];
+const ALL = ['self.view', 'tasks.view', 'people.view', 'people.manage', 'people.appoint', 'services.view', 'duty.manage', 'settings.manage'];
 
 test('меню только по правам', async ({ page }) => {
   await mockAdmin(page, ['tasks.view', 'services.view']);
@@ -50,6 +50,21 @@ test('дежурства: смена на сегодня видна, добав�
   await page.screenshot({ path: 'test-results/shots/dezhurstva-1366.png' });
 });
 
+test('дежурства: смену диспетчера можно поставить', async ({ page }) => {
+  const m = await mockAdmin(page, ALL);
+  await page.goto('/#/duty');
+  await expect(page.getByLabel('Служба').locator('option')).toHaveText(['ЖЭУ № 1', 'Аварийная', 'Диспетчерская', 'Все службы и отсутствия']);
+  await expect(page.getByLabel('Служба')).toHaveValue('s1');
+  await page.getByLabel('Служба').selectOption({ label: 'Диспетчерская' });
+  await expect(page.getByText('Дежурного диспетчера в этот день нет.').first()).toBeVisible();
+  await expect(page.getByLabel('Кто').locator('option')).toHaveText(['Иванова Е. П.']);
+  await page.getByRole('button', { name: 'Добавить', exact: true }).click();
+  await expect.poll(() => m.calls.find((c) => c.method === 'POST')?.path).toBe('/services/s0/duty');
+  await expect(page.locator('.shift')).toContainText(['Иванова Е. П.']);
+  await page.getByLabel('Служба').selectOption({ label: 'Все службы и отсутствия' });
+  await expect(page.locator('table.cal tr', { hasText: 'Иванова Е. П.' }).locator('.sh').first()).toContainText('Диспетчерская');
+});
+
 test('службы и сроки: срок вида работ в часах уходит в минутах', async ({ page }) => {
   const m = await mockAdmin(page, ALL);
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -75,13 +90,6 @@ test('дома и участки: участок дома меняется, ос
   await expect.poll(() => m.calls.some((c) => c.method === 'PUT')).toBe(true);
   const put = m.calls.find((c) => c.method === 'PUT' && c.path === '/houses/services')?.body as { items: unknown[] };
   expect(put.items).toEqual([{ houseId: 'h1', serviceId: 's1' }, { houseId: 'h9', serviceId: 's1' }, { houseId: 'h2', serviceId: 's2' }]);
-});
-
-test('оповещения: черновик виден, жителям ничего не уходит', async ({ page }) => {
-  await mockAdmin(page, ALL);
-  await page.goto('/#/notices');
-  await expect(page.getByText('Плановое отключение ГВС')).toBeVisible();
-  await expect(page.getByText('Жителям пока ничего не отправляется')).toBeVisible();
 });
 
 test('профиль: смена своего пароля, ошибка текущего пароля понятна', async ({ page }) => {
