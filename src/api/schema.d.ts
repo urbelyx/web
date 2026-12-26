@@ -1273,7 +1273,10 @@ export interface paths {
         /** График дежурств службы за период */
         get: operations["listDutyShifts"];
         put?: never;
-        /** Поставить смену дежурства */
+        /**
+         * Поставить смену дежурства
+         * @description Та же смена ещё раз (служба, сотрудник, начало и конец) вторую запись не создаёт: ответ 201 с прежней.
+         */
         post: operations["createDutyShift"];
         delete?: never;
         options?: never;
@@ -1475,6 +1478,7 @@ export interface paths {
          * @description Пока сотрудник отсутствует, ядро не отдаёт ему задачи само (дежурство не действует),
          *     в нагрузке службы он помечен `absent`. Назначить вручную можно — человек решает сам.
          *     Охват service — только сотрудникам своих служб.
+         *     Та же отметка ещё раз (сотрудник, причина, начало и конец) вторую запись не создаёт: ответ 201 с прежней.
          */
         post: operations["createAbsence"];
         delete?: never;
@@ -1497,7 +1501,13 @@ export interface paths {
         delete: operations["deleteAbsence"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Продлить отсутствие или закончить раньше
+         * @description Меняется только конец той же записи, поэтому между старым и новым сроком нет дня, когда сотрудник считается на месте.
+         *     Повтор с тем же `endsAt` ничего не меняет и отвечает 200: после обрыва связи запрос можно отправить снова.
+         *     Ошибка в начале или причине исправляется удалением и новой отметкой.
+         */
+        patch: operations["updateAbsence"];
         trace?: never;
     };
     "/journal": {
@@ -5141,6 +5151,18 @@ export interface components {
         AbsenceList: {
             items: components["schemas"]["Absence"][];
         };
+        AbsenceUpdate: {
+            /**
+             * Format: date-time
+             * @description Новый конец. Позже начала и не позже чем через 366 дней после него
+             */
+            endsAt: string;
+            /**
+             * Format: date-time
+             * @description Конец, который видел человек (`Absence.endsAt`). Не совпал — 409 `stale_version`
+             */
+            expectedEndsAt: string;
+        };
         JournalItem: {
             id: components["schemas"]["Id"];
             /** Format: date-time */
@@ -5450,6 +5472,8 @@ export interface components {
              *     foreign_house — дом другой организации; house_unclear — неясно, чей дом, решает диспетчер;
              *     outage_check — совпало с действующим отключением, проверить связь; outage_overdue — то же, но срок отключения прошёл;
              *     work_conflict — на этот вид работ действуют равные договорённости с разными исполнителями, решает диспетчер;
+             *     call_mismatch — внешняя система исправила запись звонка, а программа исправление не приняла: сверьте заявку с записью
+             *     (непринятые слова — в ходе заявки); снимается правкой заявки или когда исправление принято;
              *     при подборе исполнителя — причина из `DispatchReason` (например, no_specialty, not_accepted)
              */
             attentionReason?: string | null;
@@ -10516,6 +10540,38 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    updateAbsence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                absenceId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AbsenceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Отсутствие с новым концом */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Absence"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             default: components["responses"]["Error"];
         };
     };

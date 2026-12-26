@@ -1,6 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 
-// Выдуманное ядро для разделов «Сотрудники», «Дежурства», «Службы и сроки». Имена и телефоны ненастоящие.
+// Выдуманное ядро для разделов «Сотрудники», «Календарь», «Службы и сроки». Имена и телефоны ненастоящие.
 const offers = { count: 2, widenMinutes: 5, alertMinutes: 10, minShiftMinutes: 60, maxPending: 3 };
 const esc = { notTakenMinutes: 30, directorAfterMinutes: 1440 };
 const svc = (id: string, title: string, isDefault = false) => ({ id, orgId: 'o', title, deliveryMode: 'manual', isDefault, escalation: { ...esc }, offers: { ...offers }, createdAt: '2026-12-01T00:00:00Z' });

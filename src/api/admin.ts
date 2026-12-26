@@ -1,7 +1,7 @@
 import { api } from './client';
 import type { DutyShift, Person, Service, Task, WorkType } from './types';
 
-// Запросы разделов «Сотрудники», «Дежурства», «Службы и сроки». Ошибку ядра пробрасываем как есть.
+// Запросы разделов «Сотрудники», «Календарь», «Службы и сроки». Ошибку ядра пробрасываем как есть.
 function take<T>(r: { data?: T; error?: unknown }): T {
   if (r.error !== undefined || r.data === undefined) throw r.error ?? new Error('empty');
   return r.data;

@@ -1,0 +1,41 @@
+/* «Календарь»: сотрудники строками, дни столбцами. Цвет со смыслом: оранжевый — болеет, красный — смена без человека. */
+.calview .top{gap:16px}
+.calview .ctitle{font-size:16px;font-weight:650;margin:0;min-width:170px;text-align:center;line-height:34px;font-variant-numeric:tabular-nums}
+.seg{gap:0}.seg .btn:first-child{border-radius:8px 0 0 8px}.seg .btn:last-child{border-radius:0 8px 8px 0;margin-left:-1px}
+.seg .btn.on{background:#e6f4f5;border-color:#0f7c8c;color:#0b6876;position:relative}
+.cgrid{overflow:auto;max-height:calc(100vh - 210px);font-size:13px;font-variant-numeric:tabular-nums}
+.cr{display:grid;grid-template-columns:190px repeat(var(--n),minmax(29px,1fr)) 132px;min-width:max-content;border-bottom:1px solid #eef1f4;position:relative}
+.cgrid.by-month .cr{min-width:calc(322px + var(--n)*29px)}
+.cgrid.by-week .cr{min-width:calc(322px + 7*112px)}
+.cr.head{position:sticky;top:0;z-index:3;background:#fafbfc;font-size:12px;color:#5b6b7a}
+.cr.head .cn,.cr.head .ch{background:#fafbfc;font-weight:600;justify-content:center}
+.cr.head .cd{display:flex;flex-direction:column;align-items:center;padding:6px 0;line-height:1.25}
+.cr.head .cd b{font-size:13px;color:#1f2d3a}
+.cn,.ch{display:flex;flex-direction:column;justify-content:center;padding:5px 12px 5px 16px;background:#fff;line-height:1.3;min-height:40px;z-index:2}
+.cn{position:sticky;left:0;grid-column:1;border-right:1px solid #e3e8ee}
+.ch{position:sticky;right:0;border-left:1px solid #e3e8ee;padding:5px 10px}
+.cn b,.cn small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cn b{font-weight:600}
+.ch small{white-space:nowrap}.cn small,.ch small{font-size:12px;color:#5b6b7a}.ch b{font-size:14px}
+.cd{border:0;border-right:1px solid #eef1f4;background:none;padding:0}
+.cd.we{background:#f4f6f8}.cd.today{background:#e3f1f3}
+button.cd:hover{background:#d5ebee}
+.cs,.cb{font:inherit;border:0;border-radius:6px;font-weight:600;line-height:26px;height:26px;padding:0;text-align:center;z-index:1;align-self:center;margin:3px 2px}
+.cs{background:#cfe8eb;color:#0a525d}.cs.lost{background:#fdecec;color:#a4262c}
+.cb{background:#dfe6ee;color:#34475a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
+.cs.was{background:#eef1f4;color:#5b6b7a}
+.cb.short{padding:0}
+.cb.sick{background:#ffe3c2;color:#7a3c00}
+button.cs:hover,button.cb:hover{filter:brightness(.95)}
+.cstack{display:flex;flex-direction:column;z-index:1;align-self:center;pointer-events:none}.cstack .cs{pointer-events:auto;height:auto;min-height:26px;padding:0 4px}
+.cstack small{display:block;font-size:12px;font-weight:400;line-height:1.3;padding-bottom:4px}
+.hint.nobody{font-weight:600;color:#8a4500;background:#fff7ec}
+.clegend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;padding:10px 16px;border-top:1px solid #eef1f4;font-size:12px;color:#5b6b7a}
+.clegend i{font-style:normal;display:inline-block;min-width:26px;margin:0 2px 0 0;line-height:20px;height:20px;vertical-align:middle}
+/* Карточка поверх календаря при любой ширине: сетка не должна прыгать под рукой. */
+.calview .card{position:fixed;right:0;top:0;height:100vh;max-height:none;width:min(400px,92vw);border-radius:0;border:0;z-index:30;box-shadow:-8px 0 24px #0b254526;transform:none}
+.calview .shade.open{display:block;position:fixed;inset:0;background:#0b25451f;z-index:29}
+.calview .card .no{display:flex;justify-content:space-between;padding-right:0}.calview .card .no .lnk{margin-left:auto}
+.calview .card .tabs{padding:0;margin:8px 0 12px}
+.calview .card .two label{flex:1}.calview .card .form .btn{align-self:stretch}
+.calview .card .day{margin:4px 0 12px}.calview .card .day .duty{margin-left:8px}
+.calview .card .one{padding:10px 0;border-top:1px solid #eef1f4;display:flex;flex-direction:column;gap:6px;align-items:flex-start}

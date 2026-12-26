@@ -75,12 +75,13 @@ test('пустой график пугает только там, где зая�
   await page.route('**/api/services', (r) => r.fulfill({ json: { items: [['a', 'Аварийная', 'on_duty'], ['b', 'ЖЭУ № 1', 'via_master'], ['c', 'Подъезды', 'manual']]
     .map(([id, title, deliveryMode]) => ({ id, title, deliveryMode, isDefault: false })) } }));
   await page.route('**/api/services/*/duty**', (r) => r.fulfill({ json: { items: [] } }));
-  await page.goto('/#/duty');
+  await page.goto('/#/calendar');
+  await page.getByLabel('Служба').selectOption({ label: 'Аварийная' });
   const warn = page.getByText('будут ждать в «Нужен человек»');
-  await expect(warn).toHaveCount(7);
+  await expect(warn).toBeVisible();
   await page.getByLabel('Служба').selectOption({ label: 'ЖЭУ № 1' });
-  await expect(page.getByText('раздаёт мастер')).toHaveCount(7);
+  await expect(page.getByText('раздаёт мастер')).toBeVisible();
   await page.getByLabel('Служба').selectOption({ label: 'Подъезды' });
-  await expect(page.getByText('назначают вручную')).toHaveCount(7);
+  await expect(page.getByText('назначают вручную')).toBeVisible();
   await expect(warn).toHaveCount(0);
 });

@@ -2,15 +2,14 @@ import { useEffect, useState } from 'react';
 import type { Can } from './rights';
 
 // Разделы панели. Пункт меню виден только тому, у кого есть право (из GET /me); проверяет всё равно ядро.
-export type RouteKey = 'tasks' | 'signals' | 'handovers' | 'standins' | 'duty' | 'outages' | 'people' | 'services' | 'houses' | 'partners' | 'reference' | 'calls' | 'absences' | 'journal' | 'settings' | 'debts' | 'power' | 'accounts' | 'profile' | 'help';
+export type RouteKey = 'tasks' | 'signals' | 'handovers' | 'standins' | 'calendar' | 'outages' | 'people' | 'services' | 'houses' | 'partners' | 'reference' | 'calls' | 'journal' | 'settings' | 'debts' | 'power' | 'accounts' | 'profile' | 'help';
 export interface Route { key: RouteKey; title: string; icon: string; right: string; or?: string; group: 'work' | 'org' | 'help' | 'me' }
 
 export const ROUTES: Route[] = [
   { key: 'tasks', title: 'Заявки', icon: 'tasks', right: 'tasks.view', group: 'work' },
   { key: 'signals', title: 'Сигналы', icon: 'signal', right: 'self.view', group: 'work' },
   { key: 'handovers', title: 'Передачи', icon: 'swap', right: 'tasks.view', group: 'work' },
-  { key: 'duty', title: 'Дежурства', icon: 'duty', right: 'services.view', group: 'work' },
-  { key: 'absences', title: 'Отсутствия', icon: 'away', right: 'services.view', group: 'work' },
+  { key: 'calendar', title: 'Календарь', icon: 'duty', right: 'services.view', group: 'work' },
   { key: 'standins', title: 'Замещения', icon: 'shield', right: 'services.view', group: 'work' },
   { key: 'accounts', title: 'Жители', icon: 'user', right: 'accounts.view', group: 'work' },
   { key: 'debts', title: 'Должники', icon: 'rub', right: 'debts.view', group: 'work' },
