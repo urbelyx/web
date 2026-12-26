@@ -78,6 +78,8 @@ test('правила: галочка и порог аварии уходят в 
 
 test('словарь изменил другой, пока раздел открыт, — сохранение не затирает его правки', async ({ page }) => {
   const m = await open(page, 'Кому передали');
+  // Сначала раздел открывается с прежним списком, и только потом его меняет другой.
+  await expect(page.getByLabel('Служба для адресата Аварийная')).toBeVisible();
   await page.route('**/api/integration/route-codes', (route) => route.request().method() === 'GET'
     ? route.fulfill({ json: { items: [{ connector: 'accounting', routedTo: 'Электрослужба', serviceId: 's2', priority: true }] } })
     : route.fallback());
