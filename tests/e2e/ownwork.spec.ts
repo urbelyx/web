@@ -9,7 +9,7 @@ async function enter(page: Page, over: Record<string, unknown>, grants = MASTER)
   const m = await mockCore(page);
   m.tasks = m.tasks.filter((t) => t.id === 't1').map((t) => ({ ...t, status: 'assigned', assigneeId: 'u', ...over }) as unknown as typeof t);
   await page.route('**/api/me', (r) => r.fulfill({ json: { userId: 'u', orgId: 'o', name: 'Проверка', roles: ['master'],
-    grants: grants.map((permission) => ({ permission, scope: 'service' })), memberships: [{ serviceId: 's1', serviceName: 'ЖЭУ № 1', position: 'master' }] } }));
+    grants: grants.map((permission) => ({ permission, scope: 'service', serviceIds: ['s1'] })), memberships: [{ serviceId: 's1', serviceName: 'ЖЭУ № 1', position: 'master' }] } }));
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/');
   await page.getByRole('tab', { name: /^Все/ }).click();
@@ -56,4 +56,18 @@ test('отключение света: без показаний и пломбы
   await card(page).getByLabel('Номер пломбы').fill('А-77');
   await card(page).getByRole('button', { name: 'Отправить отчёт' }).click();
   await expect.poll(() => sent(m, 'complete')?.body).toEqual({ note: 'Отключено', fieldResult: { outcome: 'done', meterReading: '12345', sealNumber: 'А-77' }, expectedVersion: 1 });
+});
+
+test('мастер ЖЭУ № 1, в Аварийной он работник: в чужой службе только своя работа, без раздачи и отмены', async ({ page }) => {
+  const m = await mockCore(page);
+  m.tasks = m.tasks.filter((t) => t.id === 't1').map((t) => ({ ...t, status: 'assigned', assigneeId: 'u', serviceId: 's3' }) as unknown as typeof t);
+  await page.route('**/api/me', (r) => r.fulfill({ json: { userId: 'u', orgId: 'o', name: 'Проверка', roles: ['master'],
+    grants: MASTER.map((permission) => ({ permission, scope: 'service', serviceIds: ['s1'] })),
+    memberships: [{ serviceId: 's1', serviceName: 'ЖЭУ № 1', position: 'master' }, { serviceId: 's3', serviceName: 'Аварийная', position: 'worker' }] } }));
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await page.getByRole('tab', { name: /^Все/ }).click();
+  await page.locator('tr[data-id="t1"]').click();
+  await expect(card(page).getByRole('button', { name: 'Начать' })).toBeVisible();
+  await expect(card(page).getByRole('button', { name: /Отдать/ })).toHaveCount(0);
 });

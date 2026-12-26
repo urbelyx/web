@@ -8,7 +8,7 @@ const duty = (personId: string, personName: string, available = true) => ({ pers
 async function open(page: Page, scope: 'org' | 'service'): Promise<AdminMock> {
   const m = await mockAdmin(page, []);
   await page.route('**/api/me', (r) => r.fulfill({ json: { userId: 'u', orgId: 'o', name: 'Проверка', roles: ['personnel'],
-    grants: ['people.view', 'services.view', 'standins.manage'].map((permission) => ({ permission, scope })), memberships: scope === 'org' ? [] : [{ serviceId: 's1', serviceName: 'ЖЭУ № 1', position: 'chief' }] } }));
+    grants: ['people.view', 'services.view', 'standins.manage'].map((permission) => ({ permission, scope, ...(scope === 'service' && { serviceIds: ['s1'] }) })), memberships: scope === 'org' ? [] : [{ serviceId: 's1', serviceName: 'ЖЭУ № 1', position: 'chief' }] } }));
   await page.route('**/api/services/*/responsible', (r) => r.fulfill({ json: r.request().url().includes('/s1/')
     ? { chiefs: [duty('c1', 'Начальников П. П.', false)], deputies: [{ ...duty('p2', 'Хасанов Т. М.'), automatic: true }], acceptors: [duty('c1', 'Начальников П. П.', false), duty('p2', 'Хасанов Т. М.')] }
     : { chiefs: [], deputies: [], acceptors: [] } }));

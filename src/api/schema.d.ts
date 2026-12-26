@@ -4230,10 +4230,16 @@ export interface components {
          * @enum {string}
          */
         Scope: "own" | "service" | "org";
-        Grant: {
+        /** @description Право сотрудника с учётом должностей, замещений и именных полномочий */
+        MyGrant: {
             /** @description Код права из `rights/permissions.yaml` */
             permission: string;
             scope: components["schemas"]["Scope"];
+            /**
+             * @description Службы, где право действует: те же, что проверяет ядро. Есть всегда при охвате `service` и только при нём;
+             *     пустой список — нигде. Одной должности в службе мало: у мастера, который в другой службе работник, её здесь нет.
+             */
+            serviceIds?: components["schemas"]["Id"][];
         };
         /**
          * @description Место в службе — worker (исполнитель), master (мастер), chief (начальник участка ЖЭУ или начальник службы)
@@ -4247,7 +4253,7 @@ export interface components {
             /** @description Логин для входа (показывать людям вместо внутреннего номера); null — входа по паролю нет */
             login?: string | null;
             roles: string[];
-            grants: components["schemas"]["Grant"][];
+            grants: components["schemas"]["MyGrant"][];
             /** @description Включённые функции организации (галочки настроек) — чтобы показывать кнопки без права менять настройки */
             features?: {
                 messengerLogin: boolean;
@@ -4824,6 +4830,11 @@ export interface components {
             code: string;
             title: string;
             scopes: components["schemas"]["Scope"][];
+        };
+        Grant: {
+            /** @description Код права из `rights/permissions.yaml` */
+            permission: string;
+            scope: components["schemas"]["Scope"];
         };
         Role: {
             code: string;

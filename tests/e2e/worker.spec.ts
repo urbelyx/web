@@ -4,7 +4,7 @@ import { mockCore } from './mock';
 // Работник открыл панель: ядро отдаёт ему только его заявки. Очередь службы и чужие заявки панель у ядра не просит,
 // поэтому данных жителя до принятия здесь нет; отозванная заявка исчезает без пустых строк.
 const GRANTS = [['self.view', 'own'], ['tasks.view', 'own'], ['tasks.complete', 'own'], ['services.view', 'service']];
-const ME = { userId: 'p1', orgId: 'o', name: 'Петров А. С.', roles: ['worker'], grants: GRANTS.map(([permission, scope]) => ({ permission, scope })),
+const ME = { userId: 'p1', orgId: 'o', name: 'Петров А. С.', roles: ['worker'], grants: GRANTS.map(([permission, scope]) => ({ permission, scope, ...(scope === 'service' && { serviceIds: ['s1'] }) })),
   memberships: [{ serviceId: 's1', serviceName: 'ЖЭУ № 1', position: 'worker' }] };
 
 test('работник видит только свои заявки; заявку передали — она ушла с экрана', async ({ page }) => {

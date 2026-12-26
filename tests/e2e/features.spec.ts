@@ -79,7 +79,7 @@ test('ход работы: поле во всю ширину, после зап�
   await mockCore(page);
   let hist = 0;
   await page.route('**/api/me', (route) => route.fulfill({ json: { userId: 'u', orgId: 'o', name: 'Начальник', roles: ['chief'],
-    grants: ['tasks.view', 'tasks.confirm', 'tasks.assign'].map((permission) => ({ permission, scope: 'service' })),
+    grants: ['tasks.view', 'tasks.confirm', 'tasks.assign'].map((permission) => ({ permission, scope: 'service', serviceIds: ['s1'] })),
     memberships: [{ serviceId: 's1', serviceName: 'ЖЭУ № 1', position: 'chief' }] } }));
   await page.route('**/api/tasks/t5/notes', (route) => route.request().method() === 'POST'
     ? route.fulfill({ status: 201, json: { id: 'n1', kind: 'progress', text: 'x', authorId: 'u', authorName: 'Начальник', createdAt: new Date().toISOString() } })
