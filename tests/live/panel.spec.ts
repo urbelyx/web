@@ -56,7 +56,7 @@ test('чтение: список, старые скрыты, фильтры, п�
   await page.getByRole('tab', { name: /Все/ }).click();
   await expect(page.locator('tbody tr').first()).toBeVisible();
   await expect(page.getByText(/Старые заявки из СТЭК до запуска разбора \(\d+\)/)).toBeVisible();
-  await expect(page.getByText(/СТЭК (на связи|не отвечает)/)).toBeVisible();
+  await expect(page.getByText(/СТЭК на связи|Звонки из СТЭК не приходят/)).toBeVisible();
   await page.screenshot({ path: `${shots}/01-spisok.png` });
   await page.locator('tbody tr').first().click();
   await expect(page.getByRole('heading', { name: 'История' })).toBeVisible();

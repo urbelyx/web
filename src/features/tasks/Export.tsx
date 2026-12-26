@@ -3,7 +3,7 @@ import { errorText } from '../../api/errors';
 import { csv, download, tasksForPeriod } from '../../api/exportTasks';
 import type { Task } from '../../api/types';
 import { flat } from './format';
-import { STATUS, SOURCE, clarification, type Names } from './model';
+import { RESOLUTION, STATUS, SOURCE, clarification, type Names } from './model';
 import type { TasksState } from './useTasks';
 
 const two = (n: number) => String(n).padStart(2, '0');
@@ -14,13 +14,14 @@ const dt = (iso: string | null | undefined) => {
   return `${two(d.getDate())}.${two(d.getMonth() + 1)}.${d.getFullYear()} ${two(d.getHours())}:${two(d.getMinutes())}`;
 };
 
-const HEAD = ['№', 'Поступила', 'Откуда', 'Адрес', 'Помещение', 'ЖЭУ дома', 'Вид работ', 'Уточнение', 'Служба', 'Исполнитель', 'Состояние', 'Срок', 'Закрыта', 'Итог'];
+const HEAD = ['№', 'Поступила', 'Откуда', 'Адрес', 'Помещение', 'ЖЭУ дома', 'Вид работ', 'Уточнение', 'Служба', 'Исполнитель', 'Состояние', 'Срок', 'Закрыта', 'Результат', 'Организация', 'Итог'];
 
 export function rows(items: Task[], n: Names): (string | number | null)[][] {
   return [HEAD, ...items.map((t) => {
     const wt = n.workType(t.workTypeId) || t.workTypeTitle || '';
     return [t.number, dt(t.receivedAt), SOURCE[t.source.kind] ?? '', t.address.text, flat(t.address.premise), n.unitOfHouse(t.address.houseId) ?? '',
       wt, clarification(t, wt) ?? '', n.service(t.serviceId), n.person(t.assigneeId), STATUS[t.status][0], dt(t.dueAt), dt(t.closedAt),
+      t.resolution ? (RESOLUTION[t.resolution] ?? '') : t.status === 'closed' ? 'Работа выполнена' : '', t.referral?.partnerTitle ?? '',
       t.resultNote ?? t.cancelReason ?? ''];
   })];
 }

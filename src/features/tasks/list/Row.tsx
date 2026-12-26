@@ -1,10 +1,16 @@
 import type { Task } from '../../../api/types';
+import { dispatchBadge, dispatchText } from '../dispatch';
 import { duration, flat, when } from '../format';
-import { clarification, gaps, isActive, isEmergency, minutesLeft, needsPerson, reasonText, sameHouse, SOURCE, STATUS, UP, UP_SHORT, type Names } from '../model';
+import { clarification, described, gaps, isActive, isEmergency, minutesLeft, needsPerson, reasonText, RESOLUTION, sameHouse, SOURCE, STATUS, UP, UP_SHORT, type Names } from '../model';
+import { waitLine } from '../wait';
 
 export function StateBadge({ t }: { t: Task }) {
-  if (isEmergency(t)) return <span className="badge b-emg">Возможная авария</span>;
+  if (isEmergency(t)) return <span className="badge b-emg">{t.emergencyConfirmed ? 'Авария' : 'Возможная авария'}</span>;
   if (needsPerson(t)) return <span className="badge b-need">{reasonText(t.attentionReason)}</span>;
+  if (t.status === 'closed' && t.resolution === 'outage') return <span className="badge b-closed">Отключение</span>;
+  if (t.status === 'closed' && t.referral) return <span className="badge b-closed">{RESOLUTION[t.resolution ?? ''] ?? 'Закрыта'}</span>;
+  const offer = dispatchBadge(t);
+  if (offer) return <span className="badge b-asg">{offer}</span>;
   const [text, cls] = STATUS[t.status];
   return <span className={`badge ${cls}`}>{text}</span>;
 }
@@ -30,7 +36,7 @@ export function Row({ t, all, names, now, on, onPick, check }: Props) {
   const svc = names.service(t.serviceId) || t.serviceName;
   const who = names.person(t.assigneeId) || t.assigneeName;
   const wt = names.workType(t.workTypeId) || t.workTypeTitle || '';
-  const clar = clarification(t, wt);
+  const clar = clarification(t, wt) ?? described(t, wt);
   const gap = gaps(t, names);
   const n = sameHouse(t, all);
   const full = [t.address.text, flat(t.address.premise)].filter(Boolean).join(', ');
@@ -42,10 +48,10 @@ export function Row({ t, all, names, now, on, onPick, check }: Props) {
       <td><b title={full}>{addr}</b><small>{unit ? `дом ${unit}` : <span className={gap.includes('unit') ? 'gap' : ''}>дом не за ЖЭУ</span>}{n ? ` · ещё ${n} по дому` : ''}</small></td>
       <td title={t.description ? `${t.aiCreated ? '' : 'Текст оператора: '}${t.description}` : t.title}>
         {wt ? <b className="wt">{wt}{clar && <span className="clar">: {clar}</span>}</b> : <b className="need">Нужно выбрать вид работ</b>}
-        <small>{t.aiCreated && <span className="badge b-ai">Создано ИИ</span>}{gap.includes('clar') && <><span className="gap">без уточнения</span>{' · '}</>}<span className="svc">{svc}</span>{` · ${who || (t.status === 'new' ? 'не назначен' : '—')}`}</small>
+        <small>{t.aiCreated && <span className="badge b-ai">Создано ИИ</span>}{gap.includes('clar') && <><span className="gap">без уточнения</span>{' · '}</>}<span className="svc">{svc}</span>{` · ${who || (t.status === 'new' ? dispatchText(t.dispatch, now) || 'не назначен' : '—')}`}</small>
       </td>
       <td style={{ width: 132 }}><Left t={t} now={now} /></td>
-      <td style={{ width: 186 }}><StateBadge t={t} />{t.residentWaiting && <small className="need">житель написал</small>}</td>
+      <td style={{ width: 200 }}><StateBadge t={t} />{t.wait && <small>{waitLine(t)}</small>}{t.triage && needsPerson(t) && <small>разбирает {t.triage.by.name}</small>}{t.residentWaiting && <small className="need">житель написал</small>}{t.handover && <small className="need">{t.handover.state === 'dispute' ? 'спор о службе' : `просим: ${t.handover.toServiceName}`}</small>}</td>
     </tr>
   );
 }
