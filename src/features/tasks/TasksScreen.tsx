@@ -30,7 +30,9 @@ import { heldBy, type Away } from '../away/away';
 import { AwayBar } from '../away/AwayBar';
 import { Handout } from '../away/Handout';
 import { loadAway } from '../away/load';
+import { taskById } from '../../api/houseNow';
 import { useLoad } from '../../app/useLoad';
+import { errorText } from '../../api/errors';
 
 type Side = 'new' | 'export' | null;
 type Report = ReturnType<typeof useReport>;
@@ -83,6 +85,14 @@ function useSelected(st: ReturnType<typeof useTasks>, first: string | null) {
   return { sel: known ?? st.list[0] ?? null, setSelId, open, setOpen, setFresh };
 }
 
+/** Открыть заявку по номеру записи. Могла появиться после загрузки списка: тогда берём её у ядра, чужую карточку вместо неё не показываем. */
+function opener(st: ReturnType<typeof useTasks>, setFresh: (t: Task) => void, choose: (id: string) => void, say: (text: string) => void) {
+  return (id: string) => {
+    if ([...st.pool, ...st.all].some((t) => t.id === id)) return choose(id);
+    taskById(id).then((t) => { setFresh(t); choose(id); void st.tasks.reload(); }, (e: unknown) => say(`Заявка не открылась. ${errorText(e)}`));
+  };
+}
+
 /** Сколько заявок ждёт человека — в меню и в заголовке вкладки. */
 function useNeed(need: number, onNeed: (n: number) => void) {
   useEffect(() => {
@@ -101,6 +111,7 @@ export function TasksScreen({ can, first = null, onNeed }: { can: Can; first?: s
   const unread = useUnparsed(can, () => { rep.close(); away.setWho(null); setSide('new'); });
   useNeed(can('tasks.assign') ? st.count('need') : 0, onNeed);
   const choose = (id: string | null) => { setSelId(id); setOpen(!!id); rep.close(); away.setWho(null); if (id) setSide(null); };
+  const openAny = opener(st, setFresh, choose, toast.say);
 
   useKeys(st.list, sel?.id ?? null, choose, () => { setOpen(false); rep.close(); });
   const picks = usePicks();
@@ -115,15 +126,14 @@ export function TasksScreen({ can, first = null, onNeed }: { can: Can; first?: s
     setFresh(t);
     toast.say(text, here ? undefined : t.id);
     if (here) choose(t.id);
-    void st.tasks.reload();
-    void unread.data.reload();
+    void Promise.all([st.tasks.reload(), unread.data.reload()]);
   }
   return (
     <div className="body">
       <Top st={st} can={can} onSide={(s) => { rep.close(); away.setWho(null); unread.forget(); setSide(s); }} />
       <div className="content">
         <div className="mainc">
-          <Above st={st} can={can} alert={alert} unread={unread} away={away} rep={rep} onAway={(w) => { rep.close(); setSide(null); away.setWho(w); }} onOpen={choose} />
+          <Above st={st} can={can} alert={alert} unread={unread} away={away} rep={rep} onAway={(w) => { rep.close(); setSide(null); away.setWho(w); }} onOpen={openAny} />
           <div className="box">
             {st.searching ? <div className="found">Поиск по всем заявкам: найдено {st.list.length}{st.list.length === 200 ? ' (показаны первые 200)' : ''}. <button className="lnk" onClick={() => st.setQ('')}>Очистить</button></div> : <Tabs st={st} />}
             {st.searchFailed && <div className="err" role="status"><span>Поиск по всем заявкам сейчас не отвечает. Показаны совпадения среди заявок на экране.</span></div>}
@@ -135,10 +145,10 @@ export function TasksScreen({ can, first = null, onNeed }: { can: Can; first?: s
         </div>
         {rep.id || away.who ? <Instead rep={rep} away={away} can={can} onDone={(text, taskId) => { toast.say(text, taskId); void st.tasks.reload(); }} />
           : side === 'export' ? <Export st={st} onClose={() => setSide(null)} />
-          : side === 'new' ? <NewTask key={unread.from?.id ?? 'new'} from={unread.from} st={st} can={can} onClose={() => setSide(null)} onDone={created} />
-          : <TaskCard key={sel?.id ?? "none"} task={sel} st={st} can={can} open={open} onClose={() => setOpen(false)} onDone={afterAction} onReload={() => void st.tasks.reload()} reportTick={rep.tick} onReport={rep.open} />}
+          : side === 'new' ? <NewTask key={unread.from?.id ?? 'new'} from={unread.from} st={st} can={can} onClose={() => setSide(null)} onDone={created} onOpen={openAny} />
+          : <TaskCard key={sel?.id ?? "none"} task={sel} st={st} can={can} open={open} onClose={() => setOpen(false)} onDone={afterAction} onReload={() => void st.tasks.reload()} reportTick={rep.tick} onReport={rep.open} onOpen={openAny} />}
       </div>
-      <Toast t={toast} onOpen={(id) => choose(id)} />
+      <Toast t={toast} onOpen={openAny} />
     </div>
   );
 }

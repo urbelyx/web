@@ -3,6 +3,7 @@ import type { NewTask as Body } from '../../api/admin';
 import type { Task } from '../../api/types';
 import type { UnparsedMessage } from '../../api/unparsed';
 import { House } from './HousePick';
+import { HouseNow } from '../housenow/HouseNow';
 import type { Can } from '../../app/rights';
 import { targetForNew } from './actions/ownService';
 import { draftId, dropDraft, fieldsOf, sendDraft, setFields, useDraft, type Fields } from './drafts';
@@ -38,11 +39,12 @@ interface Props {
   st: TasksState; can: Can; from?: UnparsedMessage | null; onClose: () => void;
   /** here — форма ещё на экране: человек не ушёл к другой заявке, пока ждали ответа. */
   onDone: (text: string, task: Task, here: boolean) => void;
+  onOpen: (id: string) => void;
 }
 
 // «Новая заявка» (право tasks.create): по телефонному звонку или обращению лично. Службу выбирает ядро по своим правилам.
 // from — по сообщению жителя, которое программа не разобрала. Набранное живёт в drafts.ts, а не здесь.
-export function NewTask({ st, can, from = null, onDone, onClose }: Props) {
+export function NewTask({ st, can, from = null, onDone, onClose, onOpen }: Props) {
   const d = useDraft(draftId(from));
   const f = fieldsOf(d, from);
   const set = (c: Partial<Fields>) => setFields(from, c);
@@ -63,6 +65,7 @@ export function NewTask({ st, can, from = null, onDone, onClose }: Props) {
             <label>Квартира<input value={f.premise} maxLength={50} onChange={(e) => set({ premise: e.target.value })} /></label>
             <label>Телефон жителя<input value={f.phone} maxLength={32} inputMode="tel" onChange={(e) => set({ phone: e.target.value })} /></label>
           </div>
+          {f.house && can('tasks.view') && <HouseNow key={f.house.id} houseId={f.house.id} premise={f.premise} owner onOpen={onOpen} />}
           <label>Что случилось<textarea rows={3} maxLength={2000} value={f.text} onChange={(e) => set({ text: e.target.value })} /></label>
           <WorkTypes f={f} set={set} st={st} />
           {to.choose && <label>Служба<select value={f.svc} onChange={(e) => set({ svc: e.target.value })}><option value="">— выберите —</option>

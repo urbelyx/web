@@ -1,3 +1,4 @@
+import { QUIET_HOUSE } from './mock';
 import type { Page, Route } from '@playwright/test';
 
 // Выдуманное ядро для «Отключений»: формы из договора 0.42, адреса и имена ненастоящие.
@@ -36,6 +37,7 @@ function change(o: O, action: string, body: Record<string, unknown>): [unknown, 
 
 // Справочники и сообщения СТЭК: от действий не меняются.
 function directory(path: string, grants: string[]): unknown {
+  if (path.endsWith('/now')) return QUIET_HOUSE;
   if (path === '/me') return ({ userId: 'u', orgId: 'o', name: 'Иванова Елена', roles: ['dispatcher'], grants: grants.map((p) => ({ permission: p, scope: 'org' })) });
   if (path === '/services') return ({ items: [{ id: 's1', title: 'ЖЭУ № 1' }, { id: 's2', title: 'Электрослужба' }] });
   if (path === '/people') return ({ items: [{ id: 'p1', name: 'Петров А. С.', active: true, memberships: [], roles: ['chief'] }] });

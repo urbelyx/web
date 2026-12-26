@@ -1,3 +1,4 @@
+import { QUIET_HOUSE } from './mock';
 import type { Page, Route } from '@playwright/test';
 
 // Выдуманное ядро для разделов «Сотрудники», «Календарь», «Службы и сроки». Имена и телефоны ненастоящие.
@@ -49,6 +50,7 @@ export async function mockAdmin(page: Page, grants: string[]): Promise<AdminMock
     if (path === '/auth/password') return body.currentPassword === 'старый-пароль' ? route.fulfill({ status: 204 }) : json({ code: 'wrong_password', message: 'Текущий пароль указан неверно' }, 400);
     if (path === '/reference/topics') return json({ items: topics });
     if (path.startsWith('/reference/topics/')) { Object.assign(topics[0]!, body, { updatedAt: new Date().toISOString() }); return json(topics[0]); }
+    if (path.endsWith('/now')) return json(QUIET_HOUSE);
     if (path === '/resident-messages/unparsed') return json({ items: [], waiting: { count: 0, oldestAt: null } });
     return json({ items: [], total: 0 });
   });

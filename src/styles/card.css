@@ -98,3 +98,8 @@ tr.click{cursor:pointer}tr.click:hover td{background:#f4f7fa}
 .foot .drop{align-self:center}
 .opts label .who{min-width:0}.opts label .who small{display:block;margin:0}.opts label:has(input:disabled){cursor:default;color:#5b6b7a}
 .opts label>small{white-space:nowrap}
+/* По этому адресу: отключения и заявки всех служб рядом с заявкой. */
+.housenow{margin:12px 0 14px;padding:12px 0;border:solid #eef1f4;border-width:1px 0;font-size:13.5px;line-height:1.4}.housenow h3{margin:0 0 6px;font-size:14px}
+.housenow p{margin:0 0 6px;overflow-wrap:anywhere}.housenow p:last-child{margin:0}.housenow .off{font-weight:600}.housenow .gap{color:#9a4b00}
+.housenow ul{list-style:none;margin:0;padding:0}.housenow li{padding:5px 0;overflow-wrap:anywhere}.housenow li .lnk,.housenow>.lnk{padding:0;text-align:left;font-size:inherit}.housenow>.lnk{margin:4px 0 8px}.housenow li .badge{margin-right:6px}
+.housenow small{display:block;color:#5b6b7a;font-size:13px}.housenow .same{display:block;font-weight:600}.housenow .t-late{color:#a4262c}

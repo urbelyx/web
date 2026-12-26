@@ -37,6 +37,9 @@ const DIR = {
 const ME = { userId: 'u', orgId: 'o', name: 'Иванова Елена', roles: ['dispatcher'],
   grants: ['self.view', 'tasks.view', 'tasks.create', 'tasks.assign', 'tasks.handover', 'tasks.cancel', 'tasks.resolve', 'people.view', 'services.view'].map((p) => ({ permission: p, scope: 'org' })) };
 
+/** По адресу ничего не происходит. */
+export const QUIET_HOUSE = { complete: true, owner: { kind: 'own', partnerTitle: null }, outages: [], tasks: [], total: 0, today: { requests: 0, premises: 0 } };
+
 // Справочники и состояние: ответы, которые не меняются от действий.
 function fixedRoute(path: string, opts: { stekDown?: boolean; bot?: 'gone' | 'deaf' | 'ok' }): unknown {
   if (path === '/me') return (ME);
@@ -53,6 +56,7 @@ function fixedRoute(path: string, opts: { stekDown?: boolean; bot?: 'gone' | 'de
         sourceReachable: opts.bot !== 'deaf', stale: opts.bot !== 'ok', streams: [] }] : [])] });
   if (path === '/houses') return ({ items: [{ id: 'h12', addressText: 'ул. Учебная, 12', active: true }] });
   if (path === '/handovers') return ({ items: [], nextCursor: null, counts: { incoming: 0, outgoing: 0, disputes: 0 } });
+  if (/^\/houses\/[^/]+\/now$/.test(path)) return QUIET_HOUSE;
   if (path === '/houses/services') return ({ items: DIR.houseService });
   return undefined;
 }

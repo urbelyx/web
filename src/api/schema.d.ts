@@ -3660,6 +3660,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/houses/{houseId}/now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Что сейчас происходит по адресу: открытые заявки всех служб и отключения
+         * @description Только показ: обращения не объединяются, на аварийные вызовы ответ не влияет. Адрес берётся целиком: если дом записан
+         *     в учётной системе несколько раз, видны заявки всех его записей.
+         *
+         *     Заявки, которые человек видит по `tasks.view`, приходят с квартирой и заголовком. О заявке другой службы — только номер,
+         *     вид работ, служба и состояние (`visible: false`): ни квартиры, ни слов жителя, ни имени исполнителя. Кому они показываются:
+         *     службе, за которой закреплён дом, и службе, у которой в этом доме есть открытая заявка. Остальным — только свои, `complete: false`.
+         */
+        get: operations["getHouseNow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/houses/{houseId}/owner": {
         parameters: {
             query?: never;
@@ -7711,6 +7736,83 @@ export interface components {
             records: components["schemas"]["HouseRecord"][];
             /** @description Решения о принадлежности, новые сверху */
             history: components["schemas"]["HouseOwnerRecord"][];
+        };
+        HouseNowOutage: {
+            id: components["schemas"]["Id"];
+            resource: components["schemas"]["OutageResource"];
+            kind: components["schemas"]["OutageKind"];
+            /**
+             * @description active — идёт; planned — подтверждено и ещё не началось; unconfirmed — отключение или этот дом в нём ещё не подтвердили
+             * @enum {string}
+             */
+            state: "active" | "planned" | "unconfirmed";
+            /** Format: date-time */
+            startsAt: string | null;
+            /**
+             * Format: date-time
+             * @description Когда обещали восстановить. Пусто — неизвестно
+             */
+            endsAt: string | null;
+            /** @description Обещанный срок прошёл, восстановление не отмечено */
+            overdue: boolean;
+            /** @description Какая часть дома («подъезд 2»), где ещё не восстановили. Пусто — весь дом */
+            places: string[];
+        };
+        /** @description Открытая заявка по адресу, в том числе сданная и ждущая приёмки */
+        HouseNowTask: {
+            id: components["schemas"]["Id"];
+            number: number;
+            /** @description Заявку можно открыть. Иначе квартиры, слов жителя и имени исполнителя в ответе нет */
+            visible: boolean;
+            /** @description Заголовок заявки; у чужой — вид работ из справочника */
+            title: string;
+            /** @description Квартира, как она записана в заявке. Пусто — не указана или заявка чужая */
+            premise: string | null;
+            entrance: string | null;
+            serviceId: components["schemas"]["Id"];
+            serviceName: string;
+            status: components["schemas"]["TaskStatus"];
+            /** @description Исполнитель назначен */
+            assigned: boolean;
+            /** @description Пусто, если не назначен или заявка чужая. Не спутать помогает `assigned` */
+            assigneeName: string | null;
+            /** @description Исполнитель назначен или начал, но сейчас отсутствует. Причина не сообщается. У сданной работы всегда false */
+            away: boolean;
+            /**
+             * Format: date-time
+             * @description Когда исполнитель начал. Пусто — работа не начата
+             */
+            startedAt: string | null;
+            /** Format: date-time */
+            receivedAt: string;
+            /** @description Авария или подозрение на неё */
+            emergency: boolean;
+            /** @description Аварию подтвердил человек */
+            emergencyConfirmed: boolean;
+        };
+        HouseNow: {
+            /** @description Показаны заявки всех служб. false — только те, что видны человеку: по остальным вывод «ничего нет» делать нельзя */
+            complete: boolean;
+            /** @description Чей дом. Подробно — `GET /houses/{houseId}/standing` */
+            owner: {
+                /** @enum {string} */
+                kind: "own" | "foreign" | "unclear";
+                /** @description Управляющая организация чужого дома, если известна */
+                partnerTitle: string | null;
+            };
+            /** @description Незаконченные отключения этого адреса, которые человек видит по `outages.view`. null — такого права нет */
+            outages: components["schemas"]["HouseNowOutage"][] | null;
+            /** @description Аварии первыми, дальше новые сверху */
+            tasks: components["schemas"]["HouseNowTask"][];
+            /** @description Сколько открытых заявок всего; больше длины `tasks` — показаны не все */
+            total: number;
+            /** @description Обращения по адресу за сегодня, вместе с уже закрытыми, без отменённых. null при `complete` = false */
+            today: {
+                /** @description Обращений */
+                requests: number;
+                /** @description Из скольких квартир. Заявки без квартиры не считаются, телефон квартиру не определяет */
+                premises: number;
+            } | null;
         };
         HouseOwnerInput: {
             /**
@@ -14535,6 +14637,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HouseStanding"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getHouseNow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                houseId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Что происходит по адресу */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseNow"];
                 };
             };
             400: components["responses"]["BadRequest"];

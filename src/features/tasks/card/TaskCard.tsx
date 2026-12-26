@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Task } from '../../../api/types';
 import type { Can } from '../../../app/rights';
 import { flat, when } from '../format';
-import { isEmergency, SOURCE, STATUS } from '../model';
+import { isEmergency, isOpen, SOURCE, STATUS } from '../model';
 import { StateBadge } from '../list/Row';
 import type { TasksState } from '../useTasks';
 import { Actions } from './Actions';
@@ -20,8 +20,9 @@ import { Edit } from './Edit';
 import { CardReports } from '../reports/Lists';
 import { CardSignals } from '../../signals/CardSignals';
 import { TaskHandover } from '../../handovers/TaskHandover';
+import { HouseNow } from '../../housenow/HouseNow';
 
-interface Props { task: Task | null; st: TasksState; can: Can; open: boolean; onClose: () => void; onDone: (text: string) => void; onReload: () => void; reportTick: number; onReport: (id: string) => void }
+interface Props { task: Task | null; st: TasksState; can: Can; open: boolean; onClose: () => void; onDone: (text: string) => void; onReload: () => void; reportTick: number; onReport: (id: string) => void; onOpen: (id: string) => void }
 
 function Phone({ phone }: { phone: string }) {
   const [copied, setCopied] = useState(false);
@@ -35,7 +36,7 @@ function Changed({ t, seen, onOk }: { t: Task; seen: number; onOk: () => void })
   return <div className="note" role="alert">Заявку только что изменил другой сотрудник, ниже — как она выглядит сейчас. Если вы что-то выбирали, выберите заново. <button className="lnk" onClick={onOk}>Понятно</button></div>;
 }
 
-export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload, reportTick, onReport }: Props) {
+export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload, reportTick, onReport, onOpen }: Props) {
   const [full, setFull] = useState(false);
   const [seen, setSeen] = useState(t?.version ?? 0);
   const f = useFeatures();
@@ -62,6 +63,7 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload, re
           {text.length > 220 && !full && <button className="lnk more" onClick={() => setFull(true)}>Показать полностью</button>}
           <CardSignals t={t} can={can} at={st.tasks.at} onDone={onReload} />
           <TaskHandover t={t} now={st.now} onReload={onReload} onDone={onDone} />
+          {t.address.houseId && isOpen(t) && can.in('tasks.view', t.serviceId) && <HouseNow key={`n${t.address.houseId}`} houseId={t.address.houseId} premise={t.address.premise} taskId={t.id} onOpen={onOpen} />}
           <Facts t={t} names={st.names} now={st.now} />
           {can('services.view') && can.task('tasks.assign', t) && <Standing key={`h${t.address.houseId}:${t.workTypeId}`} t={t} st={st} can={can} />}
           {can.task('tasks.assign', t) && <Complexity t={t} canEdit={can.task('tasks.resolve', t)} onDone={onReload} />}
