@@ -5,6 +5,7 @@ import { plural } from '../tasks/format';
 import { useRun } from '../tasks/actions/useRun';
 import { dayAfter, dayTitle, dm, hm, lastDay, ymd } from './days';
 import { orGone } from './load';
+import { RemoveAhead } from './Plan';
 import { hours, type Shift } from './rows';
 
 function Remove({ what, run, onDone }: { what: string; run: () => Promise<void>; onDone: () => void }) {
@@ -18,7 +19,7 @@ function Remove({ what, run, onDone }: { what: string; run: () => Promise<void>;
 const long = (s: Shift) => hours((Date.parse(s.endsAt) - Date.parse(s.startsAt)) / 60_000);
 
 /** Смены одного дня. */
-export function ShiftCard({ shifts, day, name, may, onAdd, onRemoved }: { shifts: Shift[]; day: number; name: string; may: (serviceId: string) => boolean; onAdd: ((away: boolean) => void) | null; onRemoved: () => void }) {
+export function ShiftCard({ shifts, day, name, may, now, onAdd, onRemoved }: { shifts: Shift[]; day: number; name: string; may: (serviceId: string) => boolean; now: number; onAdd: ((away: boolean) => void) | null; onRemoved: (text: string) => void }) {
   return <>
     <h2>{name}</h2>
     <p className="dim day">{dayTitle(day)}</p>
@@ -26,7 +27,8 @@ export function ShiftCard({ shifts, day, name, may, onAdd, onRemoved }: { shifts
       <section key={s.id} className="one">
         <b>{hm(s.startsAt)}–{hm(s.endsAt)}</b> <span className="dim">{long(s)} ч · {s.serviceTitle}</span>
         <div className="dim">{ymd(Date.parse(s.startsAt)) === ymd(Date.parse(s.endsAt)) ? dm(s.startsAt) : `с ${dm(s.startsAt)} до ${dm(s.endsAt)}`}</div>
-        {may(s.serviceId) && <Remove what="Убрать смену" run={() => orGone(admin.removeShift(s.serviceId, s.id))} onDone={onRemoved} />}
+        {may(s.serviceId) && <Remove what="Убрать смену" run={() => orGone(admin.removeShift(s.serviceId, s.id))} onDone={() => onRemoved('Смена убрана')} />}
+        {may(s.serviceId) && <RemoveAhead s={s} now={now} onDone={onRemoved} />}
       </section>
     ))}
     {onAdd && <div className="row2"><button className="btn sm" onClick={() => onAdd(true)}>Отметить отсутствие</button><button className="btn sm" onClick={() => onAdd(false)}>Ещё смена</button></div>}

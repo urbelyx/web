@@ -50,9 +50,9 @@ function Side({ pick, data, can, now, times, onTimes, onPick, done, away, stale,
   } else if ('shifts' in pick) {
     const id = pick.shifts[0]!.personId;
     body = <ShiftCard shifts={pick.shifts} day={pick.day} name={data.people.find((p) => p.id === id)?.name ?? 'Смена'} may={(s) => can.in('duty.manage', s)}
-      onAdd={may(id) ? (off) => onPick({ personId: id, day: pick.day, away: off }) : null} onRemoved={() => done('Смена убрана')} />;
+      onAdd={may(id) ? (off) => onPick({ personId: id, day: pick.day, away: off }) : null} now={now} onRemoved={done} />;
   } else {
-    body = <AddForm key={`${pick.personId}:${pick.day}:${pick.away}`} data={data} can={can} first={{ away: false, ...pick }} times={times} onTimes={onTimes} onShift={() => done('Смена поставлена')} onAway={away} onOpen={(absence) => onPick({ absence })} />;
+    body = <AddForm key={`${pick.personId}:${pick.day}:${pick.away}`} data={data} can={can} first={{ away: false, ...pick }} times={times} onTimes={onTimes} onShift={done} onAway={away} onOpen={(absence) => onPick({ absence })} />;
   }
   return <><div className="shade open" onClick={() => onPick(null)} />
     <aside className="card open" aria-label="Запись календаря"><div className="in"><div className="no"><button className="lnk" onClick={() => onPick(null)}>Закрыть</button></div>{body}</div></aside></>;

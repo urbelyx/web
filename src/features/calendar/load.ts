@@ -1,6 +1,6 @@
 import { admin } from '../../api/admin';
-import { staff } from '../../api/staff';
-import type { Person } from '../../api/types';
+import { staff, type Absence } from '../../api/staff';
+import type { DutyShift, Person, Service } from '../../api/types';
 import type { Day } from './days';
 import type { Data } from './rows';
 
@@ -12,6 +12,12 @@ export async function loadCalendar(days: Day[]): Promise<Data> {
   const services = [...list].sort((a, b) => Number(a.isDefault) - Number(b.isDefault));
   const shifts = await Promise.all(services.map((s) => admin.duty(s.id, from, to).then((l) => l.map((x) => ({ ...x, serviceTitle: s.title })))));
   return { services, people, away, shifts: shifts.flat() };
+}
+
+/** Смены и отсутствия одного сотрудника за срок, во всех видимых службах. */
+export async function loadPerson(services: Service[], personId: string, from: string, to: string): Promise<{ shifts: DutyShift[]; away: Absence[] }> {
+  const [away, ...lists] = await Promise.all([staff.absences(from, to), ...services.map((s) => admin.duty(s.id, from, to))]);
+  return { away: away.filter((a) => a.personId === personId), shifts: lists.flat().filter((s) => s.personId === personId) };
 }
 
 const code = (e: unknown) => (e && typeof e === 'object' && 'code' in e ? (e as { code: unknown }).code : null);

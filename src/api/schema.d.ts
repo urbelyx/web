@@ -1301,6 +1301,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/services/{serviceId}/duty/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Поставить сотруднику смены вперёд
+         * @description Все смены ставятся одной операцией: или все, или ни одной. От первого начала до последнего не больше 93 дней.
+         *     Уже закончившиеся смены ядро не принимает. Смену, на время которой у сотрудника отмечено отсутствие
+         *     или стоит другая смена в любой службе, ядро пропускает и говорит об этом в ответе.
+         *     Повтор запроса вторых записей не создаёт.
+         */
+        post: operations["planDutyShifts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/services/{serviceId}/duty/plan/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Убрать будущие смены сотрудника
+         * @description Убираются только перечисленные смены этого сотрудника в этой службе и только те, что ещё не начались.
+         *     Уже убранные не мешают: повтор запроса безопасен.
+         */
+        post: operations["removeDutyShifts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/services/{serviceId}/duty/{shiftId}": {
         parameters: {
             query?: never;
@@ -4983,6 +5027,39 @@ export interface components {
         };
         DutyShiftList: {
             items: components["schemas"]["DutyShift"][];
+        };
+        DutyPlan: {
+            personId: components["schemas"]["Id"];
+            /** @description Смены не пересекаются между собой */
+            shifts: {
+                /** Format: date-time */
+                startsAt: string;
+                /**
+                 * Format: date-time
+                 * @description Позже начала, смена не длиннее 7 суток
+                 */
+                endsAt: string;
+            }[];
+        };
+        DutyPlanResult: {
+            /** @description Поставлено новых смен */
+            created: number;
+            /** @description Точно такие смены уже стояли */
+            same: number;
+            /** @description Пропущено, потому что в это время стоит другая смена */
+            busy: number;
+            /** @description Пропущено, потому что в это время отмечено отсутствие */
+            away: number;
+        };
+        DutyPlanRemove: {
+            personId: components["schemas"]["Id"];
+            shiftIds: components["schemas"]["Id"][];
+        };
+        DutyPlanRemoved: {
+            /** @description Убрано смен */
+            removed: number;
+            /** @description Остались, потому что уже начались */
+            started: number;
         };
         /** @description Основание (приказ, распоряжение) без личных подробностей */
         Reason: string;
@@ -10192,6 +10269,69 @@ export interface operations {
                     "application/json": components["schemas"]["DutyShiftList"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    planDutyShifts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: components["parameters"]["ServiceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DutyPlan"];
+            };
+        };
+        responses: {
+            /** @description Что поставлено и что пропущено */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DutyPlanResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    removeDutyShifts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: components["parameters"]["ServiceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DutyPlanRemove"];
+            };
+        };
+        responses: {
+            /** @description Сколько смен убрано */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DutyPlanRemoved"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

@@ -26,6 +26,20 @@ export async function mockCalendar(page: Page, grants = ALL) {
     if (method === 'DELETE') { shifts.splice(shifts.findIndex((s) => s.id === id), 1); return route.fulfill({ status: 204 }); }
     return route.fulfill({ json: { items: shifts.filter((s) => s.serviceId === svc) } });
   });
+  // Как в ядре: точно такая же смена не ставится второй раз; начавшиеся не убираются.
+  await page.route('**/api/services/*/duty/plan', (route) => {
+    const { body } = seen(route);
+    const svc = new URL(route.request().url()).pathname.split('/')[3]!;
+    const fresh = (body.shifts as { startsAt: string; endsAt: string }[]).filter((x) => !shifts.some((s) => s.personId === body.personId && s.startsAt === x.startsAt && s.endsAt === x.endsAt));
+    fresh.forEach((x) => shifts.push({ id: `d${shifts.length + 1}`, serviceId: svc, personId: body.personId, ...x }));
+    return route.fulfill({ json: { created: fresh.length, same: body.shifts.length - fresh.length, busy: 0, away: 0 } });
+  });
+  await page.route('**/api/services/*/duty/plan/remove', (route) => {
+    const { body } = seen(route);
+    const gone = shifts.filter((s) => body.shiftIds.includes(s.id) && s.personId === body.personId && s.startsAt > NOW);
+    gone.forEach((s) => shifts.splice(shifts.indexOf(s), 1));
+    return route.fulfill({ json: { removed: gone.length, started: 0 } });
+  });
   await page.route('**/api/absences**', (route) => {
     const { method, body, id } = seen(route);
     if (method === 'POST') { const a = { ...body, id: `a${away.length + 1}`, personName: names[body.personId], createdBy: null, createdAt: NOW }; away.push(a); return route.fulfill({ status: 201, json: a }); }

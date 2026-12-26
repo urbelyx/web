@@ -19,7 +19,7 @@ const ACTION: Record<string, string> = {
   'delegations.created': 'Дал полномочие', 'delegations.ended': 'Прекратил полномочие',
   'auth.login': 'Вошёл', 'auth.login_failed': 'Неудачный вход', 'auth.password_changed': 'Сменил пароль', 'auth.credentials_set': 'Выдан вход',
   'auth.test_session_issued': 'Выдан проверочный ключ входа', 'auth.agent_key_issued': 'Выдан ключ программы чтения СТЭК', 'auth.agent_key_revoked': 'Отозван ключ программы чтения СТЭК',
-  'people.created': 'Добавлен сотрудник', 'people.updated': 'Изменён сотрудник', 'duty.created': 'Добавлена смена', 'duty.deleted': 'Убрана смена',
+  'people.created': 'Добавлен сотрудник', 'people.updated': 'Изменён сотрудник', 'duty.created': 'Добавлена смена', 'duty.deleted': 'Убрана смена', 'duty.planned': 'Поставлены смены вперёд', 'duty.unplanned': 'Убраны будущие смены',
   'absences.created': 'Отмечено отсутствие', 'absences.updated': 'Изменён срок отсутствия', 'absences.deleted': 'Убрано отсутствие', 'services.created': 'Добавлена служба', 'services.updated': 'Изменена служба',
   'settings.updated': 'Изменены правила', 'reference.saved': 'Изменена справка бота', 'notices.created': 'Черновик оповещения',
   'tasks.outage_check': 'Связал с другим отключением', 'tasks.outage_off': 'Связь с отключением снята',
@@ -46,6 +46,7 @@ function detail(i: JournalItem, service: (id: string) => string | undefined): st
   const out: string[] = [];
   if (typeof d.kind === 'string' && d.kind in KIND) out.push(KIND[d.kind as keyof typeof KIND]);
   if (i.action === 'absences.updated') out.push(`было по ${lastOf(d.from)}, стало по ${lastOf(d.to)}`);
+  if (typeof d.count === 'number' && typeof d.from === 'string') out.push(`смен: ${d.count}, ${dm(d.from)} — ${dm(String(d.to))}`);
   if (Array.isArray(d.deputyIn)) out.push(`как заместитель начальника: ${d.deputyIn.map((id) => service(String(id)) ?? 'служба').join(', ')}`);
   if (typeof d.level === 'number' && UP[d.level]) out.push(UP[d.level]!);
   if (typeof d.reason === 'string') out.push(d.reason);

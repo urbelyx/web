@@ -26,6 +26,10 @@ export const admin = {
     take(await api.GET('/services/{serviceId}/duty', { params: { path: { serviceId }, query: { from, to } } })).items,
   addShift: (serviceId: string, personId: string, startsAt: string, endsAt: string) =>
     done(api.POST('/services/{serviceId}/duty', { params: { path: { serviceId } }, body: { personId, startsAt, endsAt } })),
+  planShifts: async (serviceId: string, personId: string, shifts: { startsAt: string; endsAt: string }[]) =>
+    take(await api.POST('/services/{serviceId}/duty/plan', { params: { path: { serviceId } }, body: { personId, shifts } })),
+  removeShifts: async (serviceId: string, personId: string, shiftIds: string[]) =>
+    take(await api.POST('/services/{serviceId}/duty/plan/remove', { params: { path: { serviceId } }, body: { personId, shiftIds } })),
   removeShift: (serviceId: string, shiftId: string) =>
     done(api.DELETE('/services/{serviceId}/duty/{shiftId}', { params: { path: { serviceId, shiftId } } })),
   updateService: (id: string, body: Partial<Pick<Service, 'title' | 'deliveryMode' | 'escalation' | 'phone' | 'offers'>>) =>

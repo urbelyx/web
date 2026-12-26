@@ -39,3 +39,9 @@ button.cs:hover,button.cb:hover{filter:brightness(.95)}
 .calview .card .two label{flex:1}.calview .card .form .btn{align-self:stretch}
 .calview .card .day{margin:4px 0 12px}.calview .card .day .duty{margin-left:8px}
 .calview .card .one{padding:10px 0;border-top:1px solid #eef1f4;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+/* Дни будущего графика в карточке смены. */
+.pdays{display:flex;flex-direction:column;gap:8px}.pdays .pl{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.pd{font:inherit;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;width:32px;height:32px;line-height:30px;padding:0;text-align:center;border-radius:6px;border:1px solid transparent}
+.pd.on{background:#cfe8eb;color:#0a525d}.pd.no{background:#fff;border-color:#c5d0da;color:#5b6b7a;text-decoration:line-through}
+.pd.away{background:#ffe3c2;color:#7a3c00}.pd.busy{background:#eef1f4;color:#5b6b7a}
+button.pd:hover{border-color:#0f7c8c}
