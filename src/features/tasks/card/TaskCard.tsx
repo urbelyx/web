@@ -20,6 +20,7 @@ import { Photos } from './Photos';
 import { Edit } from './Edit';
 import { CardReports } from '../reports/Lists';
 import { CardSignals } from '../../signals/CardSignals';
+import { EndedLine } from '../../signals/EndedLine';
 import { TaskHandover } from '../../handovers/TaskHandover';
 import { HouseNow } from '../../housenow/HouseNow';
 
@@ -62,6 +63,7 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload, re
           <StateBadge t={t} />{isEmergency(t) && <> <span className={`badge ${STATUS[t.status][1]}`}>{STATUS[t.status][0]}</span></>}{t.wait && <> <span className="badge b-asg">{waitLine(t)}</span></>}
           <div className={`q ${full ? 'full' : ''}`}>{text}</div>
           {text.length > 220 && !full && <button className="lnk more" onClick={() => setFull(true)}>Показать полностью</button>}
+          {!isEmergency(t) && <EndedLine key={`e${t.version}`} taskId={t.id} now={st.now} />}
           <CardSignals t={t} can={can} at={st.tasks.at} onDone={onReload} />
           <TaskHandover t={t} now={st.now} onReload={onReload} onDone={onDone} />
           {t.address.houseId && isOpen(t) && can.in('tasks.view', t.serviceId) && <HouseNow key={`n${t.address.houseId}`} houseId={t.address.houseId} premise={t.address.premise} taskId={t.id} onOpen={onOpen} />}

@@ -113,7 +113,11 @@ test('«Авария устранена»: заявка уходит из ава
   await mockSignals(page, []);
   await page.setViewportSize({ width: 1512, height: 1000 });
   // Ядро: у первой заявки аварию устранили (пометки остались историей), у второй авария идёт.
-  Object.assign(m.tasks.find((t) => t.id === 't1')!, { hazard: 'gas', emergencyGroup: 'g1', emergency: false, escalationLevel: 0 });
+  Object.assign(m.tasks.find((t) => t.id === 't1')!, { hazard: 'gas', emergencyGroup: 'g1', emergency: false, escalationLevel: 0, description: 'Пахнет газом' });
+  let state = 'resolved';
+  await page.route('**/api/tasks/t1/dangers', (r) => r.fulfill({ json: { items: [{ id: 'd1', kind: 'gas', title: 'газ', state, foundAt: '2026-12-23T10:00:00.000Z', at: '2026-12-23T10:00:00.000Z', places: ['кв. 31'],
+    source: 'call', endedAt: state === 'active' ? null : new Date().toISOString(), endedBy: state === 'active' ? null : { id: 'c1', name: 'Сафин Р. Р.' }, basis: 'Перекрыли кран', mergedInto: null }] } }));
+  await page.clock.install();
   await page.goto('/');
   await page.getByRole('tab', { name: /Аварии/ }).click();
   await expect(page.locator('tr[data-id="t2"]')).toBeVisible();
@@ -123,6 +127,13 @@ test('«Авария устранена»: заявка уходит из ава
   await page.locator('tr[data-id="t1"]').click();
   const open = page.getByLabel('Карточка заявки');
   await expect(open.getByText('№1401')).toBeVisible();
-  await expect(open.getByText(/авария/i)).toHaveCount(0);
-  await expect(open.getByText(/опасность/i)).toHaveCount(0);
+  const ended = open.getByLabel('Чем закончилась авария');
+  await expect(ended).toHaveText(/^Авария устранена: газ Сафин Р\. Р\., \d\d:\d\d$/);
+  await expect(open.getByText('Возможная авария')).toHaveCount(0);
+  // Опасность назвали снова: строка «устранена» уходит, заявка опять авария.
+  state = 'active';
+  Object.assign(m.tasks.find((t) => t.id === 't1')!, { emergency: true, version: 2 });
+  await page.clock.runFor(31_000);
+  await expect(open.getByText('Возможная авария').first()).toBeVisible();
+  await expect(ended).toHaveCount(0);
 });
