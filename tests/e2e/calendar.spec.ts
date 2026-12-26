@@ -163,3 +163,18 @@ test('без права менять график: всё видно, кнопо
   await card(page).getByRole('button', { name: 'Закрыть' }).click();
   await expect(page.getByRole('button', { name: /^Добавить/ })).toHaveCount(0);
 });
+
+test('сотрудника отключили, а смены стоят: нужна замена, в часы они не идут, убрать можно', async ({ page }) => {
+  const m = await mockCalendar(page);
+  await page.route('**/api/people', (route) => route.fulfill({ json: { items: [{ id: 'p1', orgId: 'o', name: 'Петров А. С.', phone: null, roles: ['worker'], active: false, hasLogin: true, memberships: [{ serviceId: 's1', position: 'worker' }], createdAt: at('12-01T00:00') }] } }));
+  await page.goto('/#/calendar');
+  await expect(row(page, 'Петров А. С.').locator('.cn')).toContainText('отключён');
+  // Смена 16 декабря идёт с 08:00, сейчас полдень: до отключения четыре часа.
+  await expect(hours(page, 'Петров А. С.')).toContainText('4 ч');
+  await row(page, 'Петров А. С.').getByRole('button', { name: /18 декабря: смена ночь.*нужна замена/ }).click();
+  await expect(card(page)).toContainText('Нужна замена: сотрудник отключён');
+  await card(page).getByRole('button', { name: 'Убрать смену' }).click();
+  await card(page).getByRole('button', { name: 'Да, убрать' }).click();
+  await expect(page.getByRole('status')).toContainText('Смена убрана');
+  expect(m.shifts.map((s) => s.id)).not.toContain('d2');
+});

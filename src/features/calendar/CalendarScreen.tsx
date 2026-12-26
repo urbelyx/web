@@ -44,7 +44,7 @@ function Side({ pick, data, svc, can, now, times, onTimes, onPick, done, away, s
       onMoved={(endsAt) => away({ ...a, endsAt })} />;
   } else if ('shifts' in pick) {
     const id = pick.shifts[0]!.personId;
-    body = <ShiftCard shifts={pick.shifts} day={pick.day} away={data.away} name={data.people.find((p) => p.id === id)?.name ?? 'Смена'} may={(s) => can.in('duty.manage', s)}
+    body = <ShiftCard shifts={pick.shifts} day={pick.day} away={data.away} name={data.people.find((p) => p.id === id)?.name ?? 'Смена'} gone={data.people.some((p) => p.id === id && !p.active)} may={(s) => can.in('duty.manage', s)}
       onAdd={may(id) ? (off) => onPick({ personId: id, day: pick.day, away: off }) : null} now={now} onRemoved={done} />;
   } else {
     body = <AddForm key={`${pick.personId}:${pick.day}:${pick.away}`} data={data} can={can} first={{ away: false, svc, ...pick }} times={times} onTimes={onTimes} onShift={done} onAway={away} onOpen={(absence) => onPick({ absence })} />;
@@ -65,7 +65,7 @@ function Period({ can, me, days, view, chosen, pick, onPick, setServices }: { ca
   const data = load.data;
   const now = load.at ?? 0;
   const svc = chosen ?? (data ? firstService(data.services, me, can) : '');
-  const rows = useMemo(() => (data ? rowsOf(data, days, svc, me, view === 'month' ? WIDE : {}) : []), [data, days, svc, me, view]);
+  const rows = useMemo(() => (data ? rowsOf(data, days, svc, me, now, view === 'month' ? WIDE : {}) : []), [data, days, svc, me, now, view]);
   useEffect(() => { if (data) setServices(data.services); }, [data, setServices]);
   const gives = can('tasks.assign') && can('people.view');
   const done = (text: string) => { toast.say(text); onPick(null); void load.reload(); };
