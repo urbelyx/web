@@ -4,7 +4,7 @@ import { makeCan } from '../../app/rights';
 import { task } from './fixtures';
 import { canWait, dayAfter, waitingToo, waitLine, waitText } from './wait';
 
-const me = (scope: string, ...grants: string[]) => makeCan({ userId: 'u', grants: grants.map((permission) => ({ permission, scope })), memberships: [{ serviceId: 's-jeu1' }] } as unknown as Me);
+const me = (scope: string, ...grants: string[]) => makeCan({ userId: 'u', grants: grants.map((permission) => ({ permission, scope, ...(scope === 'service' && { serviceIds: ['s-jeu1'] }) })), memberships: [{ serviceId: 's-jeu1' }, { serviceId: 's-jeu3' }] } as unknown as Me);
 const wait = { reason: 'material', until: '2026-12-30', note: null, since: '2026-12-26T10:00:00Z', by: { id: 'u', name: 'П' } } as const;
 
 describe('ожидание', () => {
@@ -23,6 +23,11 @@ describe('ожидание', () => {
     expect(canWait(other, me('service', 'tasks.assign'))).toBe(true);
     expect(canWait({ ...other, serviceId: 's-jeu2' }, me('service', 'tasks.assign'))).toBe(false);
     expect(canWait(other, me('org', 'tasks.assign'))).toBe(false);
+  });
+  it('мастер одной службы, работник другой: там откладывает только свою', () => {
+    const master = me('service', 'tasks.assign', 'tasks.complete');
+    const there = task({ id: '3', status: 'assigned', serviceId: 's-jeu3', assigneeId: 'x' });
+    expect([canWait(there, master), canWait({ ...there, assigneeId: 'u' }, master)]).toEqual([false, true]);
   });
   it('аварию, новую и сданную не откладывают', () => {
     const chief = me('service', 'tasks.assign');
