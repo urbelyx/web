@@ -10,7 +10,7 @@ const SKELETON = Array.from({ length: 8 }, (_, i) => (
 ));
 
 function Empty({ st, cols }: { st: TasksState; cols: number }) {
-  const filtered = st.q || st.filters.unit || st.filters.service || st.filters.who || st.filters.source;
+  const filtered = st.q || st.filters.unit || st.filters.service || st.filters.who || st.filters.source || st.filters.gap || st.filters.wait;
   return (
     <tr><td colSpan={cols} style={{ height: 'auto' }}><div className="empty">
       {filtered ? <><b>По этим условиям заявок нет</b><button className="lnk" onClick={() => { st.setQ(''); st.setFilters(NO_FILTERS); }}>Сбросить поиск и фильтры</button></>
@@ -34,7 +34,7 @@ export function TaskTable({ st, selId, onPick, picks }: { st: TasksState; selId:
           <button className="btn sm" onClick={() => void st.tasks.reload()}>Повторить сейчас</button></div>
       )}
       <table>
-        <thead><tr>{picks && <th className="pick"><input type="checkbox" aria-label="Отметить все на странице" checked={allOn} onChange={() => picks.set(shown.map((t) => t.id), !allOn)} /></th>}<th className="hide" style={{ width: 124 }}>Поступила</th><th>Адрес</th><th>Что сделать</th><th style={{ width: 132 }}>Осталось</th><th style={{ width: 186 }}>Состояние</th></tr></thead>
+        <thead><tr>{picks && <th className="pick"><input type="checkbox" aria-label="Отметить все на странице" checked={allOn} onChange={() => picks.set(shown.map((t) => t.id), !allOn)} /></th>}<th className="hide" style={{ width: 124 }}>Поступила</th><th>Адрес</th><th>Что сделать</th><th style={{ width: 132 }}>Осталось</th><th style={{ width: 200 }}>Состояние</th></tr></thead>
         <tbody>
           {first ? SKELETON : shown.length ? shown.map((t) => <Row key={t.id} t={t} all={st.all} names={st.names} now={st.now} on={t.id === selId} onPick={onPick}
             check={picks && { on: picks.ids.has(t.id), toggle: () => picks.toggle(t.id) }} />) : <Empty st={st} cols={picks ? 6 : 5} />}

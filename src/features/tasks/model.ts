@@ -17,13 +17,42 @@ export const STATUS: Record<TaskStatus, [string, string]> = {
 const REASON: Record<string, string> = {
   unknown_topic: 'Тема не распознана',
   no_one_on_duty: 'Нет дежурного',
-  no_area: 'Дом не за участком',
+  no_area: 'Не указано ЖЭУ',
+  foreign_house: 'Чужой дом',
+  house_unclear: 'Неясно, чей дом',
+  work_conflict: 'Неясно, кто выполняет',
+  not_accepted: 'Никто не принял',
+  all_declined: 'Все отказались',
+  no_candidates: 'Подходящих нет на смене',
+  no_schedule: 'График не заполнен',
+  no_specialty: 'Назначьте исполнителя',
+  due_before_shift: 'Срок раньше смены',
+  switched_off: 'Назначьте исполнителя',
+  outage_check: 'Отключение?',
+  outage_overdue: 'Ресурс дали?',
+  call_mismatch: 'Сверьте с записью СТЭК',
+  wait_over: 'Пора вернуться, исполнителя нет',
 };
 export const reasonText = (code: string | null | undefined) => (code ? (REASON[code] ?? 'Нужен человек') : 'Нужен человек');
 
+/** Чем закончилась заявка без нашего выезда. Контакты и передача ремонтом не считаются. */
+export const RESOLUTION: Record<string, string> = {
+  consultation: 'Консультация', solved_by_phone: 'Решено по телефону',
+  contacts_given: 'Предоставлены контакты', passed_to_partner: 'Передано другой организации',
+};
+
 export const SOURCE: Record<string, string> = { call: 'Звонок', messenger: 'MAX', manual: 'Вручную' };
+
+/** Когда поступил последний звонок. В списке есть заявки из других источников, и стоят они не по времени. */
+export function lastCall(tasks: Pick<Task, 'source' | 'receivedAt'>[]): string | null {
+  const calls = tasks.filter((t) => t.source.kind === 'call').map((t) => t.receivedAt);
+  return calls.length > 0 ? calls.reduce((a, b) => (Date.parse(b) > Date.parse(a) ? b : a)) : null;
+}
 export const UP = ['', 'поднята к мастеру', 'поднята к начальнику', 'поднята к директору'];
 export const UP_SHORT = ['', '↑ мастеру', '↑ начальнику', '↑ директору'];
+
+/** Дом закреплён за службой, которую человек по правам не видит: участок у дома есть, но не его. */
+export const OTHER_UNIT = 'другого ЖЭУ';
 
 export interface Names {
   service: (id: string | null | undefined) => string;
@@ -43,7 +72,7 @@ export function makeNames(d: Directory | null): Names {
     workType: (id) => (id ? (wt.get(id) ?? '') : ''),
     unitOfHouse: (h) => {
       const s = h ? unit.get(h) : undefined;
-      return s ? (svc.get(s) ?? null) : null;
+      return s ? (svc.get(s) ?? (d?.services.length ? OTHER_UNIT : null)) : null;
     },
   };
 }
@@ -57,8 +86,13 @@ export function clarification(t: Task, wt: string): string | null {
   return t.title.trim().toLowerCase() === wt.toLowerCase() ? null : t.title.trim();
 }
 
-/** Житель сам описал беду в чате MAX — это и есть уточнение, спрашивать его ещё раз незачем. */
-export const saidByResident = (t: Task) => t.source.kind === 'messenger' && !t.aiCreated && !!t.description?.trim();
+/** Описание беды — тоже уточнение: переспрашивать жителя незачем. Не считаем текст помощника по домовому чату
+ *  (квартиры в нём нет) и слова, которые только повторяют вид работ. */
+export function described(t: Task, wt: string): string | null {
+  const text = t.description?.trim();
+  if (!text || t.aiCreated) return null;
+  return [wt, t.title].some((x) => x.trim().toLowerCase() === text.toLowerCase()) ? null : text;
+}
 
 /** Что программа не смогла определить сама: вид работ, уточнение, ЖЭУ дома. Только для открытых заявок. */
 export type Gap = 'wt' | 'clar' | 'unit';
@@ -68,7 +102,7 @@ export function gaps(t: Task, names: Names): Gap[] {
   const wt = names.workType(t.workTypeId) || t.workTypeTitle || '';
   const out: Gap[] = [];
   if (!wt) out.push('wt');
-  else if (!clarification(t, wt) && !saidByResident(t)) out.push('clar');
+  else if (!clarification(t, wt) && !described(t, wt)) out.push('clar');
   if (!names.unitOfHouse(t.address.houseId)) out.push('unit');
   return out;
 }
@@ -76,7 +110,8 @@ export function gaps(t: Task, names: Names): Gap[] {
 /** Сколько минут осталось до срока (меньше нуля — просрочено). */
 export const minutesLeft = (t: Task, now: number) => Math.round((Date.parse(t.dueAt) - now) / 60000);
 export const isLate = (t: Task, now: number) => isActive(t) && minutesLeft(t, now) < 0;
-export const isEmergency = (t: Task) => isOpen(t) && !!t.emergencyGroup && !t.quiet;
+/** Авария идёт сейчас — решает ядро. По emergencyGroup и hazard судить нельзя: они остаются и после «Авария устранена». */
+export const isEmergency = (t: Task) => isOpen(t) && t.emergency && !t.quiet;
 export const needsPerson = (t: Task) => isOpen(t) && t.needsAttention;
 
 export type TabKey = 'need' | 'wrote' | 'emg' | 'free' | 'late' | 'work' | 'done' | 'all';
@@ -98,12 +133,17 @@ export function inTab(k: TabKey, t: Task, now: number): boolean {
   }
 }
 
-/** Вкладки по правам: кто разбирает — первая «Нужен человек», кто подтверждает — «Ждут подтверждения». */
+/** Вкладки по правам: кто разбирает — первая «Нужен человек», кто подтверждает — «Ждут подтверждения», кто делает — «В работе»: это его заявки. */
 export function tabsFor(can: (p: string) => boolean): TabKey[] {
   if (can('tasks.assign') && !can('tasks.confirm')) return ['need', 'wrote', 'emg', 'free', 'late', 'work', 'all'];
-  if (can('tasks.assign') && can('tasks.confirm')) return ['done', 'need', 'wrote', 'emg', 'late', 'work', 'all'];
+  if (can('tasks.assign') && can('tasks.confirm')) return ['done', 'need', 'wrote', 'emg', 'free', 'late', 'work', 'all'];
+  if (can('tasks.complete')) return ['work', 'emg', 'late', 'done', 'all'];
   return ['emg', 'late', 'work', 'done', 'all'];
 }
+
+/** С какой вкладки начать: принимать нечего, а авария есть — с аварий. */
+export const firstTab = (tabs: TabKey[], count: (k: TabKey) => number): TabKey =>
+  (tabs[0] === 'done' && !count('done') && count('emg') ? 'emg' : tabs[0]!);
 
 /** Порядок: авария, просрочено, меньше часа, остальное — новые сверху. */
 export function rank(t: Task, now: number): number {
@@ -115,6 +155,12 @@ export function rank(t: Task, now: number): number {
 
 export function sortTasks(list: Task[], now: number): Task[] {
   return [...list].sort((a, b) => rank(a, now) - rank(b, now) || Date.parse(b.receivedAt) - Date.parse(a.receivedAt));
+}
+
+/** Порядок приёмки: возможные аварии, затем кто ждёт дольше; время неизвестно — в конец. */
+export function acceptOrder(list: Task[]): Task[] {
+  const at = (t: Task) => Date.parse(t.doneAt ?? '') || Infinity;
+  return [...list].sort((a, b) => Number(isEmergency(b)) - Number(isEmergency(a)) || (at(a) === at(b) ? 0 : at(a) - at(b)));
 }
 
 /** Ещё обращения по тому же дому и виду работ за час — подсказка, не склейка. */
