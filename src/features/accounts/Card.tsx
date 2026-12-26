@@ -1,6 +1,7 @@
 import { accountsApi, day, month, rub2, type AccountCard } from '../../api/accounts';
 import { errorText } from '../../api/errors';
 import { useLoad } from '../../app/useLoad';
+import { flat } from '../tasks/format';
 
 const KIND = { mobile: 'мобильный', landline: 'городской', other: '' } as const;
 const LINK = { confirmed: 'привязан, житель видит долг в боте', pending: 'житель ждёт подтверждения сотрудника' } as const;
@@ -44,7 +45,7 @@ export function Card({ id, onHouse }: { id: string; onHouse: (houseId: string) =
   return (
     <div className="in">
       <div className="no"><b>Лицевой счёт {c.number}</b>{!c.active && ' · закрыт'}</div>
-      <h2>{c.address}{c.premise ? `, кв. ${c.premise}` : ''}</h2>
+      <h2>{c.address}{c.premise ? `, ${flat(c.premise)}` : ''}</h2>
       <dl>
         <dt>Плательщик</dt><dd>{c.payerName ?? '—'}{c.payerDeceased && <small className="t-late"> умер по данным учётной системы</small>}</dd>
         <dt>Телефоны</dt><dd>{c.phones.length ? c.phones.map((p) => <div key={p.number}><a className="tel" href={`tel:+${p.number.replace(/\D/g, '')}`}>{p.number}</a> <small className="dim">{KIND[p.kind]}</small></div>) : '—'}</dd>
