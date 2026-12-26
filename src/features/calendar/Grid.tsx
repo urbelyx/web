@@ -62,7 +62,7 @@ function PersonRow({ r, p }: { r: Row; p: Props }) {
   const where = r.services.map((s) => p.titles.get(s)).filter(Boolean).join(', ').replaceAll('№ ', '№\u00a0');
   return (
     <div className="cr" role="row" aria-label={r.name}>
-      <div className="cn" role="rowheader" style={{ gridRow: `1 / ${lanes + 1}` }}><b title={r.name}>{r.name}</b>{p.showService && where && <small title={where}>{where}</small>}<Need r={r} p={p} /></div>
+      <div className="cn" role="rowheader" style={{ gridRow: `1 / ${lanes + 1}` }}><b title={r.name}>{r.name}</b>{r.gone !== undefined && <small>отключён</small>}{p.showService && where && <small title={where}>{where}</small>}<Need r={r} p={p} /></div>
       {p.days.map((d, i) => {
         const cls = `cd ${d.weekend ? 'we' : ''} ${d.at <= p.now && d.end > p.now ? 'today' : ''}`;
         const style = { gridColumn: i + 2, gridRow: `1 / ${lanes + 1}` };

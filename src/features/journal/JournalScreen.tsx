@@ -3,7 +3,7 @@ import { admin } from '../../api/admin';
 import { errorText } from '../../api/errors';
 import { KIND, staff, type JournalItem, type JournalQuery } from '../../api/staff';
 import type { Person, Service } from '../../api/types';
-import { dm, lastDay } from '../calendar/days';
+import { dm, hm, lastDay } from '../calendar/days';
 import { useLoad } from '../../app/useLoad';
 
 // Что записано в журнал — словами. Неизвестное действие показываем как есть, чтобы не терять записи.
@@ -41,9 +41,13 @@ const UP = ['', 'к мастеру', 'к начальнику', 'к директ
 const lastOf = (iso: unknown) => dm(lastDay(String(iso)));
 
 // Подробности — только безопасные поля: без телефонов, текстов и ключей.
-function detail(i: JournalItem, service: (id: string) => string | undefined): string {
+function detail(i: JournalItem, service: (id: string) => string | undefined, person: (id: string) => string | undefined): string {
   const d = (i.details ?? {}) as Record<string, unknown>;
   const out: string[] = [];
+  // Кого касается запись: смены и отсутствия хранят его в подробностях, остальное о людях — в самой записи.
+  const who = person(String(d.personId ?? (i.objectType === 'person' ? i.objectId : '')));
+  if (who) out.push(who);
+  if (i.objectType === 'duty_shift' && typeof d.startsAt === 'string') out.push(`${dm(d.startsAt)} ${hm(d.startsAt)}–${hm(String(d.endsAt))}`);
   if (typeof d.kind === 'string' && d.kind in KIND) out.push(KIND[d.kind as keyof typeof KIND]);
   if (i.action === 'absences.updated') out.push(`было по ${lastOf(d.from)}, стало по ${lastOf(d.to)}`);
   if (typeof d.count === 'number' && typeof d.from === 'string') out.push(`смен: ${d.count}, ${dm(d.from)} — ${dm(String(d.to))}`);
@@ -81,6 +85,7 @@ export function JournalScreen() {
   const people = useLoad(() => admin.people().catch((): Person[] => []));
   const services = useLoad(() => admin.services().catch((): Service[] => []));
   const inService = (id: string) => services.data?.find((s) => s.id === id)?.title;
+  const named = (id: string) => people.data?.find((p) => p.id === id)?.name;
   const [actor, setActor] = useState('');
   const [section, setSection] = useState('');
   const [num, setNum] = useState('');
@@ -108,7 +113,7 @@ export function JournalScreen() {
                   <tr key={i.id}>
                     <td>{when(i.at)}</td>
                     <td>{i.actorName ?? <span className="dim">программа</span>}</td>
-                    <td><b className="wt">{ACTION[i.action] ?? i.action}</b>{detail(i, inService) && <small>{detail(i, inService)}</small>}</td>
+                    <td><b className="wt">{ACTION[i.action] ?? i.action}</b>{detail(i, inService, named) && <small>{detail(i, inService, named)}</small>}</td>
                     <td>{i.taskNumber ? `№${i.taskNumber}` : ''}</td>
                   </tr>
                 ))}

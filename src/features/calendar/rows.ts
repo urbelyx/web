@@ -57,7 +57,7 @@ export function ownService(services: Service[], me: Pick<Me, 'memberships'>, kee
   return (mine.find((s) => s.leads) ?? (keepsAll ? undefined : mine[0]))?.id ?? '';
 }
 
-export interface Row { id: string; name: string; services: string[]; cells: Cell[]; bars: Bar[]; minutes: number; awayDays: number; planned: boolean; /** Смены, на которые не хватает человека: номер → до какого времени. */ gaps: Map<string, number> }
+export interface Row { id: string; name: string; services: string[]; gone?: number; cells: Cell[]; bars: Bar[]; minutes: number; awayDays: number; planned: boolean; /** Смены, на которые не хватает человека: номер → до какого времени. */ gaps: Map<string, number> }
 
 /** Полосы отсутствий. Пересекающиеся встают друг под другом, чтобы ни одна не спряталась. Короткой полосе даём место под слово целиком. */
 function barsOf(away: Absence[], days: Day[], wide: Wide): Bar[] {
@@ -75,10 +75,14 @@ function barsOf(away: Absence[], days: Day[], wide: Wide): Bar[] {
   });
 }
 
-export function rowOf(p: { id: string; name: string; services: string[] }, data: Pick<Data, 'shifts' | 'away'>, days: Day[], wide: Wide = {}): Row {
+/** Смена остаётся без человека: он отсутствует или уже отключён (gone — с какого времени). */
+const without = (s: Shift, away: Absence[], gone?: number) => (gone !== undefined && Date.parse(s.endsAt) > gone ? Date.parse(s.endsAt) : gapEnd(s, away));
+
+/** gone — сотрудник отключён: смены после этого времени за ним не считаются, ядро его дежурным тоже не признаёт. */
+export function rowOf(p: { id: string; name: string; services: string[]; gone?: number }, data: Pick<Data, 'shifts' | 'away'>, days: Day[], wide: Wide = {}): Row {
   const shifts = data.shifts.filter((s) => s.personId === p.id);
   const away = data.away.filter((a) => a.personId === p.id);
-  const off = union(away.map(span));
+  const off = union([...away.map(span), ...(p.gone === undefined ? [] : [[p.gone, Infinity] as Span])]);
   const all = union(shifts.map(span));
   const present = minus(all, off);
   const cells = days.map((day): Cell => {
@@ -87,15 +91,15 @@ export function rowOf(p: { id: string; name: string; services: string[] }, data:
     return { day, minutes: total(inside(present, day)), starts: on.filter(began), tails: on.filter((s) => !began(s)), away: away.filter((a) => overlaps(a, day)) };
   });
   return { ...p, cells, bars: barsOf(away, days, wide), planned: cells.some((c) => c.starts.length + c.tails.length > 0),
-    gaps: new Map(shifts.map((s): [string, number] => [s.id, gapEnd(s, away)]).filter(([, end]) => end > 0)),
+    gaps: new Map(shifts.map((s): [string, number] => [s.id, without(s, away, p.gone)]).filter(([, end]) => end > 0)),
     minutes: cells.reduce((s, c) => s + c.minutes, 0), awayDays: cells.filter((c) => c.away.length > 0).length };
 }
 
 /** Кого показать: работающих и тех, у кого в этом периоде что-то было, даже если вход им уже закрыли. */
-export function rowsOf(data: Data, days: Day[], serviceId: string, me: { userId: string; name: string }, wide: Wide = {}): Row[] {
+export function rowsOf(data: Data, days: Day[], serviceId: string, me: { userId: string; name: string }, now: number, wide: Wide = {}): Row[] {
   const order = new Map(data.services.map((s, i) => [s.id, i]));
   const busy = new Set([...data.shifts, ...data.away].map((x) => x.personId));
-  const known = new Map(data.people.filter((p) => p.active || busy.has(p.id)).map((p) => [p.id, { id: p.id, name: p.name, services: p.memberships.map((m) => m.serviceId).filter((s) => order.has(s)) }]));
+  const known = new Map<string, Parameters<typeof rowOf>[0]>(data.people.filter((p) => p.active || busy.has(p.id)).map((p) => [p.id, { id: p.id, name: p.name, services: p.memberships.map((m) => m.serviceId).filter((s) => order.has(s)), ...(!p.active && { gone: now }) }]));
   // Без права смотреть сотрудников имена известны только из отсутствий и своё.
   for (const a of data.away) if (!known.has(a.personId)) known.set(a.personId, { id: a.personId, name: a.personName, services: [] });
   if (!known.has(me.userId) && busy.has(me.userId)) known.set(me.userId, { id: me.userId, name: me.name, services: [] });

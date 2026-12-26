@@ -12,6 +12,7 @@ const service = (id: string) => ({ id, title: id }) as unknown as Service;
 const december = daysOf('month', startOf('month', midnight('2026-12-15')));
 const p1 = { id: 'p1', name: 'Петров', services: ['s1'] };
 const row = (shifts: Shift[], away: Absence[] = []) => rowOf(p1, { shifts, away }, december);
+const NOW = midnight('2026-12-15');
 const me = { userId: 'u', name: 'Я' };
 
 describe('часы по графику', () => {
@@ -71,20 +72,28 @@ describe('строки календаря', () => {
     people: [person('b', 'Борисов', ['s2']), person('a', 'Яковлев', ['s1']), person('old', 'Ушедший', ['s1'], false), person('gone', 'Давно ушедший', ['s1'], false), person('d', 'Директоров', [])] };
 
   it('по службам и имени; отключённый виден, только пока у него были смены; без службы и записей не показываем', () => {
-    expect(rowsOf(data, december, '', me).map((r) => r.id)).toEqual(['old', 'a', 'b']);
-    expect(rowsOf(data, december, 's2', me).map((r) => r.id)).toEqual(['b']);
+    expect(rowsOf(data, december, '', me, NOW).map((r) => r.id)).toEqual(['old', 'a', 'b']);
+    expect(rowsOf(data, december, 's2', me, NOW).map((r) => r.id)).toEqual(['b']);
+  });
+
+  it('отключённый: прошлые смены остаются, будущие в часы не идут и ждут замены', () => {
+    const d: Data = { ...data, shifts: [...data.shifts, sh('old', '2026-12-20T08:00', '2026-12-20T20:00')] };
+    const r = rowsOf(d, december, 's1', me, NOW).find((x) => x.id === 'old')!;
+    expect(r.minutes).toBe(12 * 60);
+    expect([...r.gaps.values()]).toEqual([Date.parse(iso('2026-12-20T20:00'))]);
+    expect(rowsOf(d, december, 's1', me, NOW).find((x) => x.id === 'a')!.gone).toBeUndefined();
   });
 
   it('работник без права видеть сотрудников видит себя и отсутствующих', () => {
     const d: Data = { ...data, people: [], shifts: [sh('u', '2026-12-03T08:00', '2026-12-03T20:00'), sh('x', '2026-12-03T08:00', '2026-12-03T20:00')], away: [off('y', '2026-12-05', '2026-12-06')] };
-    expect(rowsOf(d, december, '', me).map((r) => r.id).sort()).toEqual(['u', 'y']);
+    expect(rowsOf(d, december, '', me, NOW).map((r) => r.id).sort()).toEqual(['u', 'y']);
   });
 
   it('никого на смене: отсутствующий, отключённый и смена в другой службе не считаются', () => {
     const week = daysOf('week', startOf('week', midnight('2026-12-16')));
     const d: Data = { ...data, away: [off('a', '2026-12-17', '2026-12-17')],
       shifts: [sh('a', '2026-12-16T08:00', '2026-12-16T20:00'), sh('a', '2026-12-17T08:00', '2026-12-17T20:00'), sh('old', '2026-12-18T08:00', '2026-12-18T20:00'), sh('b', '2026-12-19T08:00', '2026-12-19T20:00', 's2')] };
-    expect(emptyDays(rowsOf(d, week, 's1', me), 's1', d, week, midnight('2026-12-16')).map((x) => x.n)).toEqual([17, 18, 19, 20]);
+    expect(emptyDays(rowsOf(d, week, 's1', me, NOW), 's1', d, week, midnight('2026-12-16')).map((x) => x.n)).toEqual([17, 18, 19, 20]);
   });
 });
 

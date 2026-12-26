@@ -19,7 +19,7 @@ function Remove({ what, run, onDone }: { what: string; run: () => Promise<void>;
 const long = (s: Shift) => hours((Date.parse(s.endsAt) - Date.parse(s.startsAt)) / 60_000);
 
 /** Смены одного дня. */
-export function ShiftCard({ shifts, day, name, away, may, now, onAdd, onRemoved }: { shifts: Shift[]; day: number; name: string; away: Absence[]; may: (serviceId: string) => boolean; now: number; onAdd: ((away: boolean) => void) | null; onRemoved: (text: string) => void }) {
+export function ShiftCard({ shifts, day, name, gone, away, may, now, onAdd, onRemoved }: { shifts: Shift[]; day: number; name: string; gone: boolean; away: Absence[]; may: (serviceId: string) => boolean; now: number; onAdd: ((away: boolean) => void) | null; onRemoved: (text: string) => void }) {
   return <>
     <h2>{name}</h2>
     <p className="dim day">{dayTitle(day)}</p>
@@ -27,7 +27,8 @@ export function ShiftCard({ shifts, day, name, away, may, now, onAdd, onRemoved 
       <section key={s.id} className="one">
         <b>{hm(s.startsAt)}–{hm(s.endsAt)}</b> <span className="dim">{long(s)} ч · {s.serviceTitle}</span>
         <div className="dim">{ymd(Date.parse(s.startsAt)) === ymd(Date.parse(s.endsAt)) ? dm(s.startsAt) : `с ${dm(s.startsAt)} до ${dm(s.endsAt)}`}</div>
-        {gapEnd(s, away) > now && <div className="note">Нужна замена: сотрудник в это время отсутствует. Поставьте смену другому, а эту уберите.</div>}
+        {gone && Date.parse(s.endsAt) > now ? <div className="note">Нужна замена: сотрудник отключён. Поставьте смену другому, а эту уберите.</div>
+          : gapEnd(s, away) > now && <div className="note">Нужна замена: сотрудник в это время отсутствует. Поставьте смену другому, а эту уберите.</div>}
         {may(s.serviceId) && <Remove what="Убрать смену" run={() => orGone(admin.removeShift(s.serviceId, s.id))} onDone={() => onRemoved('Смена убрана')} />}
         {may(s.serviceId) && <RemoveAhead s={s} now={now} onDone={onRemoved} />}
       </section>
