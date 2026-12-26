@@ -45,6 +45,18 @@ test('назначен, но не начал; заявка чужой служб
   await expect(who.getByText('работа не начата')).toHaveCount(5);
 });
 
+test('начал и заболел: написано, что его нет, а не «в работе»', async ({ page }) => {
+  const gone = { status: 'in_progress', assigned: true, away: true, startedAt: at(-120), lastActionAt: at(-120) };
+  await open(page, [signal('a', { dangers: [reported(danger('d1', 'gas', 'газ', ['подвал']), 't1'), reported(danger('d2', 'electricity', 'искрит или бьёт током', ['подъезд 2']), 't3')],
+    works: [work('t1', { ...gone, assignee: petrov }), work('t3', { ...gone, taskNumber: 1403, status: 'assigned', startedAt: null, serviceName: 'Электрослужба' })] })]);
+  const who = row(page, 'Учебная, 12').getByRole('list', { name: 'Кто делает' });
+  await expect(who).toContainText(/Петров А\. С\., сейчас отсутствует, работа начата/);
+  await expect(who).toContainText('Исполнитель назначен, сейчас отсутствует, работа не начата');
+  await expect(who.getByText('сейчас отсутствует').first()).toHaveCSS('color', 'rgb(164, 38, 44)');
+  await expect(who).not.toContainText('в работе');
+  await page.screenshot({ path: 'test-results/shots/works-away.png' });
+});
+
 test('карточка заявки: то же самое рядом с тем, кто принял сигнал', async ({ page }) => {
   await open(page, [{ ...twoDangers(), state: 'accepted', acceptedBy: { id: 'u', name: 'Иванова Елена' }, acceptedAt: at(-10) }], '/#/tasks/t1');
   const card = page.getByLabel('Карточка заявки');
