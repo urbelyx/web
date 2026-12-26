@@ -71,7 +71,7 @@ export async function loadWorkload(serviceId: string) {
   return take(await api.GET('/tasks/workload', { params: { query: { serviceId } } })).items;
 }
 
-// Когда агент СТЭК последний раз выходил на связь. stale — молчит дольше 15 минут.
-export async function loadStekStatus() {
+// Доходят ли звонки из СТЭК и сообщения жителей из MAX. stale — нет.
+export async function loadConnections() {
   return take(await api.GET('/integration/status')).items;
 }

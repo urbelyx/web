@@ -1,4 +1,5 @@
 import { api } from '../../../api/client';
+import type { components } from '../../../api/schema';
 import type { Task } from '../../../api/types';
 
 // Действия над заявкой — только запросы договора. Решает и проверяет ядро.
@@ -6,6 +7,7 @@ import type { Task } from '../../../api/types';
 // Idempotency-Key — один на действие: повтор после обрыва связи не выполнит его дважды.
 type R = { error?: unknown };
 export type ResolveKind = 'consultation' | 'solved_by_phone';
+export type FieldResult = components['schemas']['FieldResult'];
 
 const p = (t: Task, key: string) => ({ params: { path: { taskId: t.id }, header: { 'Idempotency-Key': key } } });
 
@@ -19,6 +21,10 @@ export const actions = {
     ok(api.POST('/tasks/{taskId}/classify', { ...p(t, key), body: { workTypeId, ...(serviceId ? { serviceId } : {}), expectedVersion: t.version } })),
   assign: (t: Task, key: string, assigneeId: string) =>
     ok(api.POST('/tasks/{taskId}/assign', { ...p(t, key), body: { assigneeId, expectedVersion: t.version } })),
+  start: (t: Task, key: string) =>
+    ok(api.POST('/tasks/{taskId}/start', { ...p(t, key), body: { expectedVersion: t.version } })),
+  complete: (t: Task, key: string, note: string, fieldResult?: FieldResult) =>
+    ok(api.POST('/tasks/{taskId}/complete', { ...p(t, key), body: { note, ...(fieldResult ? { fieldResult } : {}), expectedVersion: t.version } })),
   cancel: (t: Task, key: string, reason: string) =>
     ok(api.POST('/tasks/{taskId}/cancel', { ...p(t, key), body: { reason, expectedVersion: t.version } })),
   confirm: (t: Task, key: string) =>
