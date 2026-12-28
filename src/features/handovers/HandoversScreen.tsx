@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { errorText } from '../../api/errors';
 import { handovers, type Handover } from '../../api/handovers';
 import { useLoad } from '../../app/useLoad';
+import { useSettled } from '../../ui/useSettled';
 import { Toast, useToast } from '../../ui/Toast';
 import { duration, flat, when } from '../tasks/format';
 import { Decide } from './Decide';
@@ -67,10 +68,11 @@ export function HandoversScreen({ onChanged }: { onChanged: () => void }) {
   const toast = useToast();
   const refresh = () => { void open.reload(); onChanged(); };
   const c = open.data?.counts;
+  const moving = useSettled(open.data ? `${past}` : '', (open.data?.items ?? []).map((h) => `${h.id}:${h.state}`).join('|'));
   return (
     <div className="body">
       <div className="content">
-        <div className="mainc wide">
+        <div className={moving ? 'mainc wide moving' : 'mainc wide'}>
           {open.error != null && <div className="err" role="alert"><span>{errorText(open.error)}</span><button className="btn sm" onClick={() => void open.reload()}>Повторить</button></div>}
           <div className="box">
             <div className="tabs" role="tablist">

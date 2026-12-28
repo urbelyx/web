@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { outages, type Outage } from '../../api/outages';
 import type { Task } from '../../api/types';
 import { useLoad } from '../../app/useLoad';
+import { useSettled } from '../../ui/useSettled';
 import { useRun } from '../tasks/actions/useRun';
 import { LinkSkip, type Refusal } from './LinkSkip';
 import { flat, plural, when } from '../tasks/format';
@@ -15,6 +16,7 @@ export function Reports({ o, canLink, canRepair, onDone }: { o: Outage; canLink:
   const [bad, setBad] = useState<Refusal[]>([]);
   const r = useRun();
   const list = data.data?.items ?? [];
+  const moving = useSettled(data.data ? o.id : '', list.map((t) => t.id).join('|'));
   const chosen = list.filter((t) => !off.has(t.id));
   const toggle = (id: string) => setOff((s) => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n; });
   const after = (text: string) => { void data.reload(); onDone(text); };
@@ -35,7 +37,7 @@ export function Reports({ o, canLink, canRepair, onDone }: { o: Outage; canLink:
   const repair = (t: Task) => r.run(async (key) => { await outages.repair(t, key); }, () => after(`№${t.number} отправлена на ремонт`));
   if (!list.length && !o.reports.linked) return null;
   return (
-    <div className="photos reports">
+    <div className={moving ? 'photos reports moving' : 'photos reports'}>
       <h3>Обращения жителей</h3>
       {list.length > 0 && (
         <>

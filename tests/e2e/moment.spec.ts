@@ -28,6 +28,23 @@ test('сигнал пришёл в открытую карточку: нажат
   await expect.poll(() => calls.map((x) => x.path)).toEqual(['s1/accept']);
 });
 
+test('заявка стала аварийной и ушла вверх списка: нажатие не открывает соседнюю, потом список работает', async ({ page }) => {
+  const m = await mockCore(page);
+  await card(page, 't1');
+  const order = () => page.locator('tr[data-id]').evaluateAll((r) => r.map((x) => (x as HTMLElement).dataset.id!));
+  const before = await order();
+  const last = before.at(-1)!;
+  const aim = page.locator(`tr[data-id="${before.at(-2)}"]`);
+  await aim.scrollIntoViewIfNeeded();
+  const b = (await aim.boundingBox())!;
+  Object.assign(m.tasks.find((x) => x.id === last)!, { emergency: true, hazard: 'gas', status: 'new', receivedAt: new Date().toISOString() });
+  await expect.poll(async () => (await order()).indexOf(last), { timeout: 25_000, intervals: [50] }).toBeLessThan(before.length - 2);
+  await page.mouse.click(b.x + 200, b.y + b.height / 2);
+  await expect(page.locator('tr.on')).toHaveAttribute('data-id', 't1');
+  await aim.click();
+  await expect(page.locator('tr.on')).toHaveAttribute('data-id', before.at(-2)!);
+});
+
 test('в списке сигналов новый встал на место прежнего: нажатие его не принимает', async ({ page }) => {
   await mockCore(page);
   const list = [signal('s1', { taskNumber: 1401, openedAt: new Date(Date.now() - 60_000).toISOString() })];

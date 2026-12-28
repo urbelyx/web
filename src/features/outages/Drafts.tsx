@@ -1,17 +1,19 @@
 import { outages, type Notice } from '../../api/outages';
 import { errorText } from '../../api/errors';
 import { useLoad } from '../../app/useLoad';
+import { useSettled } from '../../ui/useSettled';
 import { day } from './text';
 
 // Сообщения СТЭК о плановых работах. Сами отключением не становятся: его регистрирует сотрудник.
 export function Drafts({ canRegister, onPick }: { canRegister: boolean; onPick: (n: Notice) => void }) {
   const data = useLoad(outages.notices, 60_000);
   const list = (data.data ?? []).filter((n) => !n.outageId);
+  const moving = useSettled(data.data ? 'list' : '', list.map((n) => n.id).join('|'));
   return (
     <>
       <p className="hint">Сообщения о плановых работах из СТЭК. Жителям пока ничего не отправляется.</p>
       {data.error != null && <div className="err" role="alert"><span>{errorText(data.error)}</span></div>}
-      <table>
+      <table className={moving ? 'moving' : undefined}>
         <thead><tr><th style={{ width: 150 }}>Поступило</th><th>Дом</th><th>Что</th><th style={{ width: 150 }} /></tr></thead>
         <tbody>
           {list.map((n) => (

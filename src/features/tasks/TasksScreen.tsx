@@ -10,6 +10,7 @@ import { Tabs } from './list/Tabs';
 import { DoneTable } from './list/DoneTable';
 import { TaskTable } from './list/TaskTable';
 import { Mass } from './list/Mass';
+import { useMoving } from './list/useMoving';
 import { usePicks } from './list/usePicks';
 import { useTasks } from './useTasks';
 import { useDoneList } from './useDoneList';
@@ -82,7 +83,7 @@ function useSelected(st: ReturnType<typeof useTasks>, first: string | null) {
   const [open, setOpen] = useState(first !== null);
   const [fresh, setFresh] = useState<Task | null>(null);
   const known = st.pool.find((t) => t.id === selId) ?? st.all.find((t) => t.id === selId) ?? (fresh?.id === selId ? fresh : null);
-  return { sel: known ?? st.list[0] ?? null, setSelId, open, setOpen, setFresh };
+  return { sel: known ?? st.list[0] ?? null, chosen: known !== null, setSelId, open, setOpen, setFresh };
 }
 
 /** Открыть заявку по номеру записи. Могла появиться после загрузки списка: тогда берём её у ядра, чужую карточку вместо неё не показываем. */
@@ -104,7 +105,7 @@ function useNeed(need: number, onNeed: (n: number) => void) {
 export function TasksScreen({ can, first = null, onNeed }: { can: Can; first?: string | null; onNeed: (n: number) => void }) {
   const { st, on: accepting } = useDoneList(useTasks(can));
   const toast = useToast();
-  const { sel, setSelId, open, setOpen, setFresh } = useSelected(st, first);
+  const { sel, chosen, setSelId, open, setOpen, setFresh } = useSelected(st, first);
   const [side, setSide] = useState<Side>(null);
   const rep = useReport();
   const away = useAway(st, can);
@@ -116,10 +117,10 @@ export function TasksScreen({ can, first = null, onNeed }: { can: Can; first?: s
   useKeys(st.list, sel?.id ?? null, choose, () => { setOpen(false); rep.close(); });
   const picks = usePicks();
   const alert = useAlert(st.tasks.data, can('tasks.assign'), choose);
+  const cls = useMoving(st, chosen, unread.data.data?.items.length ?? 0);
   function afterAction(text: string) {
-    const next = st.list.find((t) => t.id !== sel?.id);
     toast.say(text, sel?.id);
-    choose(next?.id ?? null);
+    choose(st.list.find((t) => t.id !== sel?.id)?.id ?? null);
     void st.tasks.reload();
   }
   function created(text: string, t: Task, here: boolean) {
@@ -131,8 +132,8 @@ export function TasksScreen({ can, first = null, onNeed }: { can: Can; first?: s
   return (
     <div className="body">
       <Top st={st} can={can} onSide={(s) => { rep.close(); away.setWho(null); unread.forget(); setSide(s); }} />
-      <div className="content">
-        <div className="mainc">
+      <div className={cls.content}>
+        <div className={cls.list}>
           <Above st={st} can={can} alert={alert} unread={unread} away={away} rep={rep} onAway={(w) => { rep.close(); setSide(null); away.setWho(w); }} onOpen={openAny} />
           <div className="box">
             {st.searching ? <div className="found">Поиск по всем заявкам: найдено {st.list.length}{st.list.length === 200 ? ' (показаны первые 200)' : ''}. <button className="lnk" onClick={() => st.setQ('')}>Очистить</button></div> : <Tabs st={st} />}
