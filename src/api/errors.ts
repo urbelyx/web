@@ -50,11 +50,14 @@ const BY_CODE: Record<string, string> = {
   too_many_requests: 'Слишком много запросов подряд. Подождите минуту и повторите.',
 };
 
+/** Отказ слов об опасности не отменяет: ядро их сохранило и позвало людей. Свой текст вместо текста ядра обязан это повторить. */
+const HEARD = 'Слова об опасности сохранены в заявке, сигнал об аварии отправлен.';
+
 export function errorText(e: unknown, fallback = 'Не получилось. Попробуйте ещё раз.'): string {
   if (e && typeof e === 'object' && 'code' in e) {
     const err = e as ApiError;
     const known = BY_CODE[err.code];
-    if ((err.code === 'stale_version' || err.message === 'Нет права на действие') && known) return known;
+    if ((err.code === 'stale_version' || err.message === 'Нет права на действие') && known) return err.dangerHeard ? `${known} ${HEARD}` : known;
     if (err.message && /[а-яё]/i.test(err.message) && !/[a-z]{3,} [a-z]{3,}/.test(err.message)) return err.message;
     return known ?? fallback;
   }
