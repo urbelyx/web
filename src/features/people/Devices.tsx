@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { devices, type DeviceInfo } from '../../api/devices';
 import { errorText } from '../../api/errors';
 import { useLoad } from '../../app/useLoad';
+import { useSettled } from '../../ui/useSettled';
 import { useRun } from '../tasks/actions/useRun';
 
 const when = (iso: string) => new Date(iso).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -18,9 +19,10 @@ function Approve({ d, onDone }: { d: DeviceInfo; onDone: (text: string) => void 
 export function PendingDevices({ onDone }: { onDone: (text: string) => void }) {
   const data = useLoad(devices.pending, 60_000);
   const list = data.data ?? [];
+  const moving = useSettled(data.data ? 'list' : '', list.map((d) => d.id).join('|'));
   if (!list.length) return null;
   return (
-    <div className="box">
+    <div className={moving ? 'box moving' : 'box'}>
       <h2 className="h">Телефоны ждут подтверждения<span className="dim"> · {list.length}</span></h2>
       <p className="dim">Сотрудник вошёл в приложение Urbelyx с нового телефона. Подтвердите, если это его телефон: например, он сам позвонил или подошёл.</p>
       <div className="sessions">

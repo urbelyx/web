@@ -1,16 +1,24 @@
-import { useRef, useState } from 'react';
+import { createContext, useContext, useRef, useState } from 'react';
 import { errorText } from '../../../api/errors';
 
 const newKey = () => crypto.randomUUID();
-const isStale = (e: unknown) => !!e && typeof e === 'object' && 'code' in e && (e as { code: string }).code === 'stale_version';
+// end_changed — срок отсутствия уже изменили. danger_ended — опасность уже закончил или объединил другой. new_danger — то же для сигнала: пока его смотрели, назвали новую опасность. emergency_active — по заявке идёт авария, а на карточке её могло не быть.
+const STALE = ['stale_version', 'new_danger', 'emergency_active', 'danger_ended', 'end_changed'];
+const isStale = (e: unknown) => !!e && typeof e === 'object' && 'code' in e && STALE.includes((e as { code: string }).code);
+
+/** Кому показать отказ, по словам которого подняли тревогу: сама форма после этого закроется вместе с текстом ошибки. */
+export const Heard = createContext<((text: string) => void) | null>(null);
+/** В отказе сказано, что людей уже позвали. */
+export const wasHeard = (text: string | undefined) => !!text?.includes('сигнал об аварии отправлен');
 
 // Одна кнопка — один запрос: пока идёт, кнопка выключена; ошибка показывается словами.
 // После обрыва связи повтор идёт с тем же ключом операции; после ответа ядра ключ новый.
-// Если заявку уже изменил другой человек — подгружаем свежую (onStale).
+// Если заявку уже изменил другой человек или по словам к отказу подняли тревогу — подгружаем свежую (onStale).
 export function useRun(onStale?: () => void) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const key = useRef(newKey());
+  const tell = useContext(Heard);
   async function run(fn: (key: string) => Promise<void>, onOk: () => void) {
     setBusy(true);
     setError('');
@@ -20,8 +28,10 @@ export function useRun(onStale?: () => void) {
       onOk();
     } catch (e) {
       if (!(e instanceof TypeError)) key.current = newKey();
-      setError(errorText(e));
-      if (isStale(e)) onStale?.();
+      const text = errorText(e);
+      const heard = wasHeard(text);
+      if (heard && tell) tell(text); else setError(text);
+      if (isStale(e) || heard) onStale?.();
     } finally {
       setBusy(false);
     }

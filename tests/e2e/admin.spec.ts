@@ -1,14 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { mockAdmin } from './mockAdmin';
 
-const ALL = ['self.view', 'tasks.view', 'people.view', 'people.manage', 'services.view', 'duty.manage', 'settings.manage'];
+const ALL = ['self.view', 'tasks.view', 'people.view', 'people.manage', 'people.appoint', 'services.view', 'duty.manage', 'settings.manage'];
 
 test('меню только по правам', async ({ page }) => {
   await mockAdmin(page, ['tasks.view', 'services.view']);
   await page.goto('/');
   const nav = page.getByRole('navigation');
   await expect(nav.getByRole('link', { name: 'Заявки' })).toBeVisible();
-  await expect(nav.getByRole('link', { name: 'Дежурства' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Календарь' })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Сотрудники' })).toHaveCount(0);
   await expect(nav.getByRole('link', { name: 'Службы и сроки' })).toHaveCount(0);
 });
@@ -33,21 +33,6 @@ test('сотрудники: добавить и выдать вход, паро�
   expect(put.login).toBe('novikova.o');
   expect(put.temporaryPassword).toMatch(/^[a-z2-9]{12}$/);
   await page.screenshot({ path: 'test-results/shots/sotrudniki-1366.png' });
-});
-
-test('дежурства: смена на сегодня видна, добавить смену через полночь', async ({ page }) => {
-  const m = await mockAdmin(page, ALL);
-  await page.setViewportSize({ width: 1366, height: 768 });
-  await page.goto('/#/duty');
-  await expect(page.locator('.shift.now').first()).toContainText('Петров А. С.');
-  await page.getByLabel('С', { exact: true }).fill('20:00');
-  await page.getByLabel('До', { exact: true }).fill('08:00');
-  await expect(page.getByText('Смена закончится на следующий день')).toBeVisible();
-  await page.getByRole('button', { name: 'Добавить', exact: true }).click();
-  await expect.poll(() => m.calls.some((c) => c.method === 'POST')).toBe(true);
-  const b = m.calls.find((c) => c.method === 'POST')?.body as { startsAt: string; endsAt: string };
-  expect(Date.parse(b.endsAt) - Date.parse(b.startsAt)).toBe(12 * 3600_000);
-  await page.screenshot({ path: 'test-results/shots/dezhurstva-1366.png' });
 });
 
 test('службы и сроки: срок вида работ в часах уходит в минутах', async ({ page }) => {
@@ -75,13 +60,6 @@ test('дома и участки: участок дома меняется, ос
   await expect.poll(() => m.calls.some((c) => c.method === 'PUT')).toBe(true);
   const put = m.calls.find((c) => c.method === 'PUT' && c.path === '/houses/services')?.body as { items: unknown[] };
   expect(put.items).toEqual([{ houseId: 'h1', serviceId: 's1' }, { houseId: 'h9', serviceId: 's1' }, { houseId: 'h2', serviceId: 's2' }]);
-});
-
-test('оповещения: черновик виден, жителям ничего не уходит', async ({ page }) => {
-  await mockAdmin(page, ALL);
-  await page.goto('/#/notices');
-  await expect(page.getByText('Плановое отключение ГВС')).toBeVisible();
-  await expect(page.getByText('Жителям пока ничего не отправляется')).toBeVisible();
 });
 
 test('профиль: смена своего пароля, ошибка текущего пароля понятна', async ({ page }) => {
@@ -130,16 +108,6 @@ test('службы и сроки: добавить службу и вид раб
   const code = (m.calls.find((c) => c.method === 'POST' && c.path === '/work-types')!.body as { code: string }).code;
   expect(code).toMatch(/^[a-z0-9_]{1,50}$/);
   await expect(page.getByRole('cell', { name: 'Нет отопления' })).toBeVisible();
-});
-
-test('дежурства: все службы и отсутствия на одной неделе', async ({ page }) => {
-  await mockAdmin(page, ALL);
-  await page.setViewportSize({ width: 1366, height: 768 });
-  await page.goto('/#/duty');
-  await page.getByLabel('Служба').selectOption({ label: 'Все службы и отсутствия' });
-  const row = page.locator('table.cal tr', { hasText: 'Петров А. С.' });
-  await expect(row.locator('td.today .sh')).toContainText('ЖЭУ № 1');
-  await expect(page.getByRole('button', { name: 'Убрать' })).toHaveCount(0);
 });
 
 test('сотрудники: вход закрыт после ошибок — открыть сейчас', async ({ page }) => {

@@ -9,7 +9,8 @@ import { Confirm, type Challenge } from './Confirm';
 const isChallenge = (x: unknown): x is Challenge => !!x && typeof x === 'object' && 'challenge' in x;
 
 // Вход: логин и пароль. Если для должности нужно подтверждение, ядро отвечает 202 — подтверждаем на телефоне.
-export function Login({ onDone }: { onDone: (s: Stored) => void }) {
+// ended — прежний вход закончился сам: человек должен понять, почему видит эту страницу и что пока пропускает.
+export function Login({ ended, onDone }: { ended: boolean; onDone: (s: Stored) => void }) {
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -38,7 +39,7 @@ export function Login({ onDone }: { onDone: (s: Stored) => void }) {
         <div className="logo"><Logo />Urbelyx</div>
         {ch ? <Confirm c={ch} onDone={finish} onBack={back} /> : <>
           <h1>Вход в панель</h1>
-          {msg && <div className="msg" role="alert">{msg}</div>}
+          {(msg || ended) && <div className="msg" role="alert">{msg || 'Вход закончился. Пока вы не войдёте снова, сигналы об авариях сюда не приходят.'}</div>}
           <label>Логин<input autoComplete="username" value={login} onChange={(e) => setLogin(e.target.value)} required autoFocus /></label>
           <label>Пароль<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
           <button className="btn main" disabled={busy}>{busy ? 'Входим…' : 'Войти'}</button>

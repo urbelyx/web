@@ -1,8 +1,8 @@
 // Названия ролей и должностей для людей. Коды — из договора (rights.json).
 export const ROLE: Record<string, string> = {
-  dispatcher: 'Диспетчер', chief: 'Начальник участка', master: 'Мастер', worker: 'Работник', director: 'Директор', admin: 'Администратор',
+  dispatcher: 'Диспетчер', chief: 'Начальник участка', master: 'Мастер', worker: 'Работник', director: 'Директор', admin: 'Администратор', personnel: 'Ответственный за сотрудников',
 };
-export const ROLES = ['dispatcher', 'chief', 'master', 'worker', 'director', 'admin'];
+export const ROLES = ['dispatcher', 'chief', 'master', 'worker', 'director', 'personnel', 'admin'];
 export const POSITION: Record<string, string> = { worker: 'исполнитель', master: 'мастер', chief: 'начальник' };
 export type PositionKey = 'worker' | 'master' | 'chief';
 

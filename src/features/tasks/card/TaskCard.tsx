@@ -2,21 +2,31 @@ import { useState } from 'react';
 import type { Task } from '../../../api/types';
 import type { Can } from '../../../app/rights';
 import { flat, when } from '../format';
-import { isEmergency, SOURCE, STATUS } from '../model';
+import { isEmergency, isOpen, SOURCE, STATUS } from '../model';
+import { waitLine } from '../wait';
 import { StateBadge } from '../list/Row';
 import type { TasksState } from '../useTasks';
+import { Heard } from '../actions/useRun';
 import { Actions } from './Actions';
 import { Facts } from './Facts';
 import { History } from './History';
 import { Helper } from './Helper';
 import { Notes } from './Notes';
+import { Complexity, Offers } from './Offers';
 import { Reply } from './Reply';
 import { Talk } from './Talk';
 import { useFeatures } from '../../../app/features';
+import { Told, useAlarm, useTold } from './Moment';
+import { Standing } from './Standing';
 import { Photos } from './Photos';
 import { Edit } from './Edit';
+import { CardReports } from '../reports/Lists';
+import { CardSignals } from '../../signals/CardSignals';
+import { EndedLine } from '../../signals/EndedLine';
+import { TaskHandover } from '../../handovers/TaskHandover';
+import { HouseNow } from '../../housenow/HouseNow';
 
-interface Props { task: Task | null; st: TasksState; can: Can; open: boolean; onClose: () => void; onDone: (text: string) => void; onReload: () => void }
+interface Props { task: Task | null; st: TasksState; can: Can; open: boolean; onClose: () => void; onDone: (text: string) => void; onReload: () => void; reportTick: number; onReport: (id: string) => void; onOpen: (id: string) => void }
 
 function Phone({ phone }: { phone: string }) {
   const [copied, setCopied] = useState(false);
@@ -24,46 +34,65 @@ function Phone({ phone }: { phone: string }) {
   return <div className="ph"><a href={`tel:${phone.replace(/[^\d+]/g, '')}`}>{phone}</a><button className="lnk" onClick={copy}>{copied ? 'Скопировано' : 'Скопировать'}</button></div>;
 }
 
+function Words({ text }: { text: string }) {
+  const [full, setFull] = useState(false);
+  return <>
+    <div className={`q ${full ? 'full' : ''}`}>{text}</div>
+    {text.length > 220 && !full && <button className="lnk more" onClick={() => setFull(true)}>Показать полностью</button>}
+  </>;
+}
+
 // Заявку изменил кто-то другой, пока она была открыта: говорим об этом, а не меняем карточку молча.
-function Changed({ t, seen, onOk }: { t: Task; seen: number; onOk: () => void }) {
-  if (t.version === seen) return null;
+function Changed({ t, seen, mine, onOk }: { t: Task; seen: number; mine: number | undefined; onOk: () => void }) {
+  if (t.version === seen || t.version === mine) return null;
   return <div className="note" role="alert">Заявку только что изменил другой сотрудник, ниже — как она выглядит сейчас. Если вы что-то выбирали, выберите заново. <button className="lnk" onClick={onOk}>Понятно</button></div>;
 }
 
-export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload }: Props) {
-  const [full, setFull] = useState(false);
+export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload, reportTick, onReport, onOpen }: Props) {
   const [seen, setSeen] = useState(t?.version ?? 0);
   const f = useFeatures();
   const [notes, setNotes] = useState(0);
   const [editing, setEditing] = useState(false);
   const [fixed, setFixed] = useState('');
+  const told = useTold(t);
+  const { alarm, moving, onShown } = useAlarm(t);
   if (!t) return <aside className="card"><div className="in"><div className="empty"><b>Заявка не выбрана</b>Выберите строку в списке.</div></div></aside>;
   const addr = [t.address.text, flat(t.address.premise), t.address.entrance ? `подъезд ${t.address.entrance}` : ''].filter(Boolean).join(', ');
-  const text = t.description || t.title;
+  const report = <CardReports t={t} now={st.now} tick={reportTick} onOpen={onReport} />;
   return (
     <>
       <div className={`shade ${open ? 'open' : ''}`} onClick={onClose} />
-      <aside className={`card ${open ? 'open' : ''}`} aria-label="Карточка заявки" key={t.id}>
+      <aside className={`card ${open ? 'open' : ''} ${moving ? 'moving' : ''}`} aria-label="Карточка заявки" key={t.id}>
         <button className="x" onClick={onClose} title="Закрыть">×</button>
         <div className="in">
           <div className="no"><b>№{t.number}</b> · {SOURCE[t.source.kind]}, {when(t.receivedAt, st.now)}</div>
-          <Changed t={t} seen={seen} onOk={() => setSeen(t.version)} />
+          <Changed t={t} seen={seen} mine={told.version} onOk={() => setSeen(t.version)} />
           {editing ? <Edit t={t} onBack={() => setEditing(false)} onStale={onReload} onDone={(x) => { setEditing(false); setSeen(t.version + 1); setFixed(x); onReload(); }} />
-            : <h2>{addr}{can('tasks.assign') && !['closed', 'cancelled'].includes(t.status) && <button className="lnk fix" onClick={() => { setFixed(''); setEditing(true); }}>Исправить</button>}</h2>}
+            : <h2>{addr}{can.task('tasks.assign', t) && !['closed', 'cancelled', 'done'].includes(t.status) && <button className="lnk fix" onClick={() => { setFixed(''); setEditing(true); }}>Исправить</button>}</h2>}
           {fixed && !editing && <div className="ok" role="status">{fixed}</div>}
           {t.applicantPhone && <Phone phone={t.applicantPhone} />}
-          <StateBadge t={t} />{isEmergency(t) && <> <span className={`badge ${STATUS[t.status][1]}`}>{STATUS[t.status][0]}</span></>}
-          <div className={`q ${full ? 'full' : ''}`}>{text}</div>
-          {text.length > 220 && !full && <button className="lnk more" onClick={() => setFull(true)}>Показать полностью</button>}
+          <StateBadge t={t} />{isEmergency(t) && <> <span className={`badge ${STATUS[t.status][1]}`}>{STATUS[t.status][0]}</span></>}{t.wait && <> <span className="badge b-asg">{waitLine(t)}</span></>}
+          <Words text={t.description || t.title} />
+          {!isEmergency(t) && <EndedLine key={`e${t.version}`} taskId={t.id} now={st.now} />}
+          {/* Работа сдана: главное — решить по отчёту, он выше сигналов. Идёт авария — сначала она: отчёт под ней, приёмка закрыта. */}
+          {t.status === 'done' && !alarm && report}
+          <CardSignals t={t} can={can} at={st.tasks.at} onDone={onReload} onShown={onShown} />
+          {t.status === 'done' && alarm && report}
+          <TaskHandover t={t} now={st.now} onReload={onReload} onDone={onDone} />
+          {t.address.houseId && isOpen(t) && can.in('tasks.view', t.serviceId) && <HouseNow key={`n${t.address.houseId}`} houseId={t.address.houseId} premise={t.address.premise} taskId={t.id} onOpen={onOpen} />}
           <Facts t={t} names={st.names} now={st.now} />
-          {can('tasks.assign') && <Helper t={t} onDone={onReload} />}
-          <Talk t={t} now={st.now} at={st.tasks.at} canAct={can('tasks.assign')} onDone={onReload} />
-          {f.residentReplies && (can('tasks.assign') || can('tasks.resolve')) && <Reply key={t.id} t={t} onDone={onReload} />}
+          {can('services.view') && can.task('tasks.assign', t) && <Standing key={`h${t.address.houseId}:${t.workTypeId}`} t={t} st={st} can={can} />}
+          {can.task('tasks.assign', t) && <><Complexity t={t} canEdit={can.task('tasks.resolve', t)} onDone={onReload} /><Offers t={t} now={st.now} /><Helper t={t} onDone={onReload} /></>}
+          <Talk t={t} now={st.now} at={st.tasks.at} canAct={can.task('tasks.assign', t)} onDone={onReload} />
+          {f.residentReplies && can.task('tasks.assign', t) && <Reply key={t.id} t={t} onDone={onReload} />}
+          {t.status !== 'done' && report}
           <Photos t={t} now={st.now} />
-          <Notes t={t} now={st.now} onAdded={() => setNotes((n) => n + 1)} canAdd={(can('tasks.complete') || can('tasks.confirm')) && !['done', 'closed', 'cancelled'].includes(t.status)} />
+          <Notes t={t} now={st.now} onAdded={() => setNotes((n) => n + 1)} canAdd={(can.task('tasks.complete', t) || can.task('tasks.confirm', t)) && ['assigned', 'in_progress'].includes(t.status)} />
           <History key={notes} t={t} names={st.names} now={st.now} />
         </div>
-        <Actions key={`${t.id}:${t.version}`} t={t} st={st} can={can} onDone={(text) => { setSeen(t.version + 1); onDone(text); }} />
+        {/* Просьба передать не меняет саму заявку, поэтому и версия прежняя. */}
+        <Told told={told} onOk={() => setSeen(t.version)} />
+        <Heard value={told.tell}><Actions key={`${t.id}:${t.version}:${t.handover?.id ?? ''}`} t={t} st={st} can={can} alarm={alarm} onAsked={onDone} onDone={(text) => { setSeen(t.version + 1); onDone(text); }} /></Heard>
       </aside>
     </>
   );

@@ -7,6 +7,7 @@ import { Card } from './Card';
 import { House } from './House';
 import { Links } from './Links';
 import { Readings } from './Readings';
+import { flat } from '../tasks/format';
 
 type Found = { items: AccountRef[]; total: number };
 
@@ -29,7 +30,7 @@ function Results({ r, sel, onPick, offset, onGo }: { r: Found; sel: string | nul
       <tbody>{!r.items.length ? <tr><td colSpan={2}><div className="empty"><b>Не нашли</b>Проверьте номер счёта или напишите «улица дом кв N».</div></td></tr>
         : r.items.map((a) => (
           <tr key={a.id} className={`click ${sel === a.id ? 'sel' : ''}`} onClick={() => onPick(a.id)}>
-            <td><b>{a.address || 'дом не найден'}{a.premise ? `, кв. ${a.premise}` : ''}</b>{!a.active && <small>счёт закрыт</small>}</td>
+            <td><b>{a.address || 'дом не найден'}{a.premise ? `, ${flat(a.premise)}` : ''}</b>{!a.active && <small>счёт закрыт</small>}</td>
             <td className="num">{a.number}</td>
           </tr>))}</tbody>
     </table>

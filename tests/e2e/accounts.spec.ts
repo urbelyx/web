@@ -15,13 +15,14 @@ const LINK = { id: 'l1', status: 'pending', method: null, reason: 'phone_mismatc
 
 test('жители: поиск, карточка, дом, привязка из бота', async ({ page }) => {
   const m = await mockAdmin(page, ['self.view', 'accounts.view', 'accounts.confirm']);
-  await page.route(/\/api\/(accounts|houses\/h1\/card|account-links)/, (route) => {
+  await page.route(/\/api\/(accounts|houses\/h1\/(card|standing)|account-links)/, (route) => {
     const u = new URL(route.request().url());
     const path = u.pathname.replace(/^\/api/, '');
     m.calls.push({ method: route.request().method(), path: path + u.search, body: null });
     if (path === '/accounts') return route.fulfill({ json: { total: 1, items: [{ id: 'a1', number: '900001', houseId: 'h1', address: 'ул. Учебная, 1', premise: '7', active: true }] } });
     if (path === '/accounts/a1') return route.fulfill({ json: CARD });
     if (path === '/houses/h1/card') return route.fulfill({ json: { id: 'h1', address: 'ул. Учебная, 1', serviceName: 'ЖЭУ № 1', floors: 5, entrances: 4, builtYear: 1980, accounts: 80, debtors: { accounts: 6, amount: 45000 }, metersOverdue: 3, openTasks: 1, tasks: [] } });
+    if (path === '/houses/h1/standing') return route.fulfill({ json: { kind: 'own', source: 'records', serviceId: 's1', partner: null, serving: [], history: [], records: [{ address: 'Район 1, ул. Учебная, д.1', role: 'own', live: true, partner: null }, { address: 'Район 6, ул. Учебная, д.1', role: 'other', live: true, partner: null }] } });
     if (path === '/account-links') return route.fulfill({ json: { total: 1, items: [LINK] } });
     return route.fulfill({ json: { ...LINK, status: 'confirmed', method: 'staff' } });
   });
@@ -35,6 +36,7 @@ test('жители: поиск, карточка, дом, привязка из 
   await page.screenshot({ path: 'test-results/accounts-card.png' });
   await page.getByRole('button', { name: 'Карточка дома' }).click();
   await expect(page.getByText('Лицевых счетов')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Записи СТЭК' })).toContainText('Район 6, ул. Учебная, д.1организации нет в справочнике');
   await page.getByRole('tab', { name: 'Привязки из бота' }).click();
   await expect(page.getByText('телефон не совпал')).toBeVisible();
   await page.getByRole('button', { name: 'Подтвердить' }).click();

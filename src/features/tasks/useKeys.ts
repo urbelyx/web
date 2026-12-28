@@ -5,7 +5,7 @@ import type { Task } from '../../api/types';
 export function useKeys(list: Task[], selId: string | null, choose: (id: string) => void, close: () => void) {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      const typing = (e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'SELECT';
+      const typing = ['INPUT', 'SELECT', 'TEXTAREA'].includes((e.target as HTMLElement).tagName);
       if (e.key === '/' && !typing) { e.preventDefault(); document.getElementById('q')?.focus(); return; }
       if (e.key === 'Escape') { close(); return; }
       if (typing) return;

@@ -1,21 +1,11 @@
-import { useEffect, useState } from 'react';
-import { houses, type HouseRef } from '../../api/admin';
+import { useState } from 'react';
+import type { HouseRef } from '../../api/admin';
+import { useHouses } from './useHouses';
 
-// Поиск дома по справочнику: ядро ищет по словам адреса. Не нашёлся — заявка уйдёт с адресом текстом.
-function useHouses(q: string) {
-  const [found, setFound] = useState<{ q: string; items: HouseRef[] } | null>(null);
-  const want = q.trim();
-  useEffect(() => {
-    if (want.length < 3) return;
-    let live = true;
-    const id = setTimeout(() => { houses.find(want).then((items) => live && setFound({ q: want, items }), () => undefined); }, 300);
-    return () => { live = false; clearTimeout(id); };
-  }, [want]);
-  return want.length >= 3 && found?.q === want ? found.items : [];
-}
-
-export function House({ value, onPick }: { value: HouseRef | null; onPick: (h: HouseRef | null, text: string) => void }) {
-  const [q, setQ] = useState('');
+// text — адрес, который уже набрали (черновик).
+// Не нашёлся в справочнике — заявка уйдёт с адресом текстом.
+export function House({ value, text = '', onPick }: { value: HouseRef | null; text?: string; onPick: (h: HouseRef | null, text: string) => void }) {
+  const [q, setQ] = useState(text);
   const list = useHouses(value ? '' : q);
   if (value) return <div className="picked"><b>{value.addressText}</b><button className="lnk" onClick={() => { onPick(null, ''); setQ(''); }}>Другой адрес</button></div>;
   return (

@@ -1,6 +1,7 @@
 import { accountsApi, day, rub2 } from '../../api/accounts';
 import { errorText } from '../../api/errors';
 import { useLoad } from '../../app/useLoad';
+import { HouseRecords } from '../houses/Records';
 import { HouseTalk } from './HouseTalk';
 
 // Карточка дома: без личных данных, только числа и заявки.
@@ -23,6 +24,7 @@ export function House({ id, onBack }: { id: string; onBack: () => void }) {
       </dl>
       {d.tasks.length > 0 && <div className="hist"><h3>Последние заявки</h3>
         {d.tasks.map((t) => <div key={t.id} className="line"><span>{t.number ? `№${t.number}` : '—'} {day(t.createdAt)}</span><span>{t.title}</span></div>)}</div>}
+      <HouseRecords houseId={id} />
       <HouseTalk houseId={id} />
     </div>
   );
