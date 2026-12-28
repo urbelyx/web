@@ -18,17 +18,18 @@ import { isEmergency, isOpen } from '../model';
 import type { TasksState } from '../useTasks';
 
 type Mode = '' | 'assign' | 'cancel' | 'resolve' | 'referral' | 'transfer' | 'ask' | 'return' | 'complete' | 'wait';
-interface Props { t: Task; st: TasksState; can: Can; onDone: (text: string) => void; onAsked: (text: string) => void }
+interface Props { t: Task; st: TasksState; can: Can; alarm: boolean; onDone: (text: string) => void; onAsked: (text: string) => void }
 
 // Выполнена — подтвердить или вернуть. Права и состояние проверяет ядро; здесь только не показываем лишнего.
-function Done({ t, st, can, onDone, onReturn }: { t: Task; st: TasksState; can: Can; onDone: (text: string) => void; onReturn: () => void }) {
+function Done({ t, st, can, alarm, onDone, onReturn }: { t: Task; st: TasksState; can: Can; alarm: boolean; onDone: (text: string) => void; onReturn: () => void }) {
   const r = useRun(() => void st.tasks.reload());
   // Свою работу человек не принимает (владелец, 23.12).
   if (can.self(t.assigneeId)) return <div className="foot"><div className="note" role="status">Это ваша работа. Принять её должен другой сотрудник.</div></div>;
   return (
     <div className="foot">
       {r.error && <div className="note" role="alert">{r.error}</div>}
-      <button className="btn main" disabled={r.busy} onClick={() => void r.run((k) => actions.confirm(t, k), () => onDone('Подтверждено, заявка закрыта'))}>Подтвердить</button>
+      {/* При аварии ядро работу не примет: об этом сказано на самой кнопке. */}
+      <button className="btn main" disabled={r.busy || alarm} onClick={() => void r.run((k) => actions.confirm(t, k), () => onDone('Подтверждено, заявка закрыта'))}>{alarm ? 'Сначала авария: сигнал выше' : 'Подтвердить'}</button>
       <div className="sec"><button className="btn sm" onClick={onReturn}>Вернуть на доработку</button></div>
     </div>
   );
@@ -53,7 +54,7 @@ function Secondary({ t, st, can, set }: { t: Task; st: TasksState; can: Can; set
   );
 }
 
-export function Actions({ t, st, can, onDone, onAsked }: Props) {
+export function Actions({ t, st, can, alarm, onDone, onAsked }: Props) {
   const [mode, setMode] = useState<Mode>('');
   const back = () => setMode('');
   // Ждёт проверки или уже закрыта как отключение: сначала решение диспетчера, исполнителя пока не назначают.
@@ -73,7 +74,7 @@ export function Actions({ t, st, can, onDone, onAsked }: Props) {
   if (mode === 'wait') return <div className="foot"><Wait {...form} /></div>;
   const own = canWork(t, can);
   if (mode === 'complete' && own) return <div className="foot"><Complete t={t} st={st} onDone={onDone} onBack={back} /></div>;
-  if (t.status === 'done') return can.task('tasks.confirm', t) ? <Done t={t} st={st} can={can} onDone={onDone} onReturn={() => setMode('return')} /> : null;
+  if (t.status === 'done') return can.task('tasks.confirm', t) ? <Done t={t} st={st} can={can} alarm={alarm} onDone={onDone} onReturn={() => setMode('return')} /> : null;
   const canAssign = can.task('tasks.assign', t);
   if (!t.workTypeId && canAssign) return <div className="foot"><Classify t={t} st={st} can={can} onDone={onDone} /><Secondary t={t} st={st} can={can} set={setMode} /></div>;
   // У начатой работы это не главный шаг: ход уже есть, исполнителя меняют, только если он не справится.

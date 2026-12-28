@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { signals, type Signal } from '../../api/signals';
 import type { Task } from '../../api/types';
 import type { Can } from '../../app/rights';
@@ -8,7 +8,7 @@ import { when } from '../tasks/format';
 import { isEmergency, isOpen, needsPerson } from '../tasks/model';
 import { Buttons } from './Buttons';
 import { Dangers } from './Dangers';
-import { dangerText, kindClass, kindText } from './texts';
+import { buttonsOf, dangerText, kindClass, kindText } from './texts';
 import { Recipients, State, Warnings } from './Who';
 import { Works } from './Works';
 
@@ -44,8 +44,12 @@ async function ofTask(t: Task): Promise<{ own: Signal[]; shared?: Signal }> {
   return { own, shared: (await signals.list({ scope: 'all' })).find((s) => s.kind === 'emergency' && s.subjectId === t.emergencyGroup) };
 }
 
+/** Что в блоке сигналов сейчас: идёт ли авария и какие кнопки стоят. Карточка узнаёт об этом раньше, чем обновится сама заявка. */
+export interface Shown { alarm: boolean; look: string }
+export const NOTHING: Shown = { alarm: false, look: '' };
+
 /** Сигналы в карточке заявки: кто принял, кому ушло, что нажать. */
-export function CardSignals({ t, can, at, onDone }: { t: Task; can: Can; at: number | null; onDone: () => void }) {
+export function CardSignals({ t, can, at, onDone, onShown }: { t: Task; can: Can; at: number | null; onDone: () => void; onShown: (now: Shown) => void }) {
   const [full, setFull] = useState('');
   const data = useLoad(() => ofTask(t), 15_000, isOpen(t));
   // Заявка перешла в другую аварию (объединили, разделили) — прежний сигнал уже не о ней, ждать следующего обновления нельзя.
@@ -61,6 +65,9 @@ export function CardSignals({ t, can, at, onDone }: { t: Task; can: Can; at: num
   const list = live?.own ?? [];
   const shared = live?.shared;
   const done = () => { void data.reload(); onDone(); };
+  const alarm = [...list, ...(shared ? [shared] : [])].some((s) => s.kind === 'emergency' && s.state !== 'ended');
+  const look = live ? list.map(buttonsOf).concat(shared?.id ?? '').join('|') : '';
+  useLayoutEffect(() => onShown({ alarm, look }), [onShown, alarm, look]);
   const now = data.at ?? at ?? 0;
   const free = data.data !== null && !list.some((s) => s.kind === 'unclassified');
   return (

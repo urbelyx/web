@@ -27,6 +27,9 @@ export function alertKey(s: Signal, personId: string): string | null {
   return me ? `${s.id}:${me.notifiedAt}` : null;
 }
 
+/** Какие кнопки и строки у сигнала сейчас: изменилось — всё ниже на экране сдвинулось. */
+export const buttonsOf = (s: Signal) => [s.id, s.state, s.canAccept, s.canRelease, s.canConfirm, s.confirmed, s.dangers?.length ?? 0].join(':');
+
 /** Сначала то, что ещё никто не принял, внутри — аварии, затем давние. */
 export function sortSignals(list: Signal[]): Signal[] {
   const rank = (s: Signal) => (s.state === 'open' ? 0 : 2) + (s.kind === 'emergency' ? 0 : 1);

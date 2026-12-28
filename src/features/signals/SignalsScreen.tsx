@@ -4,10 +4,11 @@ import { signals, type Signal } from '../../api/signals';
 import type { Can } from '../../app/rights';
 import { useLoad } from '../../app/useLoad';
 import { Toast, useToast } from '../../ui/Toast';
+import { useSettled } from '../../ui/useSettled';
 import { plural, when } from '../tasks/format';
 import { Buttons } from './Buttons';
 import { Digest } from './Digest';
-import { kindClass, kindText, sortSignals } from './texts';
+import { buttonsOf, kindClass, kindText, sortSignals } from './texts';
 import { Recipients, State, Warnings } from './Who';
 import { Works } from './Works';
 
@@ -44,12 +45,13 @@ function List({ tab, onOpen, say }: { tab: 'mine' | 'all' | 'ended'; onOpen: (id
   const data = useLoad(() => signals.list(tab === 'ended' ? { scope: 'all', state: 'ended' } : { scope: tab }), 10_000);
   const list = data.data ? (tab === 'ended' ? data.data : sortSignals(data.data)) : null;
   const now = data.at ?? 0;
+  const moving = useSettled(list ? tab : '', (list ?? []).map(buttonsOf).join('|'));
   if (data.error != null && !list) return <div className="err" role="alert"><span>{errorText(data.error)}</span><button className="btn sm" onClick={() => void data.reload()}>Повторить</button></div>;
   if (!list) return <div className="empty">Загрузка…</div>;
   return <>
     {data.error != null && <div className="err" role="status"><span>Нет связи с сервером. Список мог измениться.</span></div>}
     {!list.length && <div className="empty"><b>{EMPTY[tab][0]}</b>{EMPTY[tab][1]}</div>}
-    {list.length > 0 && <table aria-label={TITLE[tab]}><tbody>{list.map((s) => <Row key={s.id} s={s} now={now} onOpen={onOpen} onDone={(t) => { say(t); void data.reload(); }} onStale={() => void data.reload()} />)}</tbody></table>}
+    {list.length > 0 && <table aria-label={TITLE[tab]} className={moving ? 'moving' : undefined}><tbody>{list.map((s) => <Row key={s.id} s={s} now={now} onOpen={onOpen} onDone={(t) => { say(t); void data.reload(); }} onStale={() => void data.reload()} />)}</tbody></table>}
   </>;
 }
 

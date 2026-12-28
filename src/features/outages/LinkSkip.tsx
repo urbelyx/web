@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { LinkResult } from '../../api/outages';
 import type { Task } from '../../api/types';
+import { wasHeard } from '../tasks/actions/useRun';
 
 /** Отказ и версия заявки, которую сотрудник видел, когда подтверждал. */
 export type Refusal = LinkResult & { version: number };
@@ -10,6 +11,8 @@ export const outdated = (r: Refusal, t: Task) => r.code === 'stale_version' || r
 // Почему ядро не связало обращение с отключением. Неоднозначное сотрудник связывает сам, с причиной; остальное — только на ремонт.
 export function LinkSkip({ r, t, busy, onNote }: { r: Refusal; t: Task; busy: boolean; onNote: (note: string) => void }) {
   const [note, setNote] = useState('');
+  // Отказали, но по словам причины подняли тревогу: заявка от этого и изменилась.
+  if (wasHeard(r.message)) return <div className="note skip" role="alert">{r.message}</div>;
   if (outdated(r, t)) return <div className="note skip" role="alert">Заявка изменилась, пока вы решали. Прочитайте её и подтвердите заново.</div>;
   return (
     <div className="note skip" role="alert">

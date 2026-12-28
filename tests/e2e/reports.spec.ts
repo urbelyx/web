@@ -74,17 +74,25 @@ test('в карточке заявки отчёт виден и открывае
   await expect(page.getByLabel('Карточка заявки')).toBeVisible();
 });
 
-test('работа сдана: отчёт выше сигнала, и кнопки у них разные', async ({ page }) => {
+test('работа сдана: отчёт выше сигнала, а авария выше отчёта', async ({ page }) => {
   await mockReports(page);
   await page.route(/\/api\/tasks\/t7\/reports/, (route) => route.fulfill({ json: { items: [{ ...REPORT, taskId: 't7' }], total: 1 } }));
-  await mockSignals(page, [signal('s1', { taskId: 't7' })]);
+  const list = [signal('s1', { taskId: 't7', kind: 'overdue', dangers: [], canConfirm: false })];
+  await mockSignals(page, list);
   await page.goto('/');
   await page.getByRole('tab', { name: /Все/ }).click();
   await page.locator('tr[data-id="t7"]').click();
   const card = page.getByLabel('Карточка заявки');
-  const report = await card.getByRole('heading', { name: 'Отчёты с телефона' }).boundingBox();
-  const button = await card.getByRole('button', { name: 'Принять сигнал' }).boundingBox();
-  expect(report!.y).toBeLessThan(button!.y);
+  const above = async () => (await card.getByRole('heading', { name: 'Отчёты с телефона' }).boundingBox())!.y
+    < (await card.getByRole('button', { name: 'Принять сигнал' }).boundingBox())!.y;
+  await expect(card.getByRole('button', { name: 'Принять сигнал' })).toBeVisible();
+  expect(await above()).toBe(true);
+  list.splice(0, 1, signal('s1', { taskId: 't7' }));
+  await page.goto('/');
+  await page.getByRole('tab', { name: /Все/ }).click();
+  await page.locator('tr[data-id="t7"]').click();
+  await expect(card.getByRole('button', { name: 'Принять сигнал' })).toBeVisible();
+  expect(await above()).toBe(false);
 });
 
 // Работника отключили во время отправки: из трёх фото дошло одно.
