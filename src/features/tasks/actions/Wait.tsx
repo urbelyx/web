@@ -2,20 +2,23 @@ import { useState } from 'react';
 import type { Task } from '../../../api/types';
 import type { Can } from '../../../app/rights';
 import type { TasksState } from '../useTasks';
-import { canWait, dayAfter, WAIT_REASON, waitText } from '../wait';
+import { canWait, dayAfter, WAIT_HINT, WAIT_REASON, waitDays, waitText } from '../wait';
 import { actions, type WaitReason } from './run';
 import { useRun } from './useRun';
 
 interface Props { t: Task; st: TasksState; onDone: (text: string) => void }
 
 /** Отложить или изменить день. Причину и день заранее не отмечаем: их выбирает человек. */
-export function Wait({ t, st, onDone, onBack }: Props & { onBack: () => void }) {
+export function Wait({ t, st, can, onDone, onBack }: Props & { can: Can; onBack: () => void }) {
   const [reason, setReason] = useState<WaitReason | ''>(t.wait?.reason ?? '');
   const [until, setUntil] = useState(t.wait?.until ?? '');
   const [note, setNote] = useState(t.wait?.note ?? '');
   const r = useRun(() => void st.tasks.reload());
   const tomorrow = dayAfter(1, st.now);
-  const problem = !reason ? 'Выберите причину' : !until ? 'Выберите день' : until < tomorrow ? 'День возврата — не раньше завтрашнего' : '';
+  const days = waitDays(t, can);
+  const last = dayAfter(days, st.now);
+  const late = days > 30 ? 'День возврата — не позже чем через год' : 'Дольше 30 дней откладывает только начальник службы';
+  const problem = !reason ? 'Выберите причину' : !until ? 'Выберите день' : until < tomorrow ? 'День возврата — не раньше завтрашнего' : until > last ? late : '';
   const send = () => {
     if (!reason) return;
     let kept = true;
@@ -29,9 +32,9 @@ export function Wait({ t, st, onDone, onBack }: Props & { onBack: () => void }) 
       <div className="opts" role="radiogroup" aria-label="Чего ждём">
         {WAIT_REASON.map(([code, label]) => <label key={code}><input type="radio" name="wait" checked={reason === code} onChange={() => setReason(code)} /> {label}</label>)}
       </div>
-      <label className="day">Вернуться к заявке <input type="date" min={tomorrow} max={dayAfter(366, st.now)} value={until} onChange={(e) => setUntil(e.target.value)} /></label>
+      <label className="day">Вернуться к заявке <input type="date" min={tomorrow} max={last} value={until} onChange={(e) => setUntil(e.target.value)} /></label>
       <textarea rows={2} maxLength={200} placeholder="Пояснение, необязательно" aria-label="Пояснение" value={note} onChange={(e) => setNote(e.target.value)} />
-      <div className="dim">{problem || 'Срок заявки не изменится, просрочка останется видна. До этого дня звать по ней не будем.'}</div>
+      <div className="dim">{problem || WAIT_HINT}</div>
       {r.error && <div className="note" role="alert">{r.error}</div>}
       <div className="row">
         <button className="btn main" disabled={!!problem || r.busy} onClick={send}>{t.wait ? 'Сохранить' : 'Отложить'}</button>

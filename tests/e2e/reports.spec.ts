@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mockCore } from './mock';
+import { mockSignals, signal } from './mockSignals';
 
 const at = (m: number) => new Date(Date.now() + m * 60000).toISOString();
 // Выдуманный отчёт: заявку передали, пока у работника не было сети, а новый исполнитель уже приступил.
@@ -39,7 +40,7 @@ test('начальник принимает отчёт прежнего испо
   await expect(side).toContainText('Работа выполнена, указал работник · по часам телефона');
   await expect(side).toContainText('Часы телефона расходятся с сервером на 15 мин.');
   await page.screenshot({ path: 'test-results/shots/report.png' });
-  await side.getByRole('button', { name: 'Принять', exact: true }).click();
+  await side.getByRole('button', { name: 'Принять отчёт' }).click();
   await expect(side.getByRole('button', { name: 'Принять отчёт' })).toBeDisabled();
   await side.getByLabel('Принять, работа продолжается').check();
   await side.getByRole('button', { name: 'Принять отчёт' }).click();
@@ -73,6 +74,19 @@ test('в карточке заявки отчёт виден и открывае
   await expect(page.getByLabel('Карточка заявки')).toBeVisible();
 });
 
+test('работа сдана: отчёт выше сигнала, и кнопки у них разные', async ({ page }) => {
+  await mockReports(page);
+  await page.route(/\/api\/tasks\/t7\/reports/, (route) => route.fulfill({ json: { items: [{ ...REPORT, taskId: 't7' }], total: 1 } }));
+  await mockSignals(page, [signal('s1', { taskId: 't7' })]);
+  await page.goto('/');
+  await page.getByRole('tab', { name: /Все/ }).click();
+  await page.locator('tr[data-id="t7"]').click();
+  const card = page.getByLabel('Карточка заявки');
+  const report = await card.getByRole('heading', { name: 'Отчёты с телефона' }).boundingBox();
+  const button = await card.getByRole('button', { name: 'Принять сигнал' }).boundingBox();
+  expect(report!.y).toBeLessThan(button!.y);
+});
+
 // Работника отключили во время отправки: из трёх фото дошло одно.
 const OFF = { holdReason: 'author_off', authorOffAt: at(-4), photosExpected: 3, photosUploaded: 1, changes: [], currentWorkStarted: false };
 
@@ -85,7 +99,7 @@ test('отчёт отключённого: видно, что неполный; 
   await page.getByRole('button', { name: 'Отчёт по №1406' }).click();
   const side = page.getByLabel('Отчёт работника');
   await expect(side).toContainText('Работника отключили, сама работа не сдана');
-  await expect(side.getByRole('button', { name: 'Принять', exact: true })).toHaveCount(0);
+  await expect(side.getByRole('button', { name: 'Принять отчёт' })).toHaveCount(0);
   await side.getByRole('button', { name: 'Повторная проверка' }).click();
   await expect(side.getByRole('button', { name: 'Назначить проверку' })).toBeDisabled();
   await expect(side.getByLabel('Петров А. С.')).toHaveCount(0);
@@ -103,7 +117,7 @@ test('отчёт отключённого: начальник принимает
   await page.getByRole('status').filter({ hasText: 'Отчёты с телефонов ждут' }).getByRole('button', { name: 'Показать' }).click();
   await page.getByRole('button', { name: 'Отчёт по №1406' }).click();
   const side = page.getByLabel('Отчёт работника');
-  await side.getByRole('button', { name: 'Принять', exact: true }).click();
+  await side.getByRole('button', { name: 'Принять отчёт' }).click();
   await side.getByRole('button', { name: 'Принять отчёт' }).click();
   await expect(side).toContainText('Решил');
   expect(sent[0]).toMatchObject({ path: '/task-reports/r1/accept', body: {} });

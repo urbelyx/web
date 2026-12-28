@@ -64,7 +64,7 @@ export function Decide({ r, onDone, onStale }: Props) {
         onSend={(who, note) => void go((k) => reports.recheck(r.id, k, who, note), 'Назначена повторная проверка')} />}
       {!mode && <>
         {(can('accept') || can('reject')) && <div className="row">
-          {can('accept') && <button className="btn main" onClick={() => setMode('accept')}>Принять</button>}
+          {can('accept') && <button className="btn main" onClick={() => setMode('accept')}>Принять отчёт</button>}
           {can('reject') && <button className="btn" onClick={() => setMode('reject')}>Не принимать</button>}
         </div>}
         {can('recheck') && <button className="btn" onClick={() => setMode('recheck')}>Повторная проверка</button>}

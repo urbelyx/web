@@ -48,6 +48,7 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload, re
   if (!t) return <aside className="card"><div className="in"><div className="empty"><b>Заявка не выбрана</b>Выберите строку в списке.</div></div></aside>;
   const addr = [t.address.text, flat(t.address.premise), t.address.entrance ? `подъезд ${t.address.entrance}` : ''].filter(Boolean).join(', ');
   const text = t.description || t.title;
+  const report = <CardReports t={t} now={st.now} tick={reportTick} onOpen={onReport} />;
   return (
     <>
       <div className={`shade ${open ? 'open' : ''}`} onClick={onClose} />
@@ -64,6 +65,8 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload, re
           <div className={`q ${full ? 'full' : ''}`}>{text}</div>
           {text.length > 220 && !full && <button className="lnk more" onClick={() => setFull(true)}>Показать полностью</button>}
           {!isEmergency(t) && <EndedLine key={`e${t.version}`} taskId={t.id} now={st.now} />}
+          {/* Работа сдана: главное — решить по отчёту, он стоит выше сигналов. */}
+          {t.status === 'done' && report}
           <CardSignals t={t} can={can} at={st.tasks.at} onDone={onReload} />
           <TaskHandover t={t} now={st.now} onReload={onReload} onDone={onDone} />
           {t.address.houseId && isOpen(t) && can.in('tasks.view', t.serviceId) && <HouseNow key={`n${t.address.houseId}`} houseId={t.address.houseId} premise={t.address.premise} taskId={t.id} onOpen={onOpen} />}
@@ -74,7 +77,7 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload, re
           {can.task('tasks.assign', t) && <Helper t={t} onDone={onReload} />}
           <Talk t={t} now={st.now} at={st.tasks.at} canAct={can.task('tasks.assign', t)} onDone={onReload} />
           {f.residentReplies && can.task('tasks.assign', t) && <Reply key={t.id} t={t} onDone={onReload} />}
-          <CardReports t={t} now={st.now} tick={reportTick} onOpen={onReport} />
+          {t.status !== 'done' && report}
           <Photos t={t} now={st.now} />
           <Notes t={t} now={st.now} onAdded={() => setNotes((n) => n + 1)} canAdd={(can.task('tasks.complete', t) || can.task('tasks.confirm', t)) && ['assigned', 'in_progress'].includes(t.status)} />
           <History key={notes} t={t} names={st.names} now={st.now} />

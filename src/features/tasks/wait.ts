@@ -32,6 +32,12 @@ export function canWait(t: Task, can: Can): boolean {
   return (can.self(t.assigneeId) && can.task('tasks.complete', t)) || lead('tasks.assign') || lead('tasks.confirm');
 }
 
+/** На сколько суток вперёд можно отложить: до года — начальник службы и его заместитель, остальные до 30 дней. Так же решает ядро. */
+export const waitDays = (t: Pick<Task, 'serviceId'>, can: Can): number => (!can.org('tasks.handover') && can.in('tasks.handover', t.serviceId) ? 366 : 30);
+
+/** Что будет, пока заявка ждёт. Молчат только два напоминания, остальное зовёт как обычно. */
+export const WAIT_HINT = 'Срок не изменится, просрочка останется видна. До этого дня не напоминаем, что заявку не взяли или просрочили. Об опасности позовём сразу.';
+
 /** День через n суток от сегодняшнего, как его хранит поле даты. */
 export function dayAfter(n: number, now: number): string {
   const d = new Date(now);

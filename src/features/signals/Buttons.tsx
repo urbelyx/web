@@ -43,7 +43,7 @@ export function Buttons({ s, onDone, onStale }: { s: Signal; onDone: (text: stri
     <div className="sigbtn">
       {r.error && <p className="t-late" role="alert">{r.error}</p>}
       {ending ? <Question key={`${ending}:${s.dangersVersion ?? ''}`} s={s} how={ending} busy={r.busy} onYes={(v) => finish(ending, v)} onNo={() => setAsked(null)} /> : <>
-        {s.canAccept && <button className="btn sm main" disabled={r.busy} onClick={() => act(signals.accept, aboutAcceptance(s.kind) ? 'Отмечено: вы проверите' : 'Сигнал принят')}>{s.kind === 'unclassified' ? 'Взять на разбор' : aboutAcceptance(s.kind) ? 'Вижу, проверю' : 'Принять'}</button>}
+        {s.canAccept && <button className="btn sm main" disabled={r.busy} onClick={() => act(signals.accept, aboutAcceptance(s.kind) ? 'Отмечено: вы проверите' : 'Сигнал принят')}>{s.kind === 'unclassified' ? 'Взять на разбор' : aboutAcceptance(s.kind) ? 'Вижу, проверю' : 'Принять сигнал'}</button>}
         {s.canRelease && <button className="btn sm" disabled={r.busy} onClick={() => act(signals.release, 'Сигнал передан дальше')}>Передать дальше</button>}
         {s.canConfirm && !s.confirmed && <button className="btn sm" disabled={r.busy} onClick={() => act(signals.confirm, 'Авария подтверждена')}>Подтвердить аварию</button>}
         {s.canConfirm && <button className="btn sm" disabled={r.busy} onClick={() => ask('resolve')}>Авария устранена</button>}

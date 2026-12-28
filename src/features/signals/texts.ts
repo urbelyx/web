@@ -8,7 +8,7 @@ export const KIND: Record<SignalKind, string> = {
 export const kindText = (s: Pick<Signal, 'kind' | 'confirmed'>) => (s.kind === 'emergency' && s.confirmed ? 'Авария подтверждена' : KIND[s.kind]);
 export const kindClass = (k: SignalKind) => (k === 'emergency' ? 'b-emg' : k === 'overdue' || k === 'not_taken' || k === 'unclassified' || k === 'not_accepted' ? 'b-need' : 'b-new');
 
-/** Сигнал о приёмке: «Принять» здесь читают как «принять работу», а кнопка только говорит «этим занимаюсь». */
+/** Сигнал о приёмке: «Принять сигнал» здесь читают как «принять работу», а кнопка только говорит «этим занимаюсь». */
 export const aboutAcceptance = (k: SignalKind) => k === 'review' || k === 'report_review';
 
 export const TARGET: Record<SignalTarget, string> = {

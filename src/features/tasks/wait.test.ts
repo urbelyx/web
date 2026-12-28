@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Me } from '../../api/types';
 import { makeCan } from '../../app/rights';
 import { task } from './fixtures';
-import { canWait, dayAfter, waitingToo, waitLine, waitText } from './wait';
+import { canWait, dayAfter, waitDays, waitingToo, waitLine, waitText } from './wait';
 
 const me = (scope: string, ...grants: string[]) => makeCan({ userId: 'u', grants: grants.map((permission) => ({ permission, scope, ...(scope === 'service' && { serviceIds: ['s-jeu1'] }) })), memberships: [{ serviceId: 's-jeu1' }, { serviceId: 's-jeu3' }] } as unknown as Me);
 const wait = { reason: 'material', until: '2026-12-30', note: null, since: '2026-12-26T10:00:00Z', by: { id: 'u', name: 'П' } } as const;
@@ -28,6 +28,12 @@ describe('ожидание', () => {
     const master = me('service', 'tasks.assign', 'tasks.complete');
     const there = task({ id: '3', status: 'assigned', serviceId: 's-jeu3', assigneeId: 'x' });
     expect([canWait(there, master), canWait({ ...there, assigneeId: 'u' }, master)]).toEqual([false, true]);
+  });
+  it('дольше 30 дней — только начальник и заместитель в своей службе', () => {
+    const chief = me('service', 'tasks.assign', 'tasks.handover');
+    const days = (serviceId: string, who = chief) => waitDays({ serviceId }, who);
+    expect([days('s-jeu1'), days('s-jeu3')]).toEqual([366, 30]);
+    expect([days('s-jeu1', me('service', 'tasks.assign')), days('s-jeu1', me('own', 'tasks.complete')), days('s-jeu1', me('org', 'tasks.handover'))]).toEqual([30, 30, 30]);
   });
   it('аварию, новую и сданную не откладывают', () => {
     const chief = me('service', 'tasks.assign');

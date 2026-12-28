@@ -59,6 +59,20 @@ test('в пояснении названа опасность: сказано, �
   await expect(page.getByText('Не отложено: в пояснении названа опасность')).toBeVisible();
 });
 
+test('мастер не выберет день дальше 30 суток, подсказка обещает молчание только двух напоминаний', async ({ page }) => {
+  await enter(page);
+  await card(page).getByRole('button', { name: 'Отложить' }).click();
+  await card(page).getByLabel('Нужен материал').check();
+  const when = card(page).getByLabel('Вернуться к заявке');
+  await expect(when).toHaveAttribute('max', day(30));
+  await when.fill(day(31));
+  await expect(card(page).getByText('Дольше 30 дней откладывает только начальник службы')).toBeVisible();
+  await expect(card(page).getByRole('button', { name: 'Отложить' })).toBeDisabled();
+  await when.fill(day(30));
+  await expect(card(page).getByText('не напоминаем, что заявку не взяли или просрочили. Об опасности позовём сразу')).toBeVisible();
+  await expect(card(page).getByRole('button', { name: 'Отложить' })).toBeEnabled();
+});
+
 test('диспетчер не откладывает', async ({ page }) => {
   await enter(page, 'org');
   await expect(card(page).getByRole('button', { name: 'Отдать другому' })).toBeVisible();

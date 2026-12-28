@@ -38,6 +38,7 @@ test('отдать исполнителю и отменить с причино�
   await expect.poll(() => m.calls.find((c) => c.path === '/tasks/t1/assign')?.body).toEqual({ assigneeId: 'p2', expectedVersion: 1 });
   await page.locator('tr[data-id="t2"]').click();
   await page.getByRole('button', { name: 'Отменить', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Отменить заявку' })).toBeDisabled();
   await page.getByLabel('Ошибка при вводе').check();
   await page.getByRole('button', { name: 'Отменить заявку' }).click();
   await expect.poll(() => m.calls.find((c) => c.path === '/tasks/t2/cancel')?.body).toEqual({ reason: 'Ошибка при вводе', expectedVersion: 1 });
