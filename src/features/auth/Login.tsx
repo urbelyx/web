@@ -36,7 +36,7 @@ export function Login({ ended, onDone }: { ended: boolean; onDone: (s: Stored) =
   return (
     <div className="login">
       <form onSubmit={submit}>
-        <div className="logo"><Logo />Urbelyx</div>
+        <div className="logo"><Logo on="light" /></div>
         {ch ? <Confirm c={ch} onDone={finish} onBack={back} /> : <>
           <h1>Вход в панель</h1>
           {(msg || ended) && <div className="msg" role="alert">{msg || 'Вход закончился. Пока вы не войдёте снова, сигналы об авариях сюда не приходят.'}</div>}

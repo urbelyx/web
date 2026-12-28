@@ -1,5 +1,6 @@
 import type { Can } from '../../app/rights';
 import { AppDownload } from '../../ui/AppDownload';
+import { brand } from '../../ui/brand';
 
 function Dispatcher() {
   return (
@@ -104,7 +105,7 @@ export function HelpScreen({ can }: { can: Can }) {
           </section>
           <section className="box pad help">
             <h2>Приложение на телефон</h2>
-            <p>Вне рабочего места — то же в приложении Urbelyx. Через него же подтверждается вход в панель.</p>
+            <p>Вне рабочего места — то же в приложении «{brand}». Через него же подтверждается вход в панель.</p>
             <AppDownload />
           </section>
         </div>

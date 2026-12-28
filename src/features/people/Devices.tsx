@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { devices, type DeviceInfo } from '../../api/devices';
 import { errorText } from '../../api/errors';
 import { useLoad } from '../../app/useLoad';
+import { brand } from '../../ui/brand';
 import { useSettled } from '../../ui/useSettled';
 import { useRun } from '../tasks/actions/useRun';
 
@@ -24,7 +25,7 @@ export function PendingDevices({ onDone }: { onDone: (text: string) => void }) {
   return (
     <div className={moving ? 'box moving' : 'box'}>
       <h2 className="h">Телефоны ждут подтверждения<span className="dim"> · {list.length}</span></h2>
-      <p className="dim">Сотрудник вошёл в приложение Urbelyx с нового телефона. Подтвердите, если это его телефон: например, он сам позвонил или подошёл.</p>
+      <p className="dim">Сотрудник вошёл в приложение «{brand}» с нового телефона. Подтвердите, если это его телефон: например, он сам позвонил или подошёл.</p>
       <div className="sessions">
         {list.map((d) => (
           <div className="srow" key={d.id}>

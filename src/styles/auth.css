@@ -2,6 +2,7 @@
 .login{min-height:100vh;display:grid;place-items:center;padding:24px;background:#0b2545}
 .login form{width:min(380px,100%);background:#fff;border-radius:12px;padding:28px 28px 24px;display:flex;flex-direction:column;gap:14px}
 .login .logo{color:#0b2545;padding:0 0 6px}
+.login .logo img{height:56px;max-width:100%}
 .login h1{margin:0;font-size:20px;font-weight:650}
 .login label{display:flex;flex-direction:column;gap:6px;font-weight:500}
 .login input{height:40px;border:1px solid #8494a3;border-radius:8px;padding:0 12px;font:inherit}

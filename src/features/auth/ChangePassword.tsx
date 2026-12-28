@@ -23,7 +23,7 @@ export function ChangePassword({ session, onDone }: { session: Stored; onDone: (
   return (
     <div className="login">
       <form onSubmit={submit}>
-        <div className="logo"><Logo />Urbelyx</div>
+        <div className="logo"><Logo on="light" /></div>
         <h1>Задайте свой пароль</h1>
         <p>Пароль, который вам выдали, временный. Придумайте свой, не короче 8 знаков.</p>
         {msg && <div className="msg" role="alert">{msg}</div>}

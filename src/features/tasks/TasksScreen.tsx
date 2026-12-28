@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Can } from '../../app/rights';
+import { brand } from '../../ui/brand';
 import { Icon } from '../../ui/icons';
 import { Toast, useToast } from '../../ui/Toast';
 import { TaskCard } from './card/TaskCard';
@@ -98,7 +99,7 @@ function opener(st: ReturnType<typeof useTasks>, setFresh: (t: Task) => void, ch
 function useNeed(need: number, onNeed: (n: number) => void) {
   useEffect(() => {
     onNeed(need);
-    document.title = (need ? `(${need}) ` : '') + 'Заявки — Urbelyx';
+    document.title = (need ? `(${need}) ` : '') + `Заявки — ${brand}`;
   }, [need, onNeed]);
 }
 

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import QRCode from 'qrcode';
 import { api } from '../../api/client';
 import type { Person } from '../../api/types';
+import { brand } from '../../ui/brand';
 import { useRun } from '../tasks/actions/useRun';
 
 const hm = (iso: string) => new Date(iso).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
@@ -20,10 +21,10 @@ export function LoginCode({ p }: { p: Person }) {
   return (
     <div className="lcode">
       {!shown ? <>
-        <p className="dim small">Работнику не нужно запоминать пароль: выдайте код, он введёт его в приложении Urbelyx на телефоне.</p>
+        <p className="dim small">Работнику не нужно запоминать пароль: выдайте код, он введёт его в приложении «{brand}» на телефоне.</p>
         <button className="btn main" disabled={r.busy} onClick={() => void issue()}>Выдать код входа</button>
       </> : <>
-        <p>Пусть {p.name} откроет приложение Urbelyx, нажмёт «Войти по коду» и наведёт камеру на квадрат или введёт цифры:</p>
+        <p>Пусть {p.name} откроет приложение «{brand}», нажмёт «Войти по коду» и наведёт камеру на квадрат или введёт цифры:</p>
         <div className="qr">
           <img alt="QR-код входа" src={`data:image/svg+xml;utf8,${encodeURIComponent(shown.qr)}`} width={168} height={168} />
           <div><b className="big" aria-label="Код входа">{shown.code.slice(0, 4)} {shown.code.slice(4)}</b>

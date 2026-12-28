@@ -25,7 +25,7 @@ import { draftsOf, useKeepDrafts } from '../features/tasks/drafts';
 import { TasksScreen } from '../features/tasks/TasksScreen';
 import { HelpScreen } from '../features/help/HelpScreen';
 import { useDeaf } from '../ui/alarm';
-import { Icon, Logo } from '../ui/icons';
+import { Icon, Logo, Mark } from '../ui/icons';
 import { makeCan, type Can } from './rights';
 import { routesFor, seesHandovers, useRoute, type Route, type RouteKey } from './routes';
 import { useLoad } from './useLoad';
@@ -115,7 +115,7 @@ export function Shell({ onSignOut, onWatch }: { onSignOut: () => void; onWatch: 
   return (
     <div className={`app ${isMini ? 'mini' : ''}`}>
       <aside className="side">
-        <div className="logo"><Logo /><span className="lb">Urbelyx</span>
+        <div className="logo"><Logo on="dark" /><Mark />
           <button className="tog" onClick={() => setMini(!isMini)} title={isMini ? 'Развернуть меню' : 'Свернуть меню'}>{isMini ? '»' : '«'}</button>
         </div>
         <Nav routes={routes.filter((r) => r.group !== 'me')} at={at} go={go} need={{ tasks: need, signals: signal.waiting, handovers: mine }} />

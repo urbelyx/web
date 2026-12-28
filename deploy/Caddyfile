@@ -1,5 +1,6 @@
 # Сервер панели: отдаёт собранную панель и передаёт /api/* ядру (без приставки /api).
 # Адрес ядра — переменная CORE (по умолчанию server:3000 в той же сети compose).
+# Название для людей — BRAND_NAME (без него Urbelyx), рисунки — папка /own/brand (infra: BRAND_DIR).
 {
 	admin off
 	auto_https off
@@ -17,8 +18,36 @@
 		-Server
 	}
 
+	# Запросы программ (агент СТЭК, бот, помощник) через панель закрыты: они ходят к ядру внутри сети compose, мимо панели.
+	# Людям в разделе integration нужны свежесть и словари. Новое там закрыто, пока не добавлено сюда (src/api/closed.test.ts).
+	@programs {
+		path /api/integration/* /api/channel /api/channel/* /api/ai/requests* /api/ai/house-batches*
+		not path /api/integration/status /api/integration/topic-codes* /api/integration/route-codes* /api/integration/topic-hints*
+	}
+	handle @programs {
+		respond `{"code":"not_found","message":"Не найдено"}` 404 {
+			close
+		}
+	}
+
 	handle_path /api/* {
 		reverse_proxy {$CORE:server:3000}
+	}
+
+	# Рисунки сервера главнее встроенных: чего в его папке нет, то обычное.
+	handle /brand/* {
+		header Cache-Control "no-cache"
+		@own file {
+			root /own
+		}
+		handle @own {
+			root * /own
+			file_server
+		}
+		handle {
+			root * /srv
+			file_server
+		}
 	}
 
 	handle {
@@ -27,6 +56,10 @@
 		header @assets Cache-Control "public, max-age=31536000, immutable"
 		header / Cache-Control "no-cache"
 		try_files {path} /index.html
+		# Название подставляется в index.html при отдаче: мигания прежнего нет, лишнего запроса нет.
+		templates {
+			mime text/html
+		}
 		file_server
 	}
 }
