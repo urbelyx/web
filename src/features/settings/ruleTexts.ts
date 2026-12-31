@@ -8,7 +8,7 @@ export const RULES: [RuleKey, string][] = [
   ['review', 'Приёмка работы'], ['reviewEmergency', 'Приёмка аварийной работы'], ['notAccepted', 'Исполнители отказались или молчат'], ['needsManual', 'Распределить вручную'],
   ['reportConfirm', 'Работник должен подтвердить отчёт'], ['reportReview', 'Отчёт ждёт решения'], ['transferRequest', 'Просьба принять в службу'],
   ['transferDispute', 'Спор о службе'], ['outageCheck', 'Уточнить отключение'],
-  ['unparsed', 'Программа не разобрала сообщение жителя'],
+  ['unparsed', 'Сообщение жителя нужно прочитать самим'],
 ];
 
 export const TARGETS: SignalStep['to'] = ['duty_dispatcher', 'all_dispatchers', 'service_lead', 'chief', 'deputy', 'master', 'acceptor', 'dispatch_lead', 'director', 'person'];

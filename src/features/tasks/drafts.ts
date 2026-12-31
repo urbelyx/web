@@ -72,7 +72,7 @@ export const fieldsOf = (d: Draft | undefined, from: UnparsedMessage | null): Fi
 
 /** Связать новую заявку с сообщением жителя, по которому её завели. Ответ — что сказать диспетчеру. */
 async function linkMessage(messageId: string, t: Task): Promise<string> {
-  const linked = await unparsed.close(messageId, t.id).catch((e: unknown) => {
+  const linked = await unparsed.close(messageId, { taskId: t.id }).catch((e: unknown) => {
     throw Object.assign(new Error(`Заявка №${t.number} создана, но сообщение жителя к ней не приложено: ${errorText(e)} Нажмите ещё раз, вторая заявка не появится.`), { code: 'not_linked' });
   });
   return linked ? `Заявка №${t.number} создана, жителю отправлен номер` : `Заявка №${t.number} создана. Сообщение к этому времени уже закрыли: проверьте, нет ли второй заявки`;
