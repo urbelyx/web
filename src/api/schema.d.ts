@@ -449,6 +449,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Отвечает ли ИИ-сервис помощнику
+         * @description Считается по последним обращениям к ИИ: разбор слов жителей (`residentAi`) и домовые чаты (`houseChats`).
+         *     Само ядро сервис не опрашивает: `lastTriedAt` — когда к нему обращались в последний раз. Починили после этого — видно станет со следующим обращением.
+         */
+        get: operations["getAiStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ai/requests": {
         parameters: {
             query?: never;
@@ -4644,6 +4665,26 @@ export interface components {
              * @enum {string}
              */
             status: "accepted" | "rejected" | "outdated";
+        };
+        AiStatus: {
+            /**
+             * @description off — обе галочки выключены; unknown — за 30 дней не обращались; failing — не отвечает
+             * @enum {string}
+             */
+            state: "off" | "unknown" | "ok" | "failing";
+            /**
+             * @description Только при failing. quota — кончился лимит; auth — ключ не принят; refused — сервис отклоняет запросы;
+             *     network — нет связи или отвечает слишком долго; helper — программа помощника не забирает запросы
+             * @enum {string|null}
+             */
+            reason: "quota" | "auth" | "refused" | "network" | "helper" | null;
+            /**
+             * Format: date-time
+             * @description Первая неудача после последнего ответа; только при failing
+             */
+            since: string | null;
+            /** Format: date-time */
+            lastTriedAt: string | null;
         };
         AiLabel: {
             code: string;
@@ -9248,6 +9289,29 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getAiStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Состояние */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiStatus"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             default: components["responses"]["Error"];
         };
     };
