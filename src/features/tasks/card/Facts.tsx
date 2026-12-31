@@ -1,6 +1,6 @@
 import type { Task } from '../../../api/types';
 import { duration, when } from '../format';
-import { clarification, described, isActive, minutesLeft, OTHER_UNIT, RESOLUTION, SOURCE, UP, type Names } from '../model';
+import { clarification, described, isActive, minutesLeft, OTHER_UNIT, RESOLUTION, sentBack, SOURCE, UP, type Names } from '../model';
 import { waitLine } from '../wait';
 
 // Телефон службы («Позвонить в ЖЭУ»).
@@ -24,8 +24,8 @@ export function Facts({ t, names, now }: { t: Task; names: Names; now: number })
       <dt>Вид работ</dt><dd>{wt || <span className="gap">не выбран</span>}</dd>
       <dt>Уточнение</dt><dd>{clar ?? (described(t, wt) ? 'в описании' : open ? <span className="gap">нет — уточните {t.aiCreated ? 'в чате дома' : 'у жителя'}</span> : '—')}</dd>
       <dt>ЖЭУ дома</dt><dd>{unit === OTHER_UNIT ? 'другое ЖЭУ' : unit ?? <span className={open ? 'gap' : ''}>{t.address.houseId ? 'дом не в списке ЖЭУ (274 дома)' : 'дом не определён по адресу'}</span>}</dd>
-      <dt>Служба</dt><dd>{names.service(t.serviceId) || t.serviceName || 'не выбрана'}{phoneOf(t) && <> · <a href={`tel:${phoneOf(t).replace(/[^\d+]/g, '')}`}>{phoneOf(t)}</a></>}</dd>
-      <dt>Исполнитель</dt><dd>{names.person(t.assigneeId) || t.assigneeName || 'не назначен'}</dd>
+      <dt>Служба</dt><dd>{names.service(t.serviceId, t.serviceName) || 'не выбрана'}{phoneOf(t) && <> · <a href={`tel:${phoneOf(t).replace(/[^\d+]/g, '')}`}>{phoneOf(t)}</a></>}</dd>
+      <dt>Исполнитель</dt><dd>{names.person(t.assigneeId, t.assigneeName) || 'не назначен'}</dd>
       <dt>Срок</dt>
       <dd>
         {!isActive(t) ? when(t.dueAt, now) : m < 0 ? <span className="t-late">просрочена на {duration(m)}</span> : `осталось ${duration(m)}`}
@@ -37,7 +37,7 @@ export function Facts({ t, names, now }: { t: Task; names: Names; now: number })
       {t.resolution && t.resolution !== 'outage' && <><dt>Без выезда</dt><dd>{RESOLUTION[t.resolution] ?? 'другой результат'}{t.referral && <Given h={t.referral} now={now} />}</dd></>}
       {t.externalRoute && <><dt>В СТЭК передали</dt><dd>{t.externalRoute}</dd></>}
       {t.cancelReason && t.status === 'cancelled' && <><dt>Почему отменена</dt><dd>{t.cancelReason}</dd></>}
-      {t.returnReason && <><dt>Вернули</dt><dd>{t.returnReason}</dd></>}
+      {t.returnReason && !sentBack(t) && <><dt>Вернули</dt><dd>{t.returnReason}</dd></>}
       {t.transferReason && <><dt>Передали</dt><dd>{t.transferReason}</dd></>}
       {t.originalText && t.originalText !== t.description && <><dt>Исходный текст</dt><dd>{t.originalText}</dd></>}
       {t.originalTopic && t.originalTopic !== wt && <><dt>Тема сначала</dt><dd>{t.originalTopic}</dd></>}
@@ -50,7 +50,7 @@ export function Facts({ t, names, now }: { t: Task; names: Names; now: number })
 export function Times({ t, names, now }: { t: Task; names: Names; now: number }) {
   const rows: [string, string][] = [[t.receivedAt, t.source.kind === 'call' ? 'Звонок в СТЭК' : t.source.kind === 'messenger' ? (t.aiCreated ? 'Создано ИИ по домовому чату' : 'Сообщение в MAX') : 'Создана вручную']];
   if (t.escalatedAt) rows.push([t.escalatedAt, UP[t.escalationLevel] ? `Не взяли вовремя, ${UP[t.escalationLevel]}` : 'Поднята']);
-  if (t.startedAt) rows.push([t.startedAt, `Взята в работу${t.assigneeId ? `: ${names.person(t.assigneeId)}` : ''}`]);
+  if (t.startedAt) rows.push([t.startedAt, `Взята в работу${t.assigneeId ? `: ${names.person(t.assigneeId, t.assigneeName)}` : ''}`]);
   if (t.closedAt) rows.push([t.closedAt, t.status === 'cancelled' ? 'Отменена' : 'Закрыта']);
   rows.sort((a, b) => Date.parse(a[0]) - Date.parse(b[0]));
   return (

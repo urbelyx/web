@@ -55,8 +55,9 @@ export const UP_SHORT = ['', '↑ мастеру', '↑ начальнику', '
 export const OTHER_UNIT = 'другого ЖЭУ';
 
 export interface Names {
-  service: (id: string | null | undefined) => string;
-  person: (id: string | null | undefined) => string;
+  /** known — имя из самой заявки: справочник по правам виден не весь (работник не видит себя), а в заявке имя есть. */
+  service: (id: string | null | undefined, known?: string | null) => string;
+  person: (id: string | null | undefined, known?: string | null) => string;
   workType: (id: string | null | undefined) => string;
   unitOfHouse: (houseId: string | null | undefined) => string | null;
 }
@@ -67,8 +68,8 @@ export function makeNames(d: Directory | null): Names {
   const wt = new Map(d?.workTypes.map((w) => [w.id, w.title]));
   const unit = new Map(d?.houseService.map((h) => [h.houseId, h.serviceId]));
   return {
-    service: (id) => (id ? (svc.get(id) ?? 'служба') : ''),
-    person: (id) => (id ? (ppl.get(id) ?? 'сотрудник') : ''),
+    service: (id, known) => (id ? (svc.get(id) ?? (known || 'служба')) : known ?? ''),
+    person: (id, known) => (id ? (ppl.get(id) ?? (known || 'сотрудник')) : known ?? ''),
     workType: (id) => (id ? (wt.get(id) ?? '') : ''),
     unitOfHouse: (h) => {
       const s = h ? unit.get(h) : undefined;
@@ -141,9 +142,23 @@ export function tabsFor(can: (p: string) => boolean): TabKey[] {
   return ['emg', 'late', 'work', 'done', 'all'];
 }
 
-/** С какой вкладки начать: принимать нечего, а авария есть — с аварий. */
-export const firstTab = (tabs: TabKey[], count: (k: TabKey) => number): TabKey =>
-  (tabs[0] === 'done' && !count('done') && count('emg') ? 'emg' : tabs[0]!);
+/** Где человека ждёт дело, по важности. */
+const URGENT: TabKey[] = ['emg', 'need', 'wrote', 'free', 'late', 'work'];
+
+/** С какой вкладки начать. Своя первая пуста — с той, где есть дело. Диспетчер (onCall) остаётся на «Нужен человек»: новые звонки приходят туда. */
+export const firstTab = (tabs: TabKey[], count: (k: TabKey) => number, onCall: boolean): TabKey =>
+  (count(tabs[0]!) || onCall ? tabs[0]! : URGENT.find((k) => tabs.includes(k) && count(k)) ?? tabs[0]!);
+
+/** Что ещё ждёт человека, когда открытая вкладка пуста. */
+export const elsewhere = (tabs: TabKey[], tab: TabKey, count: (k: TabKey) => number): TabKey[] =>
+  URGENT.filter((k) => k !== 'work' && k !== tab && tabs.includes(k) && count(k) > 0);
+
+/** Слова обращения одной строкой, без служебной приписки бота. */
+export const spoken = (t: Task): string =>
+  (t.description ?? '').split('\n').map((x) => x.trim()).filter((x) => x && !x.startsWith('Подано жителем')).join('. ');
+
+/** Работу вернули, и она снова у исполнителя. */
+export const sentBack = (t: Task): boolean => !!t.returnReason && (t.status === 'assigned' || t.status === 'in_progress');
 
 /** Порядок: авария, просрочено, меньше часа, остальное — новые сверху. */
 export function rank(t: Task, now: number): number {

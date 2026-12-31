@@ -119,9 +119,10 @@ export function TasksScreen({ can, first = null, onNeed }: { can: Can; first?: s
   const picks = usePicks();
   const alert = useAlert(st.tasks.data, can('tasks.assign'), choose);
   const cls = useMoving(st, chosen, unread.data.data?.items.length ?? 0);
-  function afterAction(text: string) {
-    toast.say(text, sel?.id);
-    choose(st.list.find((t) => t.id !== sel?.id)?.id ?? null);
+  // stay — дело по этой заявке продолжается (начали работу, организация ответила): у соседней на том же месте та же кнопка, нажмут её вместо своей.
+  function after(text: string, stay: boolean) {
+    toast.say(text, stay ? undefined : sel?.id);
+    choose((stay ? sel : st.list.find((t) => t.id !== sel?.id))?.id ?? null);
     void st.tasks.reload();
   }
   function created(text: string, t: Task, here: boolean) {
@@ -148,7 +149,7 @@ export function TasksScreen({ can, first = null, onNeed }: { can: Can; first?: s
         {rep.id || away.who ? <Instead rep={rep} away={away} can={can} onDone={(text, taskId) => { toast.say(text, taskId); void st.tasks.reload(); }} />
           : side === 'export' ? <Export st={st} onClose={() => setSide(null)} />
           : side === 'new' ? <NewTask key={unread.from?.id ?? 'new'} from={unread.from} st={st} can={can} onClose={() => setSide(null)} onDone={created} onOpen={openAny} />
-          : <TaskCard key={sel?.id ?? "none"} task={sel} st={st} can={can} open={open} onClose={() => setOpen(false)} onDone={afterAction} onReload={() => void st.tasks.reload()} reportTick={rep.tick} onReport={rep.open} onOpen={openAny} />}
+          : <TaskCard key={sel?.id ?? "none"} task={sel} st={st} can={can} open={open} onClose={() => setOpen(false)} onDone={(x) => after(x, false)} onStay={(x) => after(x, true)} onReload={() => void st.tasks.reload()} reportTick={rep.tick} onReport={rep.open} onOpen={openAny} />}
       </div>
       <Toast t={toast} onOpen={openAny} />
     </div>

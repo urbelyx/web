@@ -65,14 +65,14 @@ function text(h: TaskHistoryItem, now: number): string {
 }
 
 // История из ядра. Если ядро её не отдало — отметки времени из самой заявки.
-export function History({ t, names, now }: { t: Task; names: Names; now: number }) {
+export function History({ t, names, now, onItems }: { t: Task; names: Names; now: number; onItems?: (items: TaskHistoryItem[]) => void }) {
   const [items, setItems] = useState<TaskHistoryItem[] | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let live = true;
-    loadHistory(t.id).then((x) => { if (live) setItems(x); }, () => { if (live) setFailed(true); });
+    loadHistory(t.id).then((x) => { if (live) { setItems(x); onItems?.(x); } }, () => { if (live) setFailed(true); });
     return () => { live = false; };
-  }, [t.id, t.version]);
+  }, [t.id, t.version, onItems]);
   if (failed) return <Times t={t} names={names} now={now} />;
   return (
     <div className="hist">

@@ -48,7 +48,7 @@ test('начальник просит другую службу: причина 
   await expect(card(page).getByRole('radio')).toHaveCount(2);
   const send = card(page).getByRole('button', { name: 'Попросить принять' });
   await card(page).getByRole('radio', { name: 'Аварийная' }).check();
-  await expect(send).toBeDisabled();
+  await expect(card(page).getByRole('button', { name: 'Напишите, почему' })).toBeDisabled();
   await card(page).getByLabel('Почему передать').fill('Искрит щиток');
   await send.click();
   await expect(page.getByText('Просьба отправлена: Аварийная')).toBeVisible();

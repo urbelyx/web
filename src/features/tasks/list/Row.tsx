@@ -1,7 +1,7 @@
 import type { Task } from '../../../api/types';
 import { dispatchBadge, dispatchText } from '../dispatch';
 import { duration, flat, when } from '../format';
-import { clarification, described, gaps, isActive, isEmergency, minutesLeft, needsPerson, reasonText, RESOLUTION, sameHouse, SOURCE, STATUS, UP, UP_SHORT, type Names } from '../model';
+import { clarification, described, gaps, isActive, isEmergency, minutesLeft, needsPerson, reasonText, RESOLUTION, sameHouse, sentBack, SOURCE, spoken, STATUS, UP, UP_SHORT, type Names } from '../model';
 import { waitLine } from '../wait';
 
 export function StateBadge({ t }: { t: Task }) {
@@ -33,8 +33,8 @@ interface Props { t: Task; all: Task[]; names: Names; now: number; on: boolean; 
 
 export function Row({ t, all, names, now, on, onPick, check }: Props) {
   const unit = names.unitOfHouse(t.address.houseId);
-  const svc = names.service(t.serviceId) || t.serviceName;
-  const who = names.person(t.assigneeId) || t.assigneeName;
+  const svc = names.service(t.serviceId, t.serviceName);
+  const who = names.person(t.assigneeId, t.assigneeName);
   const wt = names.workType(t.workTypeId) || t.workTypeTitle || '';
   const clar = clarification(t, wt) ?? described(t, wt);
   const gap = gaps(t, names);
@@ -46,12 +46,12 @@ export function Row({ t, all, names, now, on, onPick, check }: Props) {
       {check && <td className="pick" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Отметить №${t.number}`} checked={check.on} onChange={check.toggle} /></td>}
       <td className="hide" style={{ width: 124 }} title={SOURCE[t.source.kind]}><b>{when(t.receivedAt, now)}</b><small>№{t.number}</small></td>
       <td><b title={full}>{addr}</b><small>{unit ? `дом ${unit}` : <span className={gap.includes('unit') ? 'gap' : ''}>дом не за ЖЭУ</span>}{n ? ` · ещё ${n} по дому` : ''}</small></td>
-      <td title={t.description ? `${t.aiCreated ? '' : 'Текст оператора: '}${t.description}` : t.title}>
-        {wt ? <b className="wt">{wt}{clar && <span className="clar">: {clar}</span>}</b> : <b className="need">Нужно выбрать вид работ</b>}
-        <small>{t.aiCreated && <span className="badge b-ai">Создано ИИ</span>}{gap.includes('clar') && <><span className="gap">без уточнения</span>{' · '}</>}<span className="svc">{svc}</span>{` · ${who || (t.status === 'new' ? dispatchText(t.dispatch, now) || 'не назначен' : '—')}`}</small>
+      <td title={t.description ? `${t.source.kind === 'call' ? 'Текст оператора: ' : ''}${t.description}` : t.title}>
+        {wt ? <b className="wt">{wt}{clar && <span className="clar">: {clar}</span>}</b> : <b className={spoken(t) ? 'wt' : 'need'}>{spoken(t) || 'Нужно выбрать вид работ'}</b>}
+        <small>{!wt && spoken(t) && <><span className="gap">выберите вид работ</span>{' · '}</>}{t.aiCreated && <span className="badge b-ai">Создано ИИ</span>}{gap.includes('clar') && <><span className="gap">без уточнения</span>{' · '}</>}<span className="svc">{svc}</span>{` · ${who || (t.status === 'new' ? dispatchText(t.dispatch, now) || 'не назначен' : '—')}`}</small>
       </td>
       <td style={{ width: 132 }}><Left t={t} now={now} /></td>
-      <td style={{ width: 200 }}><StateBadge t={t} />{t.wait && <small>{waitLine(t)}</small>}{t.partnerWork && <small>работает {t.partnerWork.partnerTitle}</small>}{t.triage && needsPerson(t) && <small>разбирает {t.triage.by.name}</small>}{t.residentWaiting && <small className="need">житель написал</small>}{t.handover && <small className="need">{t.handover.state === 'dispute' ? 'спор о службе' : `просим: ${t.handover.toServiceName}`}</small>}</td>
+      <td style={{ width: 200 }}><StateBadge t={t} />{t.wait && <small>{waitLine(t)}</small>}{t.partnerWork && <small>работает {t.partnerWork.partnerTitle}</small>}{t.triage && needsPerson(t) && <small>разбирает {t.triage.by.name}</small>}{sentBack(t) && <small className="need" title={t.returnReason ?? ''}>вернули: {t.returnReason}</small>}{t.residentWaiting && <small className="need">житель написал</small>}{t.handover && <small className="need">{t.handover.state === 'dispute' ? 'спор о службе' : `просим: ${t.handover.toServiceName}`}</small>}</td>
     </tr>
   );
 }

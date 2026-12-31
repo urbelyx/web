@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { errorText } from '../../../api/errors';
 import { NO_FILTERS, type TasksState } from '../useTasks';
+import { Elsewhere } from './Elsewhere';
 import { Row } from './Row';
 
 export interface Picks { ids: Set<string>; toggle: (id: string) => void; set: (ids: string[], on: boolean) => void }
@@ -14,7 +15,7 @@ function Empty({ st, cols }: { st: TasksState; cols: number }) {
   return (
     <tr><td colSpan={cols} style={{ height: 'auto' }}><div className="empty">
       {filtered ? <><b>По этим условиям заявок нет</b><button className="lnk" onClick={() => { st.setQ(''); st.setFilters(NO_FILTERS); }}>Сбросить поиск и фильтры</button></>
-        : st.tab === 'need' ? <><b>Все заявки разобраны</b>Новые звонки и сообщения появятся здесь сами.</> : <b>Заявок нет</b>}
+        : <Elsewhere st={st} none={st.tab === 'need' ? <><b>Все заявки разобраны</b>Новые звонки и сообщения появятся здесь сами.</> : <b>Заявок нет</b>} />}
     </div></td></tr>
   );
 }

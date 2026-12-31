@@ -28,7 +28,7 @@ export function Transfer({ t, st, can, onDone, onBack }: { t: Task; st: TasksSta
       <textarea rows={2} maxLength={500} placeholder="Почему (например: передано аварийной устно)" aria-label="Почему передать" value={reason} onChange={(e) => setReason(e.target.value)} />
       {r.error && <div className="note" role="alert">{r.error}</div>}
       <div className="row">
-        <button className="btn main" disabled={!svc || !reason.trim() || r.busy} onClick={() => void r.run((k) => actions.transfer(t, k, svc, reason.trim()), () => onDone(`Передано: ${st.names.service(svc)}`))}>Передать</button>
+        <button className="btn main" disabled={!svc || !reason.trim() || r.busy} onClick={() => void r.run((k) => actions.transfer(t, k, svc, reason.trim()), () => onDone(`Передано: ${st.names.service(svc)}`))}>{reason.trim() ? 'Передать' : 'Напишите, почему'}</button>
         <button className="btn" onClick={onBack}>Назад</button>
       </div>
     </>
