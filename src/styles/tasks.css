@@ -20,8 +20,10 @@
 .alert span{overflow:hidden;text-overflow:ellipsis}.alert b{font-weight:650}
 .alert .btn{margin-left:auto;height:30px;padding:0 10px;font-size:13px;border-color:#f0b8bb;color:#a4262c}
 .box{background:#fff;border:1px solid #e3e8ee;border-radius:12px;overflow:hidden}
-.tabs{display:flex;gap:2px;padding:0 12px;border-bottom:1px solid #e3e8ee;overflow-x:auto}
-.tabs button{display:flex;align-items:center;gap:7px;padding:12px 10px 10px;border:0;border-bottom:2px solid transparent;background:none;white-space:nowrap;font-weight:500;color:#5b6b7a}
+/* Вкладка не уже своего текста: не поместились в ряд — переходят на вторую строку. В шапке второй строке нет места, там сжимается поиск. */
+.tabs{display:flex;flex-wrap:wrap;gap:0 2px;padding:0 12px;border-bottom:1px solid #e3e8ee}.top .tabs{flex:none}
+.tabs button{flex:none;display:flex;align-items:center;gap:7px;padding:12px 10px 10px;border:0;border-bottom:2px solid transparent;background:none;white-space:nowrap;font-weight:500;color:#5b6b7a}
+.tabs.many button{padding-left:7px;padding-right:7px}
 .tabs button.on{color:#1f2d3a;border-color:#0f7c8c;font-weight:600}
 .tabs i{font-style:normal;font-size:12px;font-weight:600;color:#4a5a69}
 .tabs button.on i{color:#0f7c8c}

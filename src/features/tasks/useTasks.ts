@@ -77,8 +77,10 @@ export function useTasks(can: Can) {
   const list = sortTasks(pool.filter((t) => (search.items ? true : inTab(tab, t, now)) && pass(t)), now);
   const count = (k: TabKey) => all.filter((t) => inTab(k, t, now) && closedOk(t, NO_FILTERS, now)).length;
   if (picked === null && tasks.data) setTab(firstTab(tabs, count));
+  // «Житель написал» нужна, только когда есть кому отвечать.
+  const shown = tabs.filter((k) => k !== 'wrote' || k === tab || count(k) > 0);
   const quiet = quietTotal.data ?? 0;
   const searching = search.items !== null;
-  return { tasks, dir, names, now, tabs, tab, setTab, q, setQ, filters, setFilters, all, pool, list, count, quiet, searching, searchFailed: search.failed };
+  return { tasks, dir, names, now, tabs, shown, tab, setTab, q, setQ, filters, setFilters, all, pool, list, count, quiet, searching, searchFailed: search.failed };
 }
 export type TasksState = ReturnType<typeof useTasks>;
