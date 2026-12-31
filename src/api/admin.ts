@@ -11,7 +11,7 @@ async function done(r: Promise<{ error?: unknown }>): Promise<void> {
   if (res.error !== undefined) throw res.error;
 }
 
-export type PersonCreate = { name: string; phone?: string; roles: string[]; memberships: Person['memberships']; reason?: string };
+export type PersonCreate = { name: string; phone?: string; roles: string[]; memberships: Person['memberships']; employerId?: string | null; reason?: string };
 export type PersonUpdate = Partial<Omit<PersonCreate, 'phone'>> & { phone?: string | null; active?: boolean; removeShifts?: boolean };
 
 export const admin = {

@@ -4,6 +4,7 @@ import type { Person } from '../../api/types';
 import type { Can } from '../../app/rights';
 import { useRun } from '../tasks/actions/useRun';
 import { isPrivileged, mayAppoint } from './access';
+import { Employer } from './Employer';
 import type { PeopleData } from './PeopleScreen';
 import { Reason } from './Reason';
 import { POSITION, ROLE, ROLES, type PositionKey } from './roles';
@@ -55,24 +56,28 @@ export function Form({ person: p, d, can, onSaved }: Props) {
   const [phone, setPhone] = useState(p?.phone ?? '');
   const [roles, setRoles] = useState<string[]>(p?.roles ?? ['worker']);
   const [ms, setMs] = useState<M[]>(p?.memberships ?? []);
+  const [employer, setEmployer] = useState(p?.employer?.id ?? '');
   const [reason, setReason] = useState('');
   const [ahead, setAhead] = useState(false);
   const r = useRun();
   const appoint = p ? mayAppoint(can, p) : true;
   const moved = !!p && appoint && (roleSet(roles) !== roleSet(p.roles) || placeSet(ms) !== placeSet(p.memberships));
   const flip = (k: string) => setRoles(roles.includes(k) ? roles.filter((x) => x !== k) : [...roles, k]);
+  const hired = employer !== (p?.employer?.id ?? '') ? { employerId: employer || null } : {};
   const why = reason.trim() ? { reason: reason.trim() } : {};
   const move = (x: M[]) => { setMs(x); setAhead(false); r.clear(); };
   const save = (removeShifts = false) => r.run(async () => {
     const tel = phone.trim();
-    if (p) await admin.updatePerson(p.id, { name: name.trim(), phone: tel || null, ...(moved ? { roles, memberships: ms, ...why, ...(removeShifts ? { removeShifts } : {}) } : {}) })
+    if (p) await admin.updatePerson(p.id, { name: name.trim(), phone: tel || null, ...hired, ...(moved ? { roles, memberships: ms, ...why, ...(removeShifts ? { removeShifts } : {}) } : {}) })
       .catch((e: unknown) => { setAhead(shiftsAhead(e)); throw e; });
-    else onSaved('Сотрудник добавлен', (await admin.createPerson({ name: name.trim(), roles, memberships: ms, ...(tel ? { phone: tel } : {}), ...why })).id);
+    else onSaved('Сотрудник добавлен', (await admin.createPerson({ name: name.trim(), roles, memberships: ms, ...(tel ? { phone: tel } : {}), ...hired, ...why })).id);
   }, () => p && onSaved('Сохранено'));
   return (
     <div className="form">
       <label>Фамилия, имя, отчество<input value={name} maxLength={200} onChange={(e) => setName(e.target.value)} /></label>
       <label>Рабочий телефон<input value={phone} maxLength={32} inputMode="tel" onChange={(e) => setPhone(e.target.value)} /></label>
+      {can('people.appoint') ? <Employer now={p?.employer} value={employer} set={setEmployer} />
+        : p?.employer && <div><b>Где оформлен:</b> {p.employer.title}</div>}
       {!appoint && p ? <Fixed p={p} d={d} self={can.self(p.id)} /> : <>
         <b>Роль</b>
         <div className="chks">{ROLES.filter((k) => !isPrivileged(k) || can('people.privileged')).map((k) => (
