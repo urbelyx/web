@@ -7,11 +7,19 @@ const KIND = { mobile: 'мобильный', landline: 'городской', oth
 const LINK = { confirmed: 'привязан, житель видит долг в боте', pending: 'житель ждёт подтверждения сотрудника' } as const;
 const STATUS: Record<string, string> = { new: 'новая', assigned: 'назначена', in_progress: 'в работе', done: 'выполнена', closed: 'закрыта', cancelled: 'отменена' };
 
+/** Кому сумма не положена, видит «есть» и число месяцев. */
+function debtText(d: AccountCard['debt']): string {
+  if (!d) return 'нет';
+  if (d.amount == null) return d.months > 0 ? `есть, не оплачено мес.: ${d.months}` : 'нет';
+  return d.amount > 0 ? `${rub2(d.amount)}, не оплачено мес.: ${d.months}` : 'нет';
+}
+
 function Money({ c }: { c: AccountCard }) {
+  const r = c.receipt;
+  const bill = r && [r.toPay != null && `к оплате ${rub2(r.toPay)}`, r.charged != null && `начислено ${rub2(r.charged)}`].filter(Boolean).join(', ');
   return <dl>
-    {c.receipt && <><dt>Квитанция</dt><dd>{month(c.receipt.period)}: к оплате {rub2(c.receipt.toPay)}
-      {c.receipt.charged != null && <small className="dim"> (начислено {rub2(c.receipt.charged)})</small>}</dd></>}
-    <dt>Долг</dt><dd>{c.debt && c.debt.amount > 0 ? `${rub2(c.debt.amount)}, не оплачено мес.: ${c.debt.months}` : 'нет'}
+    {r && bill && <><dt>Квитанция</dt><dd>{month(r.period)}: {bill}</dd></>}
+    <dt>Долг</dt><dd>{debtText(c.debt)}
       {c.debt?.powerOffSince && <small className="t-late"> свет отключён с {day(c.debt.powerOffSince)}</small>}</dd>
   </dl>;
 }
