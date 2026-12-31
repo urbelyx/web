@@ -39,7 +39,7 @@
 .foot .sec{display:flex;gap:8px;flex-wrap:wrap}
 .foot .sec .btn{flex:1 1 auto}
 .hist .who{color:#5b6b7a}
-.opts .duty{font-size:12px;font-weight:600;color:#0b6876;background:#e6f4f5;border-radius:4px;padding:1px 6px}
+.opts .duty{white-space:nowrap;font-size:12px;font-weight:600;color:#0b6876;background:#e6f4f5;border-radius:4px;padding:1px 6px}
 .stek.stale::before{background:#c2410c}.stek.stale{color:#9a3412}
 .pickwt input{width:100%;height:36px;margin:2px 0 10px;padding:0 10px;font:inherit;font-size:14px;border:1px solid #cfd8e1;border-radius:8px}
 .pickwt input:focus-visible{outline:2px solid #0f7c8c;outline-offset:1px;border-color:#0f7c8c}
@@ -105,3 +105,4 @@ tr.click{cursor:pointer}tr.click:hover td{background:#f4f7fa}
 .housenow p{margin:0 0 6px;overflow-wrap:anywhere}.housenow p:last-child{margin:0}.housenow .off{font-weight:600}.housenow .gap{color:#9a4b00}
 .housenow ul{list-style:none;margin:0;padding:0}.housenow li{padding:5px 0;overflow-wrap:anywhere}.housenow li .lnk,.housenow>.lnk{padding:0;text-align:left;font-size:inherit}.housenow>.lnk{margin:4px 0 8px}.housenow li .badge{margin-right:6px}
 .housenow small{display:block;color:#5b6b7a;font-size:13px}.housenow .same{display:block;font-weight:600}.housenow .t-late{color:#a4262c}
+.result{margin:-4px 0 14px;padding:8px 12px;border-radius:8px;background:#f4f6f8;font-size:14px;overflow-wrap:anywhere}.result p{margin:0;white-space:pre-line}.result p+p{margin-top:6px}.result b{display:block;font-size:13px}

@@ -50,12 +50,12 @@ export function Assign({ t, st, onDone, onBack }: { t: Task; st: TasksState; onD
   const skills = useSkills(st);
   const r = useRun(() => void st.tasks.reload());
   if (!people) return <div className="dim">Загружается список сотрудников…</div>;
-  if (!people.length) return <div className="note">В службе «{st.names.service(t.serviceId) || t.serviceName}» нет сотрудников. <button className="lnk" onClick={onBack}>Назад</button></div>;
+  if (!people.length) return <div className="note">В службе «{st.names.service(t.serviceId, t.serviceName)}» нет сотрудников. <button className="lnk" onClick={onBack}>Назад</button></div>;
   const name = people.find((p) => p.id === who)?.name ?? '';
   return (
     <>
       <b>Кому отдать</b>
-      {t.status === 'in_progress' && <div className="note" role="status">{st.names.person(t.assigneeId) || t.assigneeName || 'Исполнитель'} уже начал работу. Заявка у него пропадёт. Если отчёт написан без связи, он придёт на разбор ответственному.</div>}
+      {t.status === 'in_progress' && <div className="note" role="status">{st.names.person(t.assigneeId, t.assigneeName) || 'Исполнитель'} уже начал работу. Заявка у него пропадёт. Если отчёт написан без связи, он придёт на разбор ответственному.</div>}
       <div className="opts" role="radiogroup">
         {people.map((p) => (
           <label key={p.id}><input type="radio" name="who" disabled={p.id === t.assigneeId} checked={who === p.id} onChange={() => setWho(p.id)} /> <span className="who">{p.name}<small>{[skills(p), p.id === t.assigneeId && 'исполняет сейчас'].filter(Boolean).join(' · ')}</small></span>

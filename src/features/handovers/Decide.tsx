@@ -29,7 +29,7 @@ function Settle({ h, onDone, onStale, onBack }: Props & { onBack: () => void }) 
       {r.error && <p className="t-late" role="alert">{r.error}</p>}
       <span className="row2">
         <button className="btn sm main" disabled={!svc || !reason.trim() || r.busy}
-          onClick={() => void r.run((k) => handovers.settle(h.id, k, svc, reason.trim()), () => onDone(`Решено: ${names.get(svc) ?? ''}`))}>Сохранить решение</button>
+          onClick={() => void r.run((k) => handovers.settle(h.id, k, svc, reason.trim()), () => onDone(`Решено: ${names.get(svc) ?? ''}`))}>{!svc ? 'Выберите службу' : reason.trim() ? 'Сохранить решение' : 'Напишите, почему'}</button>
         <button className="btn sm" onClick={onBack}>Назад</button>
       </span>
     </div>

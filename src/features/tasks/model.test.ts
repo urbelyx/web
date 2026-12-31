@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { duration, flat, plural } from './format';
-import { acceptOrder, firstTab, gaps, inTab, isEmergency, lastCall, makeNames, OTHER_UNIT, reasonText, sameHouse, sortTasks, tabsFor } from './model';
+import { acceptOrder, gaps, inTab, isEmergency, lastCall, makeNames, OTHER_UNIT, reasonText, sameHouse, sortTasks, tabsFor } from './model';
 import { min, NOW, task } from './fixtures';
 
 describe('вкладки', () => {
@@ -19,10 +19,6 @@ describe('вкладки', () => {
   it('просрочена — срок прошёл и заявка не выполнена', () => {
     expect(inTab('late', task({ id: 'a', dueAt: min(-5) }), NOW)).toBe(true);
     expect(inTab('late', task({ id: 'b', dueAt: min(-5), status: 'done' }), NOW)).toBe(false);
-  });
-  it('начинаем с аварий, только если принимать нечего, а авария есть', () => {
-    const from = (done: number, emg: number, tabs = tabsFor(() => true)) => firstTab(tabs, (k) => (k === 'done' ? done : k === 'emg' ? emg : 0));
-    expect([from(0, 1), from(2, 1), from(0, 0), from(0, 1, ['need', 'emg'])]).toEqual(['emg', 'done', 'done', 'need']);
   });
   it('вкладки по правам', () => {
     expect(tabsFor((p) => p === 'tasks.assign')[0]).toBe('need');

@@ -29,7 +29,7 @@ export function AskTransfer({ t, st, onDone, onBack }: { t: Task; st: TasksState
       <div className="dim">Пока служба не согласилась, за заявку отвечаете вы. Срок не изменится.</div>
       {r.error && <div className="note" role="alert">{r.error}</div>}
       <div className="row">
-        <button className="btn main" disabled={!svc || !reason.trim() || r.busy} onClick={() => void go()}>Попросить принять</button>
+        <button className="btn main" disabled={!svc || !reason.trim() || r.busy} onClick={() => void go()}>{!svc ? 'Выберите службу' : reason.trim() ? 'Попросить принять' : 'Напишите, почему'}</button>
         <button className="btn" onClick={onBack}>Назад</button>
       </div>
     </>

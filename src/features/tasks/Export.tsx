@@ -20,7 +20,7 @@ export function rows(items: Task[], n: Names): (string | number | null)[][] {
   return [HEAD, ...items.map((t) => {
     const wt = n.workType(t.workTypeId) || t.workTypeTitle || '';
     return [t.number, dt(t.receivedAt), SOURCE[t.source.kind] ?? '', t.address.text, flat(t.address.premise), n.unitOfHouse(t.address.houseId) ?? '',
-      wt, clarification(t, wt) ?? '', n.service(t.serviceId), n.person(t.assigneeId), STATUS[t.status][0], dt(t.dueAt), dt(t.closedAt),
+      wt, clarification(t, wt) ?? '', n.service(t.serviceId, t.serviceName), n.person(t.assigneeId, t.assigneeName), STATUS[t.status][0], dt(t.dueAt), dt(t.closedAt),
       t.resolution ? (RESOLUTION[t.resolution] ?? '') : t.status === 'closed' ? 'Работа выполнена' : '', t.referral?.partnerTitle ?? '',
       t.resultNote ?? t.cancelReason ?? ''];
   })];
