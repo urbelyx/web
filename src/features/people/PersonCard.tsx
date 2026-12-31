@@ -73,11 +73,12 @@ export function PersonCard({ person: p, d, can, onClose, onSaved }: Props) {
           <dl>
             <dt>Роль</dt><dd>{p.roles.map((x) => ROLE[x] ?? x).join(', ') || '—'}</dd>
             <dt>Телефон</dt><dd>{p.phone ?? '—'}</dd>
+            {p.employer && <><dt>Где оформлен</dt><dd>{p.employer.title}</dd></>}
             {p.memberships.map((m) => <span key={m.serviceId}><dt>{d.services.find((s) => s.id === m.serviceId)?.title ?? 'Другая служба'}</dt><dd>{POSITION[m.position]}</dd></span>)}
           </dl>
         )}
         {p && !edit && can('people.manage') && <div className="note" role="status">{whyNot(p, can)}</div>}
-        {edit && <Form key={JSON.stringify([p?.roles, p?.memberships])} person={p} d={d} can={can} onSaved={onSaved} />}
+        {edit && <Form key={JSON.stringify([p?.roles, p?.memberships, p?.employer])} person={p} d={d} can={can} onSaved={onSaved} />}
         {edit && p && p.active && p.roles.length === 1 && p.roles[0] === 'worker' && <>
           <h3 className="sh">Вход в приложение по коду</h3>
           <LoginCode key={p.id} p={p} />

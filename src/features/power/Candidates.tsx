@@ -51,7 +51,7 @@ export function Candidates({ kind, serviceId, offset, onGo, onDone }: { kind: Po
         : d.items.map((c) => (
           <tr key={c.accountId}>
             <td><b>{c.address || 'дом не найден'}{c.premise ? `, ${flat(c.premise)}` : ''}</b>{c.powerOffSince && <small>свет отключён с {day(c.powerOffSince)}</small>}</td>
-            <td>{c.serviceName ?? <span className="gap">не за участком</span>}</td><td className="num">{rub(c.amount)}</td><td className="num">{months(c.months)}</td>
+            <td>{c.serviceName ?? <span className="gap">не за участком</span>}</td><td className="num">{c.amount == null ? 'есть' : rub(c.amount)}</td><td className="num">{months(c.months)}</td>
             <td><Issue c={c} kind={kind} onDone={done} /></td>
           </tr>))}</tbody>
     </table>

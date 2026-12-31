@@ -43,3 +43,24 @@ test('жители: поиск, карточка, дом, привязка из 
   await expect.poll(() => m.calls.some((c) => c.method === 'POST' && c.path === '/account-links/l1/confirm')).toBe(true);
   await page.screenshot({ path: 'test-results/accounts-links.png' });
 });
+
+test('без прав на деньги жителей: «есть» и месяцы, ни одной суммы', async ({ page }) => {
+  await mockAdmin(page, ['self.view', 'accounts.view']);
+  const card = { ...CARD, debt: { ...CARD.debt, amount: null, months: 3 }, receipt: null, payments: [], hidden: ['debt', 'charges', 'payments', 'receipts'] };
+  await page.route(/\/api\/(accounts|houses\/h1\/card)/, (route) => {
+    const path = new URL(route.request().url()).pathname.replace(/^\/api/, '');
+    if (path === '/accounts') return route.fulfill({ json: { total: 1, items: [{ id: 'a1', number: '900001', houseId: 'h1', address: 'ул. Учебная, 1', premise: '7', active: true }] } });
+    if (path === '/accounts/a1') return route.fulfill({ json: card });
+    return route.fulfill({ json: { id: 'h1', address: 'ул. Учебная, 1', serviceName: 'ЖЭУ № 1', floors: 5, entrances: 4, builtYear: 1980, accounts: 80, debtors: { accounts: 6, amount: null }, metersOverdue: 3, openTasks: 0, tasks: [] } });
+  });
+  await page.goto('/#/accounts');
+  await page.getByLabel('Найти лицевой счёт').fill('900001');
+  await page.getByText('ул. Учебная, 1, кв. 7').click();
+  await expect(page.getByText('есть, не оплачено мес.: 3')).toBeVisible();
+  await expect(page.getByText('+79000000001').or(page.getByText('79000000001'))).toBeVisible();
+  await expect(page.getByText('₽')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Оплаты' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Карточка дома' }).click();
+  await expect(page.getByText('6 сч.')).toBeVisible();
+  await expect(page.getByText('₽')).toHaveCount(0);
+});

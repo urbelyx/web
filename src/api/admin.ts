@@ -11,8 +11,8 @@ async function done(r: Promise<{ error?: unknown }>): Promise<void> {
   if (res.error !== undefined) throw res.error;
 }
 
-export type PersonCreate = { name: string; phone?: string; roles: string[]; memberships: Person['memberships']; reason?: string };
-export type PersonUpdate = Partial<Omit<PersonCreate, 'phone'>> & { phone?: string | null; active?: boolean };
+export type PersonCreate = { name: string; phone?: string; roles: string[]; memberships: Person['memberships']; employerId?: string | null; reason?: string };
+export type PersonUpdate = Partial<Omit<PersonCreate, 'phone'>> & { phone?: string | null; active?: boolean; removeShifts?: boolean };
 
 export const admin = {
   people: async (): Promise<Person[]> => take(await api.GET('/people')).items,
@@ -50,7 +50,7 @@ export const houses = {
   setLinks: (items: { houseId: string; serviceId: string }[]) => done(api.PUT('/houses/services', { body: { items } })),
 };
 
-export type NewTask = { title: string; workTypeId: string; description?: string; applicantPhone?: string; serviceId?: string;
+export type NewTask = { title: string; workTypeId: string; description?: string; offerNote?: string; applicantPhone?: string; serviceId?: string;
   address: { text: string; houseId?: string | null; premise?: string | null; entrance?: string | null } };
 
 /** Ответа ядра нет: обрыв связи или вместо ядра ответил шлюз. Заявка при этом могла уже появиться. */

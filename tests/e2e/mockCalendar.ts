@@ -43,7 +43,7 @@ export async function mockCalendar(page: Page, grants = ALL) {
   await page.route('**/api/absences**', (route) => {
     const { method, body, id } = seen(route);
     if (method === 'POST') { const a = { ...body, id: `a${away.length + 1}`, personName: names[body.personId], createdBy: null, createdAt: NOW }; away.push(a); return route.fulfill({ status: 201, json: a }); }
-    if (method === 'GET') return route.fulfill({ json: { items: away } });
+    if (method === 'GET') return route.fulfill({ json: { items: grants.includes('duty.manage') ? away : away.map((a) => ({ ...a, kind: undefined })) } }); // Как в ядре: причину видит тот, кто ведёт график.
     const a = away.find((x) => x.id === id)!;
     if (method === 'DELETE') { away.splice(away.indexOf(a), 1); return route.fulfill({ status: 204 }); }
     // Как в ядре: повтор того же срока — успех, чужая правка — 409.

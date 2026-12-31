@@ -46,7 +46,7 @@ test('без права на выполнение своя заявка толь
 });
 
 test('отключение света: без показаний и пломбы отчёт не уйдёт', async ({ page }) => {
-  const fieldWork = { kind: 'cutoff', action: 'Отключить электроэнергию', debt: 1, months: 3, powerOffSince: null, noticeDeliveredOn: null, noticeMethod: null, allowedFrom: null,
+  const fieldWork = { kind: 'cutoff', action: 'Отключить электроэнергию', debt: null, months: 3, powerOffSince: null, noticeDeliveredOn: null, noticeMethod: null, allowedFrom: null,
     requires: { meterReading: true, sealNumber: true }, outcomes: [{ code: 'done', label: 'Отключено' }, { code: 'no_access', label: 'Нет доступа' }], result: null, enteredAt: null };
   const m = await enter(page, { status: 'in_progress', fieldWork });
   await card(page).getByRole('button', { name: 'Выполнить' }).click();

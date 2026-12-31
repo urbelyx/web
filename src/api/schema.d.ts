@@ -991,6 +991,8 @@ export interface paths {
          *     и обязательно с основанием (`reason`), иначе 400 `reason_required`. Себе их не меняет никто: 403 `own_rights`.
          *     Роли с пометкой `privileged` и сотрудников с ними ведёт только `people.privileged`:
          *     403 `privileged_role` и `privileged_person`. В журнал пишутся значения до и после.
+         *     Перевод из службы, где у сотрудника впереди есть смены, без `removeShifts: true` — 409 `shifts_ahead`.
+         *     Где оформлен (`employerId`) — `people.appoint`, без основания; организация из архива — 409 `employer_archived`.
          */
         patch: operations["updatePerson"];
         trace?: never;
@@ -1557,7 +1559,7 @@ export interface paths {
         };
         /**
          * Отсутствия сотрудников за период
-         * @description Охват service — сотрудники своих служб, org — все
+         * @description Охват service — сотрудники своих служб, org — все. Причина и пояснение видны не всем (см. `Absence`)
          */
         get: operations["listAbsences"];
         put?: never;
@@ -1894,6 +1896,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tasks/{taskId}/split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Отделить вторую неисправность в свою заявку
+         * @description Житель сказал сразу о двух бедах: вторая становится отдельной заявкой с тем же адресом, телефоном и временем обращения и связана
+         *     с первой (`Task.linked`). Срок — по виду работ от времени обращения. Дальше заявки живут сами: у каждой своя служба и свой статус.
+         *     Разделяет только диспетчер (`tasks.create` и `tasks.handover` на всю организацию), иначе 403.
+         *     Обращение остаётся одним: в «возможной аварии» и в числе обращений дома новая заявка не считается. Опасность, о которой по первой
+         *     заявке уже позвали, второй раз людей не зовёт; о новой опасности в `description` зовут, как обычно.
+         *     Жителю об этом ничего не отправляется, переписка остаётся у первой заявки.
+         *     409: `bad_status` (первая закрыта или отменена), `quiet_task`, `org_work` (работу выдала сама организация), `outage_check` (сначала
+         *     решение по отключению), `no_address` (адрес не подтверждён), `stale_version`; служба не может вести дом — как в `createTask`.
+         */
+        post: operations["splitTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tasks/{taskId}/handovers": {
         parameters: {
             query?: never;
@@ -2170,6 +2199,28 @@ export interface paths {
          *     Ответ — мои оставшиеся предложения.
          */
         post: operations["declineTaskOffer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/offer-note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Написать работнику, что сделать, до того как он примет заявку
+         * @description Диспетчер или начальник — пока заявку никто не взял (`new`), иначе 409 `bad_status`: принявший видит её целиком.
+         *     Текст жителя сам сюда не попадает. Телефон или квартира в тексте — 400 `private_in_note`. Ждёт проверки связи
+         *     с отключением — 409 `outage_check`. Названная опасность зовёт людей, как в описании заявки.
+         */
+        put: operations["setTaskOfferNote"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4546,6 +4597,8 @@ export interface components {
             categories: string[];
             /** @description Уточнение из справочника тем («Протекает стояк»); текст жителя и оператора сюда не попадает */
             detail: string | null;
+            /** @description Что написал диспетчер для тех, кто ещё не принял (0.63.0); текста жителя здесь нет */
+            note?: string | null;
             urgency: components["schemas"]["Urgency"];
             serviceName: string;
             /** @description Улица и дом из реестра домов; пусто — дом не определён, показывать «Адрес уточняется» */
@@ -4573,6 +4626,8 @@ export interface components {
             categories: string[];
             /** @description Уточнение из справочника тем («Протекает стояк»); текст жителя и оператора сюда не попадает */
             detail: string | null;
+            /** @description Что написал диспетчер для тех, кто ещё не принял (0.63.0); текста жителя здесь нет */
+            note?: string | null;
             urgency: components["schemas"]["Urgency"];
             serviceName: string;
             /** @description Улица и дом из реестра домов; пусто — дом не определён, показывать «Адрес уточняется» */
@@ -5025,6 +5080,11 @@ export interface components {
              */
             lockedUntil?: string | null;
             availability?: components["schemas"]["Availability"];
+            /** @description Где сотрудник оформлен (0.66.0); null — в своей организации */
+            employer?: {
+                id: components["schemas"]["Id"];
+                title: string;
+            } | null;
             /** @description Коды специальностей (`GET /people/specialties`) */
             specialties?: string[];
             /** Format: date-time */
@@ -5039,6 +5099,12 @@ export interface components {
             phone?: string;
             /** @description Коды ролей из справочника прав */
             roles: string[];
+            /**
+             * Format: uuid
+             * @description Где сотрудник оформлен (0.66.0): организация из `GET /partners`, null — в своей организации. Простая отметка:
+             *     на заявки, смены и права не влияет. Меняет только people.appoint
+             */
+            employerId?: string | null;
             memberships?: components["schemas"]["Membership"][];
             /** @description Основание (приказ, распоряжение) без личных подробностей. Попадает в журнал */
             reason?: string;
@@ -5055,7 +5121,18 @@ export interface components {
             phone?: string | null;
             roles?: string[];
             memberships?: components["schemas"]["Membership"][];
+            /**
+             * Format: uuid
+             * @description Где сотрудник оформлен (0.66.0): организация из `GET /partners`, null — в своей организации. Простая отметка:
+             *     на заявки, смены и права не влияет. Меняет только people.appoint
+             */
+            employerId?: string | null;
             active?: boolean;
+            /**
+             * @description Подтверждение при переводе (0.62.0): смены впереди в службах, из которых сотрудника убирают, убрать,
+             *     идущую закончить сейчас. Отработанные смены остаются в графике всегда.
+             */
+            removeShifts?: boolean;
             /** @description Основание (приказ, распоряжение) без личных подробностей. Попадает в журнал */
             reason?: string;
         };
@@ -5214,6 +5291,8 @@ export interface components {
         DutyShift: components["schemas"]["DutyShiftCreate"] & {
             id: components["schemas"]["Id"];
             serviceId: components["schemas"]["Id"];
+            /** @description Есть в графике за период у тех, кто вправе видеть сотрудников службы. Нужно для переведённых, их в списке службы уже нет (0.62.0) */
+            personName?: string;
         };
         DutyShiftList: {
             items: components["schemas"]["DutyShift"][];
@@ -5378,7 +5457,7 @@ export interface components {
             personId: components["schemas"]["Id"];
             personName: string;
             available: boolean;
-            /** @description Почему недоступен — вид отсутствия или offline («не на связи») */
+            /** @description Почему недоступен — вид отсутствия или offline («не на связи»). Причину видно не всем (см. `Absence`), остальным absent */
             reason: string | null;
             /** @description Замещает по утверждённому порядку, потому что начальник недоступен */
             automatic?: boolean;
@@ -5395,6 +5474,27 @@ export interface components {
          * @enum {string}
          */
         AbsenceKind: "vacation" | "sick" | "business_trip" | "day_off" | "other";
+        /**
+         * @description Причину (`kind`) и пояснение (`note`) ядро отдаёт тому, кто ведёт график этого сотрудника (`duty.manage` в его службе
+         *     или во всей организации), и ему самому. Остальным полей нет: известно только, что человек отсутствует и до какого времени.
+         */
+        Absence: {
+            id: components["schemas"]["Id"];
+            personId: components["schemas"]["Id"];
+            personName: string;
+            kind?: components["schemas"]["AbsenceKind"];
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            note?: string;
+            createdBy?: components["schemas"]["Id"] | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AbsenceList: {
+            items: components["schemas"]["Absence"][];
+        };
         AbsenceCreate: {
             personId: components["schemas"]["Id"];
             kind: components["schemas"]["AbsenceKind"];
@@ -5407,16 +5507,6 @@ export interface components {
             endsAt: string;
             /** @description Пояснение без личных подробностей (не диагноз) */
             note?: string;
-        };
-        Absence: components["schemas"]["AbsenceCreate"] & {
-            id: components["schemas"]["Id"];
-            personName: string;
-            createdBy?: components["schemas"]["Id"] | null;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        AbsenceList: {
-            items: components["schemas"]["Absence"][];
         };
         AbsenceUpdate: {
             /**
@@ -5444,7 +5534,10 @@ export interface components {
             objectId?: string | null;
             /** @description Номер задачи, если запись о задаче */
             taskNumber?: number | null;
-            /** @description `deputyIn` — номера служб, где сотрудник сделал это как заместитель начальника. Нет поля — действовал по своим правам. */
+            /**
+             * @description `deputyIn` — номера служб, где сотрудник сделал это как заместитель начальника. Нет поля — действовал по своим правам.
+             *     `kind` у записей `absences.*` — только тому, кому видна причина отсутствия (см. `Absence`).
+             */
             details?: {
                 [key: string]: unknown;
             };
@@ -5647,6 +5740,17 @@ export interface components {
         };
         /** @description Работу делает другая организация, заявка при этом открыта и остаётся у службы; пусто — делаем сами */
         PartnerWorkOrNull: components["schemas"]["PartnerWork"] | null;
+        /** @description Другая заявка из того же обращения. Без адреса, телефона и слов жителя — их видит тот, кто видит саму заявку */
+        LinkedTask: {
+            id: components["schemas"]["Id"];
+            number: number;
+            /** @description Вид работ по справочнику */
+            title: string;
+            serviceName: string;
+            status: components["schemas"]["TaskStatus"];
+            /** @description С неё началось обращение; переписка с жителем — у неё */
+            first: boolean;
+        };
         /**
          * @description `cutoff` — приостановить (отключить), `restore` — возобновить (подключить)
          * @enum {string}
@@ -5668,8 +5772,8 @@ export interface components {
             kind: components["schemas"]["PowerKind"];
             /** @description «Отключить электроэнергию» или «Подключить электроэнергию» */
             action: string;
-            /** @description Долг на день выдачи */
-            debt: number;
+            /** @description Долг на день выдачи. Только тому, у кого есть `debts.view`; остальным null — долг есть, если `months` больше нуля */
+            debt: number | null;
             months: number;
             /** Format: date */
             powerOffSince: string | null;
@@ -5802,6 +5906,8 @@ export interface components {
             /** @description Подбор исполнителя, пока он идёт или ждёт человека; пусто — подбора нет или он закончен */
             dispatch?: components["schemas"]["Dispatch"] | null;
             complexity?: components["schemas"]["Complexity"];
+            /** @description Что диспетчер написал работнику, который заявку ещё не принял (`setTaskOfferNote`) */
+            offerNote?: string | null;
             /** @description Сложность этой заявки поправил человек (`PUT /tasks/{taskId}/complexity`); иначе она по виду работ */
             complexityManual?: boolean;
             /**
@@ -5832,6 +5938,8 @@ export interface components {
             startedAt?: string | null;
             wait?: components["schemas"]["TaskWaitOrNull"];
             partnerWork?: components["schemas"]["PartnerWorkOrNull"];
+            /** @description Другие заявки из того же обращения (`splitTask`) */
+            linked?: components["schemas"]["LinkedTask"][];
             /**
              * Format: date-time
              * @description Срок по виду работ
@@ -5913,6 +6021,11 @@ export interface components {
             /** @description Сколько всего задач по этим отборам */
             total?: number;
         };
+        /**
+         * @description Коротко, что сделать: «Капает кран на кухне, нужна прокладка». Видят и те, кто заявку ещё не принял, поэтому телефон и
+         *     номер квартиры ядро не примет: 400 `private_in_note`. Имя жителя ядро не узнает, об этом предупреждает форма (0.63.0)
+         */
+        OfferNoteText: string;
         TaskCreate: {
             workTypeId: components["schemas"]["Id"];
             title: string;
@@ -5922,6 +6035,7 @@ export interface components {
             /** @description Видят только те, кому нужен для связи */
             applicantPhone?: string;
             serviceId?: components["schemas"]["Id"];
+            offerNote?: components["schemas"]["OfferNoteText"];
             /**
              * Format: date-time
              * @description Когда житель сообщил, если не сейчас: от этого времени считается срок. «Никто не взял» считается от создания заявки.
@@ -5962,6 +6076,7 @@ export interface components {
                 onDuty: boolean;
                 /** @description Сейчас отсутствует (отпуск, больничный, командировка, отгул) */
                 absent: boolean;
+                /** @description Только тому, кому видна причина отсутствия (см. `Absence`) */
                 absenceKind?: components["schemas"]["AbsenceKind"];
                 /** @description Начальник отметил «не на связи» (такой сотрудник тоже absent) */
                 offline?: boolean;
@@ -6000,7 +6115,7 @@ export interface components {
              *     в срок, решает диспетчер), handover_withdraw (просьбу отозвали), handover_keep (диспетчер оставил у прежней службы),
              *     handover_close (просьба закрыта вместе с задачей); принятая передача — transfer,
              *     offered (предложили исполнителям), offer_declined (отказ), offers_closed (предложения отозваны),
-             *     dispatch_waiting (ждёт начала смены), dispatch_alerted (подбору нужен человек), complexity (поправили сложность),
+             *     dispatch_waiting (ждёт начала смены), dispatch_alerted (подбору нужен человек), complexity (поправили сложность), offer_note (написали работнику до принятия),
              *     report_received, report_held, report_confirmed, report_other_work, report_taken, report_opinion, report_accepted,
              *     report_rejected, report_recheck (отчёт с телефона, см. `GET /tasks/{taskId}/reports`),
              *     triage, triage_release (взяли на разбор, вернули), signal_accepted, signal_released, signal_handover (сигнал приняли,
@@ -6008,7 +6123,8 @@ export interface components {
              *     emergency_resolved (авария устранена), danger_resolved и danger_dismissed (устранена или снята одна из опасностей, авария идёт),
              *     dangers_merged (человек решил, что опасность одна), danger_split (что их несколько),
              *     wait (отложили: причина и день возврата), wait_ended (ожидание кончилось само или нажали «Продолжить»),
-             *     partner_work (работу отдали другой организации, заявка открыта), partner_work_ended (закончила, отказалась или не отвечает)
+             *     partner_work (работу отдали другой организации, заявка открыта), partner_work_ended (закончила, отказалась или не отвечает),
+             *     split (вторую неисправность отделили в свою заявку; её номер — в `reason`)
              */
             action: string;
             /** @description Кто сделал; пусто — программа (приём звонка, подъём по сроку) */
@@ -6128,6 +6244,13 @@ export interface components {
             outcome: components["schemas"]["PartnerWorkOutcome"];
             /** @description Что сказали. Остаётся записью в ходе заявки */
             note?: string;
+            expectedVersion?: components["schemas"]["ExpectedVersion"];
+        };
+        TaskSplit: {
+            workTypeId: components["schemas"]["Id"];
+            /** @description Что именно не так. Слова первой заявки сами не переносятся */
+            description: string;
+            serviceId?: components["schemas"]["Id"];
             expectedVersion?: components["schemas"]["ExpectedVersion"];
         };
         HandoverReason: string;
@@ -6275,6 +6398,10 @@ export interface components {
             reason: components["schemas"]["DeclineReason"];
             /** @description Пояснение для руководителя и диспетчера */
             comment?: string;
+        };
+        OfferNote: {
+            /** @description null — убрать */
+            note: components["schemas"]["OfferNoteText"] | null;
         };
         TaskComplexity: {
             /** @description null — вернуть сложность по виду работ */
@@ -7123,17 +7250,22 @@ export interface components {
         Money: number;
         CardDebt: {
             period: string;
-            amount: components["schemas"]["Money"];
+            /** @description Только с правом debts.view, иначе null (0.67.0) */
+            amount: components["schemas"]["Money"] | null;
             months: number;
             /** Format: date */
             powerOffSince: string | null;
         };
+        /**
+         * @description С правом receipts.view видна целиком. Без него `charged` — только с charges.view, `paid` — только с payments.view,
+         *     остальное null (0.67.0)
+         */
         CardReceipt: {
             period: string;
             openingBalance: components["schemas"]["Money"] | null;
             charged: components["schemas"]["Money"] | null;
             paid: components["schemas"]["Money"] | null;
-            toPay: components["schemas"]["Money"];
+            toPay: components["schemas"]["Money"] | null;
             closingBalance: components["schemas"]["Money"] | null;
         };
         CardPayment: {
@@ -7178,8 +7310,10 @@ export interface components {
             phones: components["schemas"]["CardPhone"][];
             debt: components["schemas"]["CardDebt"] | null;
             receipt: components["schemas"]["CardReceipt"] | null;
-            /** @description Последние 12 оплат, новые сверху */
+            /** @description Последние 12 оплат, новые сверху; без права payments.view список пуст (0.67.0) */
             payments: components["schemas"]["CardPayment"][];
+            /** @description Что скрыто от вошедшего по правам, чтобы пустое не читалось как «нет» (0.67.0) */
+            hidden?: ("debt" | "charges" | "payments" | "receipts")[];
             /** @description Действующие приборы */
             meters: components["schemas"]["CardMeter"][];
             /** @description Последние 10 задач по этому дому и помещению */
@@ -7206,7 +7340,8 @@ export interface components {
             accounts: number;
             debtors: {
                 accounts: number;
-                amount: components["schemas"]["Money"];
+                /** @description Только с правом debts.view, иначе null (0.67.0) */
+                amount: components["schemas"]["Money"] | null;
             };
             /** @description Действующих приборов с прошедшим сроком поверки */
             metersOverdue: number;
@@ -8455,7 +8590,8 @@ export interface components {
             address: string;
             premise: string | null;
             serviceName: string | null;
-            amount: number;
+            /** @description Только с правом debts.view, иначе null (0.67.0) */
+            amount: number | null;
             months: number;
             /** Format: date */
             powerOffSince: string | null;
@@ -10087,6 +10223,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             default: components["responses"]["Error"];
         };
     };
@@ -11796,6 +11933,45 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    splitTask: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskSplit"];
+            };
+        };
+        responses: {
+            /** @description Новая заявка */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
     requestHandover: {
         parameters: {
             query?: never;
@@ -12249,6 +12425,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MyOfferList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    setTaskOfferNote: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfferNote"];
+            };
+        };
+        responses: {
+            /** @description Заявка с новым текстом */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
                 };
             };
             400: components["responses"]["BadRequest"];
