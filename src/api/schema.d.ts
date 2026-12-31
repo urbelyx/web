@@ -470,6 +470,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai/budget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Предел расхода ИИ на сутки, остаток на ключе и порог предупреждения
+         * @description Поля, которых нет в запросе, не меняются. Каждая правка в журнале.
+         */
+        patch: operations["updateAiBudget"];
+        trace?: never;
+    };
+    "/ai/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Остаток, который ответил сам ИИ-сервис (только учётка помощника)
+         * @description Помощник спрашивает сервис сам, раз в 15 минут; сервис может остатка не отдавать — тогда ядро живёт по вписанному. Старше суток не учитывается.
+         */
+        post: operations["reportAiBalance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Сколько токенов ушло на обращение к ИИ по заявке (только учётка помощника)
+         * @description Для подсказок вида работ: у них нет ответа ядру, если подсказать нечего. Расход на слова жителей и домовые чаты ядро берёт из ответов помощника.
+         */
+        post: operations["reportAiUsage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ai/requests": {
         parameters: {
             query?: never;
@@ -4721,6 +4781,34 @@ export interface components {
              */
             status: "accepted" | "rejected" | "outdated";
         };
+        /**
+         * @description Расход по данным самого ядра, в токенах ключа (как в кабинете ИИ-сервиса). Это оценка: за ответ, который не дошёл, сервис мог списать токены,
+         *     а ядро о них не знает.
+         */
+        AiSpend: {
+            todayTokens: number;
+            /** @description Предел на сутки по времени организации (вначале 1 000 000). Подсказки в заявках останавливаются на половине, разбор слов жителей — на всём */
+            dailyTokens: number;
+            /** @description Предел на сегодня исчерпан — до полуночи ИИ не зовём, бот отвечает по правилам */
+            limited: boolean;
+            /** @description Сколько токенов ключа стоит один токен модели */
+            tokenRate: number;
+            warnPercent: number;
+            /** @description Остаток, который вписал администратор; null — не вписан */
+            balanceTokens: number | null;
+            /** Format: date-time */
+            balanceAt: string | null;
+            /** @description Остаток по ответу самого сервиса; null — не сообщал или больше суток назад. У ключа может быть свой, меньший лимит, поэтому вписанный остаток тоже считаем */
+            serviceTokens: number | null;
+            /** Format: date-time */
+            serviceAt: string | null;
+            /** @description Меньшее из двух — вписанный остаток минус расход с этого времени и serviceTokens; null — неизвестно ни то ни другое, заранее предупредить нельзя */
+            leftTokens: number | null;
+            /** @description На сколько дней хватит при среднем расходе за последние 7 дней; null — расхода не было */
+            daysLeft: number | null;
+            /** @description Осталось не больше warnPercent от вписанного или меньше чем на 3 дня; для serviceTokens — меньше трёх суточных пределов */
+            low: boolean;
+        };
         AiStatus: {
             /**
              * @description off — обе галочки выключены; unknown — за 30 дней не обращались; failing — не отвечает
@@ -4740,6 +4828,23 @@ export interface components {
             since: string | null;
             /** Format: date-time */
             lastTriedAt: string | null;
+            spend: components["schemas"]["AiSpend"];
+        };
+        AiBudgetChange: {
+            dailyTokens?: number;
+            tokenRate?: number;
+            warnPercent?: number;
+            /** @description Остаток из кабинета сервиса прямо сейчас; расход считается от этого времени */
+            balanceTokens?: number | null;
+        };
+        AiBalance: {
+            tokens: number;
+        };
+        AiUsage: {
+            ok: boolean;
+            error?: string;
+            inputTokens?: number;
+            outputTokens?: number;
         };
         AiLabel: {
             code: string;
@@ -9446,6 +9551,86 @@ export interface operations {
                     "application/json": components["schemas"]["AiStatus"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    updateAiBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiBudgetChange"];
+            };
+        };
+        responses: {
+            /** @description Состояние после правки */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiStatus"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    reportAiBalance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiBalance"];
+            };
+        };
+        responses: {
+            /** @description Записано */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Error"];
+        };
+    };
+    reportAiUsage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiUsage"];
+            };
+        };
+        responses: {
+            /** @description Записано */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             default: components["responses"]["Error"];

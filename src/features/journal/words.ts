@@ -36,7 +36,7 @@ export const ACTION: Record<string, string> = {
   'readings.export_downloaded': 'Скачан файл показаний', 'readings.export_checked': 'Проверил файл показаний', 'readings.export_discarded': 'Отменил файл показаний',
   'reference.saved': 'Изменена справка бота',
   'services.created': 'Добавлена служба', 'services.updated': 'Изменена служба',
-  'settings.updated': 'Изменены правила',
+  'settings.updated': 'Изменены правила', 'ai.budget_changed': 'Изменён расход ИИ', 'ai.warned': 'Предупреждение о расходе ИИ',
   'worktypes.created': 'Добавлен вид работ', 'worktypes.updated': 'Изменён вид работ',
   'signals.digest': 'Отправлена сводка', 'signals.step': 'Сигнал отправлен ответственным', 'signals.no_progress': 'Сигнал повторён: дело не сдвинулось',
   'signals.moved': 'Сигнал отправлен и другой службе', 'signals.worse': 'Сигнал повторён: стало хуже', 'signals.accepted': 'Принял сигнал',

@@ -9,6 +9,7 @@ export type RouteCode = S['RouteCode'];
 export type TopicHint = S['TopicHint'];
 export type OrgSettings = S['OrgSettings'];
 export type AiStatus = S['AiStatus'];
+export type AiBudgetChange = S['AiBudgetChange'];
 
 function take<T>(r: { data?: T; error?: unknown }): T {
   if (r.error !== undefined || r.data === undefined) throw r.error ?? new Error('empty');
@@ -29,6 +30,7 @@ export const stek = {
     take(await api.POST('/integration/topic-hints/check', { body: { items: [{ text, workTypeId }] } })).items[0]?.label ?? null,
   settings: async (): Promise<OrgSettings> => take(await api.GET('/settings')),
   aiStatus: async (): Promise<AiStatus> => take(await api.GET('/ai/status')),
+  setAiBudget: async (body: AiBudgetChange): Promise<void> => { take(await api.PATCH('/ai/budget', { body })); },
   setSettings: async (body: Partial<OrgSettings>): Promise<void> => { take(await api.PATCH('/settings', { body })); },
 };
 

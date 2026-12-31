@@ -24,6 +24,7 @@
 .opts label small{margin-left:auto;color:#5b6b7a;font-size:12px}
 .opts label:has(input:checked){border-color:#0f7c8c;background:#eef8f9}
 .note{padding:10px 12px;border-radius:8px;background:#fff8e1;color:#5c4400;font-size:13px;margin-bottom:10px}
+.note.aibar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;border-radius:0}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:10px 12px 10px 16px;border-radius:10px;background:#1f2d3a;color:#fff;font-size:14px;z-index:50;box-shadow:0 8px 24px #0b254540}
 .toast button{border:0;background:none;color:#7fd8e0;font-weight:600}
 .x{display:none}.shade{display:none}
