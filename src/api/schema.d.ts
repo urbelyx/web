@@ -1873,6 +1873,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tasks/{taskId}/split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Отделить вторую неисправность в свою заявку
+         * @description Житель сказал сразу о двух бедах: вторая становится отдельной заявкой с тем же адресом, телефоном и временем обращения и связана
+         *     с первой (`Task.linked`). Срок — по виду работ от времени обращения. Дальше заявки живут сами: у каждой своя служба и свой статус.
+         *     Разделяет только диспетчер (`tasks.create` и `tasks.handover` на всю организацию), иначе 403.
+         *     Обращение остаётся одним: в «возможной аварии» и в числе обращений дома новая заявка не считается. Опасность, о которой по первой
+         *     заявке уже позвали, второй раз людей не зовёт; о новой опасности в `description` зовут, как обычно.
+         *     Жителю об этом ничего не отправляется, переписка остаётся у первой заявки.
+         *     409: `bad_status` (первая закрыта или отменена), `quiet_task`, `org_work` (работу выдала сама организация), `outage_check` (сначала
+         *     решение по отключению), `no_address` (адрес не подтверждён), `stale_version`; служба не может вести дом — как в `createTask`.
+         */
+        post: operations["splitTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tasks/{taskId}/handovers": {
         parameters: {
             query?: never;
@@ -5606,6 +5633,17 @@ export interface components {
         };
         /** @description Работу делает другая организация, заявка при этом открыта и остаётся у службы; пусто — делаем сами */
         PartnerWorkOrNull: components["schemas"]["PartnerWork"] | null;
+        /** @description Другая заявка из того же обращения. Без адреса, телефона и слов жителя — их видит тот, кто видит саму заявку */
+        LinkedTask: {
+            id: components["schemas"]["Id"];
+            number: number;
+            /** @description Вид работ по справочнику */
+            title: string;
+            serviceName: string;
+            status: components["schemas"]["TaskStatus"];
+            /** @description С неё началось обращение; переписка с жителем — у неё */
+            first: boolean;
+        };
         /**
          * @description `cutoff` — приостановить (отключить), `restore` — возобновить (подключить)
          * @enum {string}
@@ -5791,6 +5829,8 @@ export interface components {
             startedAt?: string | null;
             wait?: components["schemas"]["TaskWaitOrNull"];
             partnerWork?: components["schemas"]["PartnerWorkOrNull"];
+            /** @description Другие заявки из того же обращения (`splitTask`) */
+            linked?: components["schemas"]["LinkedTask"][];
             /**
              * Format: date-time
              * @description Срок по виду работ
@@ -5967,7 +6007,8 @@ export interface components {
              *     emergency_resolved (авария устранена), danger_resolved и danger_dismissed (устранена или снята одна из опасностей, авария идёт),
              *     dangers_merged (человек решил, что опасность одна), danger_split (что их несколько),
              *     wait (отложили: причина и день возврата), wait_ended (ожидание кончилось само или нажали «Продолжить»),
-             *     partner_work (работу отдали другой организации, заявка открыта), partner_work_ended (закончила, отказалась или не отвечает)
+             *     partner_work (работу отдали другой организации, заявка открыта), partner_work_ended (закончила, отказалась или не отвечает),
+             *     split (вторую неисправность отделили в свою заявку; её номер — в `reason`)
              */
             action: string;
             /** @description Кто сделал; пусто — программа (приём звонка, подъём по сроку) */
@@ -6087,6 +6128,13 @@ export interface components {
             outcome: components["schemas"]["PartnerWorkOutcome"];
             /** @description Что сказали. Остаётся записью в ходе заявки */
             note?: string;
+            expectedVersion?: components["schemas"]["ExpectedVersion"];
+        };
+        TaskSplit: {
+            workTypeId: components["schemas"]["Id"];
+            /** @description Что именно не так. Слова первой заявки сами не переносятся */
+            description: string;
+            serviceId?: components["schemas"]["Id"];
             expectedVersion?: components["schemas"]["ExpectedVersion"];
         };
         HandoverReason: string;
@@ -11717,6 +11765,45 @@ export interface operations {
         responses: {
             /** @description Задача после действия */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    splitTask: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskSplit"];
+            };
+        };
+        responses: {
+            /** @description Новая заявка */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -52,6 +52,7 @@ function text(h: TaskHistoryItem, now: number): string {
   if (line) return line;
   if (h.action === 'wait') return `Отложена: ${waitText(h.reason, h.waitUntil)}`;
   if (h.action === 'wait_ended') return WAIT_ENDED[h.reason ?? ''] ?? 'Больше не ждёт';
+  if (h.action === 'split') return `Отделена вторая заявка${h.reason ? `: ${h.reason}` : ''}`;
   if (h.action === 'partner_work') return `Работу отдали: ${h.reason ?? 'другая организация'}`;
   if (h.action === 'partner_work_ended') return `Другая организация ${PARTNER_END[h.reason ?? ''] ?? 'больше не работает'}`;
   if (h.action === 'escalate') return h.level && UP[h.level] ? `Не взяли вовремя, ${UP[h.level]}` : ACTION.escalate!;
