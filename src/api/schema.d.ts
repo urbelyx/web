@@ -651,7 +651,8 @@ export interface paths {
         /**
          * Неразобранное сообщение прочитал человек
          * @description Завели по нему заявку — её номер в `taskId`: житель получит номер и новости о ней, а его слова и снимки попадут в переписку заявки.
-         *     Без `taskId` — заявка не нужна. После этого текст сообщения из очереди стирается, сигнал закрывается, в журнале остаётся,
+         *     Без `taskId` — заявка не нужна, в `reason` причина: житель узнаёт её и что делать дальше. Причина обязательна, если житель ждёт
+         *     ответа (`waitsAnswer`): без неё 409 `reason_needed`, без нужных слов — 409 `text_needed`. После этого текст сообщения из очереди стирается, сигнал закрывается, в журнале остаётся,
          *     кто и когда закрыл. Права — как у списка. Уже закрыто или разобрано — 409 `already_closed`; заявка уже связана с другим
          *     обращением жителя — 409 `already_linked`.
          */
@@ -4784,13 +4785,15 @@ export interface components {
             attempts: number;
             /**
              * @description `failed` — ядро ошиблось на нём несколько раз подряд; `bad_form` — вид сообщения ядру незнаком;
-             *     `crashed` — на нём ядро останавливалось
+             *     `crashed` — на нём ядро останавливалось; `asked` — ошибки нет: бот не понял жителя, и тот попросил передать его слова диспетчеру
              * @enum {string}
              */
-            reason: "failed" | "bad_form" | "crashed";
+            reason: "failed" | "bad_form" | "crashed" | "asked";
             residentName: string | null;
             /** @description Телефон жителя, если он известен */
             phone: string | null;
+            /** @description Житель что-то написал или прислал снимок, и ответить ему есть куда. Закрыть такое сообщение без заявки можно только с причиной (`reason`) */
+            waitsAnswer?: boolean;
         };
         UnparsedMessageList: {
             items: components["schemas"]["UnparsedMessage"][];
@@ -4804,8 +4807,19 @@ export interface components {
                 oldestAt: string | null;
             };
         };
+        /**
+         * @description Почему заявка не нужна; житель получит ответ бота. `answered` — вопрос, ответ в `text`; `by_phone` — решили по телефону;
+         *     `already_registered` — об этой неисправности заявка уже есть (чужой номер жителю не называется);
+         *     `clarify` — непонятно, о чём речь: вопрос в `text`, следующие слова жителя в течение трёх суток придут сюда же новым сообщением;
+         *     `no_work` — работы для мастера здесь нет
+         * @enum {string}
+         */
+        UnparsedCloseReason: "answered" | "by_phone" | "already_registered" | "clarify" | "no_work";
         UnparsedClose: {
             taskId?: components["schemas"]["Id"] | null;
+            reason?: components["schemas"]["UnparsedCloseReason"];
+            /** @description Слова диспетчера жителю. Обязательны для `answered` и `clarify`, для `no_work` — вместо готовых, в остальных случаях не отправляются */
+            text?: string;
         };
         /** @enum {string} */
         MessengerChannel: "max";
@@ -5787,6 +5801,12 @@ export interface components {
             /** @description Видят только те, кому нужен для связи */
             applicantPhone?: string;
             serviceId?: components["schemas"]["Id"];
+            /**
+             * Format: date-time
+             * @description Когда житель сообщил, если не сейчас: от этого времени считается срок. «Никто не взял» считается от создания заявки.
+             *     Не позже нынешнего времени и не раньше 31 дня назад, иначе 400
+             */
+            receivedAt?: string;
         };
         /** @description Счётчики вкладок по своим правам, без «тихих» задач */
         TaskCounts: {

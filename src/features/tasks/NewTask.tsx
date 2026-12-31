@@ -14,6 +14,13 @@ const Title = ({ from }: { from: UnparsedMessage | null }) => <>
   {from && from.photos > 0 && <p className="dim">Снимков в сообщении: {from.photos}. Они попадут в переписку заявки.</p>}
 </>;
 
+const MONTH_MS = 31 * 24 * 3_600_000;
+/** Срок идёт со времени, когда житель написал. Часы телефона бывают неверны: такое время не отправляем. */
+function writtenAt(from: UnparsedMessage | null): { receivedAt?: string } {
+  const ago = from?.sentAt ? Date.now() - Date.parse(from.sentAt) : -1;
+  return from?.sentAt && ago > 0 && ago < MONTH_MS ? { receivedAt: from.sentAt } : {};
+}
+
 /** Готова ли форма и что уйдёт в ядро. */
 function prepare(f: Fields, st: TasksState, can: Can) {
   const chosen = st.dir.data?.workTypes.find((w) => w.id === f.wt);
@@ -51,7 +58,7 @@ export function NewTask({ st, can, from = null, onDone, onClose, onOpen }: Props
   const { to, body, ok } = prepare(f, st, can);
   const here = useRef(true);
   useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
-  const go = () => void sendDraft(from, body).then((r) => { if (r) onDone(r.text, r.task, here.current); });
+  const go = () => void sendDraft(from, { ...body, ...writtenAt(from) }).then((r) => { if (r) onDone(r.text, r.task, here.current); });
   const busy = !!d?.busy;
   return (
     <aside className="card open" aria-label="Новая заявка">
