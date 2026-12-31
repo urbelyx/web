@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { mockCore } from './mock';
 import { mockAdmin } from './mockAdmin';
 
 const FW = { kind: 'cutoff', action: 'Отключить электроэнергию', debt: 15000, months: 5, powerOffSince: null, noticeDeliveredOn: '2026-11-01', noticeMethod: 'hand', allowedFrom: '2026-11-21',
@@ -30,3 +31,15 @@ test('свет должникам: выдать задачу с датой ув�
   await page.getByRole('button', { name: 'Внесено в СТЭК' }).click();
   await expect.poll(() => m.calls.some((c) => c.path === '/power/jobs/t9/entered')).toBe(true);
 });
+
+for (const [who, debt] of [['директор: сумма долга строкой в карточке', 5400], ['остальные: суммы нет', null]] as const) {
+  test(`заявка на отключение, ${who}`, async ({ page }) => {
+    const m = await mockCore(page);
+    Object.assign(m.tasks.find((x) => x.id === 't4')!, { description: 'Есть долг, месяцев: 4.', fieldWork: { ...FW, debt, months: 4, result: null } });
+    await page.goto('/#/tasks/t4');
+    const card = page.getByRole('complementary', { name: 'Карточка заявки' });
+    await expect(card).toContainText('Есть долг, месяцев: 4.');
+    if (debt) await expect(card).toContainText(/Долг при выдаче5\s400,00\s₽, месяцев: 4/);
+    else await expect(card).not.toContainText('₽');
+  });
+}

@@ -121,3 +121,14 @@ test('сотрудники: вход закрыт после ошибок — о
   await expect.poll(() => m.calls.some((c) => c.method === 'DELETE' && c.path === '/people/p1/lock')).toBe(true);
   await expect(page.getByText(/Вход закрыт до/)).toBeHidden();
 });
+
+test('сотрудник: отметка, где оформлен; без права оформлять её только видно', async ({ page }) => {
+  const m = await mockAdmin(page, ['self.view', 'people.view', 'people.manage', 'people.appoint', 'services.view']);
+  await page.route(/\/api\/partners(\?.*)?$/, (r) => r.fulfill({ json: { items: [{ id: 'o1', title: 'Пример-Сервис', kinds: [], phone: null, hours: null, note: null, sections: [], contactCheckedAt: null, active: true }] } }));
+  await page.goto('/#/people');
+  await page.getByText('Хасанов Т. М.').click();
+  await page.getByLabel('Где оформлен').selectOption({ label: 'Пример-Сервис' });
+  await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await expect.poll(() => m.calls.find((c) => c.method === 'PATCH' && c.path === '/people/p2')?.body)
+    .toEqual({ name: 'Хасанов Т. М.', phone: null, employerId: 'o1' });
+});

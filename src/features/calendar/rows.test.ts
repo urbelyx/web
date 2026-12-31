@@ -15,6 +15,11 @@ const row = (shifts: Shift[], away: Absence[] = []) => rowOf(p1, { shifts, away 
 const NOW = midnight('2026-12-15');
 const me = { userId: 'u', name: 'Я' };
 
+it('переведённого в другую службу видно в прежней по отработанным сменам', () => {
+  const data: Data = { services: [service('s1')], people: [], away: [], shifts: [{ ...sh('moved', '2026-12-03T08:00', '2026-12-03T20:00'), personName: 'Уехал' }, sh('x', '2026-12-03T08:00', '2026-12-03T20:00')] };
+  expect(rowsOf(data, december, 's1', me, NOW)).toMatchObject([{ id: 'moved', name: 'Уехал', minutes: 12 * 60 }]);
+});
+
 describe('часы по графику', () => {
   it('ночная смена делится между днями, а край месяца в чужой месяц не попадает', () => {
     const r = row([sh('p1', '2026-12-10T20:00', '2026-12-11T08:00'), sh('p1', '2026-12-31T20:00', '2027-01-01T08:00')]);

@@ -18,7 +18,7 @@ export function House({ id, onBack }: { id: string; onBack: () => void }) {
         <dt>Участок</dt><dd>{d.serviceName ?? '—'}</dd>
         <dt>Этажей</dt><dd>{d.floors ?? '—'}</dd><dt>Подъездов</dt><dd>{d.entrances ?? '—'}</dd><dt>Год</dt><dd>{d.builtYear ?? '—'}</dd>
         <dt>Лицевых счетов</dt><dd>{d.accounts}</dd>
-        <dt>Должники</dt><dd>{d.debtors.accounts ? `${d.debtors.accounts} сч., всего ${rub2(d.debtors.amount)}` : 'нет'}</dd>
+        <dt>Должники</dt><dd>{d.debtors.accounts ? `${d.debtors.accounts} сч.${d.debtors.amount == null ? '' : `, всего ${rub2(d.debtors.amount)}`}` : 'нет'}</dd>
         <dt>Поверка просрочена</dt><dd className={d.metersOverdue ? 't-late' : ''}>{d.metersOverdue} счётчиков</dd>
         <dt>Открытых заявок</dt><dd>{d.openTasks}</dd>
       </dl>

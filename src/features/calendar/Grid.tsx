@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { KIND, type Absence } from '../../api/staff';
+import { kindWord, type Absence } from '../../api/staff';
 import { dayTitle, dm, hm, lastDay, weekday, type Day, type View } from './days';
 import { hours, kindOf, type Bar, type Cell, type Kind, type Row, type Shift, type Wide } from './rows';
 
@@ -32,7 +32,7 @@ function ShiftMark({ s, r, day, p, tail }: { s: Shift; r: Row; day: number; p: P
 }
 
 function AwayBar({ b, top, name, onPick }: { b: Bar; top: number; name: string; onPick: Props['onPick'] }) {
-  const word = KIND[b.away.kind];
+  const word = kindWord(b.away.kind);
   const text = `${word} по ${dm(lastDay(b.away.endsAt))}`;
   const n = b.b - b.a + 1;
   // Закрашены только дни отсутствия, слово короткой полосы выходит за край.

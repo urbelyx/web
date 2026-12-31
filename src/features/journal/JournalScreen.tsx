@@ -19,7 +19,7 @@ const ACTION: Record<string, string> = {
   'delegations.created': 'Дал полномочие', 'delegations.ended': 'Прекратил полномочие',
   'auth.login': 'Вошёл', 'auth.login_failed': 'Неудачный вход', 'auth.password_changed': 'Сменил пароль', 'auth.credentials_set': 'Выдан вход',
   'auth.test_session_issued': 'Выдан проверочный ключ входа', 'auth.agent_key_issued': 'Выдан ключ программы чтения СТЭК', 'auth.agent_key_revoked': 'Отозван ключ программы чтения СТЭК',
-  'people.created': 'Добавлен сотрудник', 'people.updated': 'Изменён сотрудник', 'duty.created': 'Добавлена смена', 'duty.deleted': 'Убрана смена', 'duty.planned': 'Поставлены смены вперёд', 'duty.unplanned': 'Убраны будущие смены',
+  'people.created': 'Добавлен сотрудник', 'people.updated': 'Изменён сотрудник', 'duty.created': 'Добавлена смена', 'duty.deleted': 'Убрана смена', 'duty.planned': 'Поставлены смены вперёд', 'duty.unplanned': 'Убраны будущие смены', 'duty.moved_away': 'Перевод: убраны смены в прежней службе',
   'absences.created': 'Отмечено отсутствие', 'absences.updated': 'Изменён срок отсутствия', 'absences.deleted': 'Убрано отсутствие', 'services.created': 'Добавлена служба', 'services.updated': 'Изменена служба',
   'settings.updated': 'Изменены правила', 'ai.budget_changed': 'Изменён расход ИИ', 'ai.warned': 'Предупреждение о расходе ИИ', 'reference.saved': 'Изменена справка бота', 'notices.created': 'Черновик оповещения',
   'tasks.outage_check': 'Связал с другим отключением', 'tasks.outage_off': 'Связь с отключением снята',

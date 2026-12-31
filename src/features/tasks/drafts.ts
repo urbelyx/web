@@ -7,7 +7,7 @@ import { unparsed, type UnparsedMessage } from '../../api/unparsed';
 // Черновики новых заявок живут вне экрана: их не стирают ни другая строка, ни другой раздел, ни окончание входа.
 // Только в памяти вкладки: в черновике телефон и слова жителя, на диск их не кладём. Чужой черновик не виден никому.
 
-export interface Fields { house: HouseRef | null; addr: string; premise: string; phone: string; text: string; q: string; wt: string; svc: string }
+export interface Fields { house: HouseRef | null; addr: string; premise: string; phone: string; text: string; note: string; q: string; wt: string; svc: string }
 export interface Draft {
   fields: Fields;
   /** Ключ операции — один на черновик: сколько бы раз ни нажали «Создать», ядро заведёт одну заявку. */
@@ -21,7 +21,7 @@ export interface Draft {
 }
 
 const blank = (from: UnparsedMessage | null): Draft => ({
-  fields: { house: null, addr: '', premise: '', phone: from?.phone ?? '', text: from?.text?.slice(0, 2000) ?? '', q: '', wt: '', svc: '' },
+  fields: { house: null, addr: '', premise: '', phone: from?.phone ?? '', text: from?.text?.slice(0, 2000) ?? '', note: '', q: '', wt: '', svc: '' },
   key: crypto.randomUUID(), busy: false, error: '', sent: null, made: null,
 });
 
@@ -58,7 +58,7 @@ export function useKeepDrafts(): void {
 }
 export const dropDraft = (id: string) => put(id, null);
 
-const isBlank = (f: Fields) => !f.house && ![f.addr, f.premise, f.phone, f.text, f.q, f.wt, f.svc].some((x) => x.trim());
+const isBlank = (f: Fields) => !f.house && ![f.addr, f.premise, f.phone, f.text, f.note, f.q, f.wt, f.svc].some((x) => x.trim());
 
 export function setFields(from: UnparsedMessage | null, change: Partial<Fields>): void {
   const id = draftId(from);
