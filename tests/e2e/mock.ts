@@ -69,7 +69,7 @@ function fixedRoute(path: string, opts: { stekDown?: boolean; bot?: 'gone' | 'de
 }
 
 export interface Failed { id: string; createdAt: string; failedAt: string; attempts: number; error: string | null; text: string; taskId: string | null; taskNumber: number | null }
-export interface Unread { id: string; receivedAt: string; sentAt: string | null; text: string | null; about: string; photos: number; danger: boolean; attempts: number; reason: string; residentName: string | null; phone: string | null }
+export interface Unread { id: string; receivedAt: string; sentAt: string | null; text: string | null; about: string; photos: number; danger: boolean; attempts: number; reason: string; residentName: string | null; phone: string | null; waitsAnswer?: boolean }
 export interface Mock {
   calls: { method: string; path: string; body: unknown; key: string | undefined }[]; tasks: typeof TASKS; failed: Failed[];
   /** Неразобранные сообщения жителей; waiting — записаны и ещё ждут разбора. closeFails — столько раз закрыть не выйдет. */

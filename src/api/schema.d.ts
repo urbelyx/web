@@ -406,6 +406,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Новые заявки без вида работ — помощнику, чтобы он предложил вид (только учётка помощника)
+         * @description Обезличенные слова новых заявок за сутки, у которых вид работ не указан и подсказки ещё не было. По возрастанию номера, после `after`:
+         *     прочитанное помощник помнит сам и передаёт `next` в следующем запросе. Текст, из которого личное не убрать, не отдаётся.
+         *     Галочка организации aiSuggestions выключена — пустые списки, наружу не уходит ничего.
+         */
+        get: operations["listTasksForAssistant"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ai/suggestions/{suggestionId}/decision": {
         parameters: {
             query?: never;
@@ -1817,7 +1839,7 @@ export interface paths {
          *     Дом наш, а эта организация такие работы на нём по записи не делает — 409 `own_house`.
          *     `passed` — обращение приняла другая организация; нужна действующая договорённость с передачей
          *     по этому дому и виду работ (иначе 409 `no_agreement`) и кто принял.
-         *     Дом наш или неясно чей, `passed` (0.55.0) — заявка НЕ закрывается: статус, служба, исполнитель и срок прежние, в `partnerWork` видно,
+         *     Дом наш или неясно чей, `passed` (0.56.0) — заявка НЕ закрывается: статус, служба, исполнитель и срок прежние, в `partnerWork` видно,
          *     какая организация делает работу. Результат проверяет наш сотрудник и сдаёт обычным порядком. Можно и из in_progress.
          *     Организация уже работает по заявке — 409 `partner_works`: сначала `POST /tasks/{taskId}/partner-work/end`.
          *     Возможную аварию отдать нельзя (409 `emergency_task`).
@@ -4598,6 +4620,19 @@ export interface components {
             /** @description false — такая подсказка уже была (в том числе отклонённая) или вид работ уже такой */
             created: boolean;
             id?: components["schemas"]["Id"];
+        };
+        AiTaskList: {
+            items: {
+                taskId: components["schemas"]["Id"];
+                /** @description Слова заявки без телефонов, адресов и имён */
+                text: string;
+            }[];
+            workTypes: {
+                id: components["schemas"]["Id"];
+                title: string;
+            }[];
+            /** @description Номер последней просмотренной заявки, для `after` */
+            next: number;
         };
         AiSuggestionDecision: {
             /** @enum {string} */
@@ -9156,6 +9191,32 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listTasksForAssistant: {
+        parameters: {
+            query?: {
+                after?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Заявки и виды работ, из которых выбирать */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiTaskList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             default: components["responses"]["Error"];
         };
     };

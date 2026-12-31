@@ -6,7 +6,7 @@ declare const process: { env: Record<string, string | undefined> };
 const at = (m: number) => new Date(Date.now() + m * 60000).toISOString();
 const message = (id: string, over: Partial<Unread> = {}): Unread => ({
   id, receivedAt: at(-6), sentAt: at(-7), text: 'Капает кран на кухне, Учебная 12 кв 31', about: 'message', photos: 0, danger: false, attempts: 4, reason: 'failed',
-  residentName: 'Тест Житель', phone: '+7 900 000-00-01', ...over });
+  residentName: 'Тест Житель', phone: '+7 900 000-00-01', waitsAnswer: true, ...over });
 const bar = (page: Page) => page.getByLabel('Неразобранные сообщения жителей');
 const closes = (m: Mock) => m.calls.filter((c) => c.path.endsWith('/close')).map((c) => c.body);
 
@@ -28,7 +28,8 @@ async function fill(page: Page) {
 }
 
 test('диспетчер читает сообщение, заводит заявку его словами, и оно уходит из списка', async ({ page }) => {
-  const m = await open(page, [message('u1', { text: 'Пахнет газом, Учебная 12', danger: true, photos: 2 }), message('u2')]);
+  const first = message('u1', { text: 'Пахнет газом, Учебная 12', danger: true, photos: 2 });
+  const m = await open(page, [first, message('u2')]);
   await expect(bar(page)).toContainText('2 сообщения от жителей программа не разобрала. С признаком опасности: 1.');
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/unparsed.png` });
   await bar(page).getByRole('button', { name: 'Завести заявку' }).first().click();
@@ -41,6 +42,9 @@ test('диспетчер читает сообщение, заводит зая�
   await expect(page.getByText('Заявка №1499 создана, жителю отправлен номер')).toBeVisible();
   await expect(bar(page)).toContainText('1 сообщение от жителей');
   expect(closes(m)).toEqual([{ taskId: 't99' }]);
+  // Срок считается с того времени, когда житель написал.
+  const made = m.calls.find((c) => c.path === '/tasks' && c.method === 'POST')!.body as { receivedAt?: string };
+  expect(made.receivedAt).toBe(first.sentAt);
 });
 
 test('заявка создана, а связать не вышло: повтор второй заявки не создаёт', async ({ page }) => {
@@ -62,8 +66,8 @@ test('сообщение уже закрыл другой: диспетчер у
   await expect(page.getByText('проверьте, нет ли второй заявки')).toBeVisible();
 });
 
-test('закрыть без заявки можно только со второго нажатия; кнопка и снимок без слов описаны', async ({ page }) => {
-  const m = await open(page, [message('u1', { text: null, about: 'button', residentName: null, phone: null }), message('u2', { text: null, about: 'attachment', photos: 1 })]);
+test('отвечать нечему: закрыть без заявки можно со второго нажатия; кнопка и снимок без слов описаны', async ({ page }) => {
+  const m = await open(page, [message('u1', { text: null, about: 'button', residentName: null, phone: null, waitsAnswer: false }), message('u2', { text: null, about: 'attachment', photos: 1 })]);
   await expect(bar(page)).toContainText('Нажал кнопку');
   await expect(bar(page)).toContainText('Прислал вложение без слов, снимков: 1');
   await bar(page).getByRole('button', { name: 'Заявка не нужна' }).first().click();
@@ -71,6 +75,26 @@ test('закрыть без заявки можно только со второ
   await bar(page).getByRole('button', { name: 'Да, закрыть' }).click();
   await expect(bar(page)).toContainText('1 сообщение');
   expect(closes(m)).toEqual([{}]);
+});
+
+test('закрыть без заявки: житель получит причину, без неё кнопка не нажимается; черта «просит диспетчера» видна', async ({ page }) => {
+  const m = await open(page, [message('u1', { reason: 'asked', text: 'Не работает' }), message('u2')]);
+  await expect(bar(page)).toContainText('2 сообщения от жителей. Из них ждут ответа диспетчера: 1.');
+  await expect(bar(page)).toContainText('житель просит ответить диспетчера');
+  await bar(page).getByRole('button', { name: 'Заявка не нужна' }).first().click();
+  const send = bar(page).getByRole('button', { name: 'Отправить и закрыть' });
+  await expect(send).toBeDisabled();
+  await bar(page).getByLabel('Попросить уточнить').check();
+  await expect(send).toBeDisabled();
+  await bar(page).getByLabel('Что уточнить').fill('Что именно не работает?');
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/unparsed-close.png` });
+  await send.click();
+  await expect(bar(page)).toContainText('1 сообщение');
+  await bar(page).getByRole('button', { name: 'Заявка не нужна' }).click();
+  await bar(page).getByLabel('Решили по телефону').check();
+  await send.click();
+  await expect(bar(page)).toHaveCount(0);
+  expect(closes(m)).toEqual([{ reason: 'clarify', text: 'Что именно не работает?' }, { reason: 'by_phone' }]);
 });
 
 test('много обычных сообщений список заявок не закрывают; ничего нет — ничего и не показано', async ({ page }) => {
