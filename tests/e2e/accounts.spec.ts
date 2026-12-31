@@ -47,10 +47,11 @@ test('жители: поиск, карточка, дом, привязка из 
 test('без прав на деньги жителей: «есть» и месяцы, ни одной суммы', async ({ page }) => {
   await mockAdmin(page, ['self.view', 'accounts.view']);
   const card = { ...CARD, debt: { ...CARD.debt, amount: null, months: 3 }, receipt: null, payments: [], hidden: ['debt', 'charges', 'payments', 'receipts'] };
-  await page.route(/\/api\/(accounts|houses\/h1\/card)/, (route) => {
+  await page.route(/\/api\/(accounts|houses\/h1\/(card|standing))/, (route) => {
     const path = new URL(route.request().url()).pathname.replace(/^\/api/, '');
     if (path === '/accounts') return route.fulfill({ json: { total: 1, items: [{ id: 'a1', number: '900001', houseId: 'h1', address: 'ул. Учебная, 1', premise: '7', active: true }] } });
     if (path === '/accounts/a1') return route.fulfill({ json: card });
+    if (path === '/houses/h1/standing') return route.fulfill({ json: { kind: 'own', source: 'records', serviceId: 's1', partner: null, serving: [], history: [], records: [] } });
     return route.fulfill({ json: { id: 'h1', address: 'ул. Учебная, 1', serviceName: 'ЖЭУ № 1', floors: 5, entrances: 4, builtYear: 1980, accounts: 80, debtors: { accounts: 6, amount: null }, metersOverdue: 3, openTasks: 0, tasks: [] } });
   });
   await page.goto('/#/accounts');

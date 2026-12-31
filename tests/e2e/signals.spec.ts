@@ -39,7 +39,7 @@ test('авария: снять пометку только после подтв
   await row(page, 'Учебная, 7').getByRole('button', { name: 'Не авария' }).click();
   expect(calls).toHaveLength(1);
   const b = row(page, 'Учебная, 7');
-  await expect(b.getByRole('button', { name: 'Да, снять' })).toBeDisabled();
+  await expect(b.getByRole('button', { name: 'Напишите основание' })).toBeDisabled();
   await b.getByLabel('Основание').fill('Мастер на месте: запаха нет');
   await b.getByRole('button', { name: 'Да, снять' }).click();
   await expect(row(page, 'Учебная, 7')).toHaveCount(0);
@@ -70,9 +70,9 @@ test('несколько опасностей: отметить закончив
   const a = row(page, 'Учебная, 12');
   await expect(a.getByText('Опасности: газ (подъезд 2), газ (подъезд 3), новый вид')).toBeVisible();
   await a.getByRole('button', { name: 'Авария устранена' }).click();
-  await expect(a.getByRole('button', { name: 'Готово' })).toBeDisabled();
+  await expect(a.getByRole('button', { name: 'Напишите основание' })).toBeDisabled();
   await a.getByLabel('газ (подъезд 2)').check();
-  await expect(a.getByRole('button', { name: 'Готово' })).toBeDisabled();
+  await expect(a.getByRole('button', { name: 'Напишите основание' })).toBeDisabled();
   await a.getByLabel('Основание').fill('Перекрыли кран, запаха нет');
   await shot(page, 'signals-dangers');
   await a.getByRole('button', { name: 'Готово' }).click();

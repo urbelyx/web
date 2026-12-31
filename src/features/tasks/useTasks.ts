@@ -76,7 +76,7 @@ export function useTasks(can: Can) {
   // При поиске вкладка не важна: показываем все найденные.
   const list = sortTasks(pool.filter((t) => (search.items ? true : inTab(tab, t, now)) && pass(t)), now);
   const count = (k: TabKey) => all.filter((t) => inTab(k, t, now) && closedOk(t, NO_FILTERS, now)).length;
-  if (picked === null && tasks.data) setTab(firstTab(tabs, count));
+  if (picked === null && tasks.data) setTab(firstTab(tabs, count, can.org('tasks.handover')));
   // «Житель написал» нужна, только когда есть кому отвечать.
   const shown = tabs.filter((k) => k !== 'wrote' || k === tab || count(k) > 0);
   const quiet = quietTotal.data ?? 0;

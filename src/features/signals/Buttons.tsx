@@ -21,7 +21,7 @@ function Question({ s, how, busy, onYes, onNo }: { s: Signal; how: keyof typeof 
     <span>{many ? END[how].many : END[how].ask}</span>
     {many && all.map((d) => <label key={d.id} className="danger"><input type="checkbox" checked={on.includes(d.id)} onChange={() => setOn(flip(on, d.id))} /> {dangerText(d)}</label>)}
     <textarea rows={2} maxLength={1000} aria-label="Основание" placeholder={END[how].why} value={basis} onChange={(e) => setBasis(e.target.value)} />
-    <button className="btn sm warn" disabled={busy || !basis.trim() || (many && !on.length)} onClick={() => onYes({ dangers, basis: basis.trim() })}>{many ? 'Готово' : END[how].yes}</button>
+    <button className="btn sm warn" disabled={busy || !basis.trim() || (many && !on.length)} onClick={() => onYes({ dangers, basis: basis.trim() })}>{!basis.trim() ? 'Напишите основание' : many ? 'Готово' : END[how].yes}</button>
     <button className="btn sm" onClick={onNo}>Нет</button>
   </>;
 }
