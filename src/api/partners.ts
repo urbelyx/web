@@ -41,6 +41,11 @@ export const standing = {
 export const refer = (t: Task, key: string, body: Omit<ReferralInput, 'expectedVersion'>) =>
   done(api.POST('/tasks/{taskId}/referral', { params: { path: { taskId: t.id }, header: { 'Idempotency-Key': key } }, body: { ...body, expectedVersion: t.version } }));
 
+export type PartnerWorkOutcome = S['PartnerWorkOutcome'];
+/** Чем кончилась работа другой организации. Заявка остаётся открытой в любом случае. */
+export const endPartnerWork = (t: Task, key: string, outcome: PartnerWorkOutcome, note: string) =>
+  done(api.POST('/tasks/{taskId}/partner-work/end', { params: { path: { taskId: t.id }, header: { 'Idempotency-Key': key } }, body: { outcome, ...(note ? { note } : {}), expectedVersion: t.version } }));
+
 /** Телефон заполнен и проверен: только такой можно дать жителю. */
 export const contactReady = (p: Partner) => !!p.phone && !!p.contactCheckedAt;
 /** Кому сейчас можно передать обращение по этому дому и виду работ. */

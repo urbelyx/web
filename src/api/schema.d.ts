@@ -1834,14 +1834,39 @@ export interface paths {
         put?: never;
         /**
          * Дать контакты или передать другой организации
-         * @description Закрывает задачу без нашего ремонта, результат — `contacts_given` или `passed_to_partner`. Из статусов new и assigned.
+         * @description Дом не наш — закрывает задачу без нашего ремонта, результат — `contacts_given` или `passed_to_partner`. Из статусов new и assigned.
          *     `contacts` — жителю дали телефон организации; телефон должен быть проверен (иначе 409 `contact_not_checked`).
          *     Дом наш, а эта организация такие работы на нём по записи не делает — 409 `own_house`.
          *     `passed` — обращение приняла другая организация; нужна действующая договорённость с передачей
          *     по этому дому и виду работ (иначе 409 `no_agreement`) и кто принял.
-         *     Возможную аварию так закрыть нельзя (409 `emergency_task`).
+         *     Дом наш или неясно чей, `passed` (0.56.0) — заявка НЕ закрывается: статус, служба, исполнитель и срок прежние, в `partnerWork` видно,
+         *     какая организация делает работу. Результат проверяет наш сотрудник и сдаёт обычным порядком. Можно и из in_progress.
+         *     Организация уже работает по заявке — 409 `partner_works`: сначала `POST /tasks/{taskId}/partner-work/end`.
+         *     Возможную аварию отдать нельзя (409 `emergency_task`).
          */
         post: operations["referTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/partner-work/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Организация закончила, отказалась или не отвечает
+         * @description Снимает `partnerWork`. Заявка остаётся открытой у ответственной службы в прежнем статусе: `finished` — это слова организации,
+         *     сделанное проверяет и сдаёт наш сотрудник. После отказа или молчания заявку можно отдать другой организации или сделать самим.
+         *     По заявке никто не работает — 409 `no_partner_work`. Сдача, закрытие и отмена заявки заканчивают работу организации сами.
+         */
+        post: operations["endPartnerWork"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5562,6 +5587,25 @@ export interface components {
         };
         /** @description Чего ждёт заявка (`POST /tasks/{taskId}/wait`); пусто — не ждёт */
         TaskWaitOrNull: components["schemas"]["TaskWait"] | null;
+        /** @description Кто сейчас делает работу. «Просрочено» и «не взяли» идут как обычно; отложить заявку можно с причиной `contractor` */
+        PartnerWork: {
+            partnerId: components["schemas"]["Id"];
+            partnerTitle: string;
+            /** @description Кто принял работу в той организации */
+            acceptedBy: string;
+            /** Format: date-time */
+            acceptedAt: string;
+            note: string | null;
+            /**
+             * Format: date-time
+             * @description Когда отдали
+             */
+            at: string;
+            /** @description Кто отдал */
+            byName: string | null;
+        };
+        /** @description Работу делает другая организация, заявка при этом открыта и остаётся у службы; пусто — делаем сами */
+        PartnerWorkOrNull: components["schemas"]["PartnerWork"] | null;
         /**
          * @description `cutoff` — приостановить (отключить), `restore` — возобновить (подключить)
          * @enum {string}
@@ -5746,6 +5790,7 @@ export interface components {
              */
             startedAt?: string | null;
             wait?: components["schemas"]["TaskWaitOrNull"];
+            partnerWork?: components["schemas"]["PartnerWorkOrNull"];
             /**
              * Format: date-time
              * @description Срок по виду работ
@@ -5921,7 +5966,8 @@ export interface components {
              *     передали, передан со сменой), emergency_confirmed, emergency_dismissed (не авария),
              *     emergency_resolved (авария устранена), danger_resolved и danger_dismissed (устранена или снята одна из опасностей, авария идёт),
              *     dangers_merged (человек решил, что опасность одна), danger_split (что их несколько),
-             *     wait (отложили: причина и день возврата), wait_ended (ожидание кончилось само или нажали «Продолжить»)
+             *     wait (отложили: причина и день возврата), wait_ended (ожидание кончилось само или нажали «Продолжить»),
+             *     partner_work (работу отдали другой организации, заявка открыта), partner_work_ended (закончила, отказалась или не отвечает)
              */
             action: string;
             /** @description Кто сделал; пусто — программа (приём звонка, подъём по сроку) */
@@ -5940,7 +5986,8 @@ export interface components {
             /**
              * @description Для передачи (transfer, handover_*) — причина словами: передачи, отказа или решения диспетчера.
              *     Для offer_declined (`DeclineReason`), dispatch_alerted (`DispatchReason`) и offers_closed — код причины.
-             *     Для wait — `TaskWaitReason`; для wait_ended — returned (нажали «Продолжить»), expired (пришёл день), danger (авария)
+             *     Для wait — `TaskWaitReason`; для wait_ended — returned (нажали «Продолжить»), expired (пришёл день), danger (авария).
+             *     Для partner_work — название организации; для partner_work_ended — `PartnerWorkOutcome`
              */
             reason?: string | null;
             /**
@@ -6028,6 +6075,17 @@ export interface components {
              * @description Когда приняли; по умолчанию сейчас
              */
             acceptedAt?: string;
+            note?: string;
+            expectedVersion?: components["schemas"]["ExpectedVersion"];
+        };
+        /**
+         * @description finished — организация сообщила, что закончила; refused — отказалась; silent — не отвечает
+         * @enum {string}
+         */
+        PartnerWorkOutcome: "finished" | "refused" | "silent";
+        PartnerWorkEnd: {
+            outcome: components["schemas"]["PartnerWorkOutcome"];
+            /** @description Что сказали. Остаётся записью в ходе заявки */
             note?: string;
             expectedVersion?: components["schemas"]["ExpectedVersion"];
         };
@@ -11618,7 +11676,46 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Задача закрыта */
+            /** @description Задача после действия — закрыта, а на нашем доме открыта и с `partnerWork` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    endPartnerWork: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Ключ операции (8–100 знаков, например UUID), чтобы повтор после обрыва связи не выполнил действие дважды.
+                 *     Повтор с тем же ключом и теми же данными возвращает первый ответ. Тот же ключ для другого действия, от другого
+                 *     сотрудника или с другими данными — 409 `idempotency_key_reused` (`expectedVersion` и `sentAt` при повторе могут отличаться)
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                taskId: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerWorkEnd"];
+            };
+        };
+        responses: {
+            /** @description Задача после действия */
             200: {
                 headers: {
                     [name: string]: unknown;
