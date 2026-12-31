@@ -25,15 +25,14 @@ export function Links({ onOpen }: { onOpen: (accountId: string) => void }) {
       </div>
       {(list.error != null || r.error) && <div className="err" role="alert">{r.error || errorText(list.error)}</div>}
       <table>
-        <thead><tr><th>Адрес</th><th style={{ width: 120 }}>Лицевой счёт</th><th style={{ width: 130 }}>Житель в MAX</th><th style={{ width: 170 }}>Причина</th><th style={{ width: 110 }}>Когда</th><th style={{ width: 210 }} /></tr></thead>
-        <tbody>{!list.data ? <tr><td colSpan={6}><div className="empty">Загрузка…</div></td></tr>
-          : !list.data.items.length ? <tr><td colSpan={6}><div className="empty"><b>Пусто</b></div></td></tr>
+        <thead><tr><th>Адрес</th><th style={{ width: 130 }}>Житель в MAX</th><th style={{ width: 160 }}>Причина</th><th style={{ width: 150 }} /></tr></thead>
+        <tbody>{!list.data ? <tr><td colSpan={4}><div className="empty">Загрузка…</div></td></tr>
+          : !list.data.items.length ? <tr><td colSpan={4}><div className="empty"><b>Пусто</b></div></td></tr>
             : list.data.items.map((l) => (
               <tr key={l.id}>
-                <td className="wrap"><button className="lnk" style={{ textAlign: 'left', whiteSpace: 'normal' }} onClick={() => onOpen(l.accountId)}>{l.address}{l.premise ? `, ${flat(l.premise)}` : ''}</button></td>
-                <td className="num" style={{ paddingLeft: 12 }}>{l.accountNumber}</td><td>{l.residentName ?? '—'}</td>
+                <td className="wrap"><button className="lnk" style={{ textAlign: 'left', whiteSpace: 'normal', padding: 0 }} onClick={() => onOpen(l.accountId)}>{l.address}{l.premise ? `, ${flat(l.premise)}` : ''}</button><small style={{ whiteSpace: 'normal' }}>счёт {l.accountNumber} · {day(l.decidedAt ?? l.createdAt)}</small></td>
+                <td className="wrap">{l.residentName ?? '—'}</td>
                 <td>{l.reason ? REASON[l.reason] : l.status === 'pending' ? 'плательщик умер по учётной системе' : '—'}</td>
-                <td className="num">{day(l.decidedAt ?? l.createdAt)}</td>
                 <td>{l.status === 'pending' && <span className="row2">
                   <button className="btn sm main" disabled={r.busy} onClick={() => void act(l.id, 'confirm')}>Подтвердить</button>
                   <button className="btn sm" disabled={r.busy} onClick={() => void act(l.id, 'reject')}>Отказать</button></span>}
