@@ -35,7 +35,7 @@ export function AiBudget({ s, now, onSaved }: { s: Spend; now: number; onSaved: 
   return (
     <div className="flag">
       <div><b>Расход ИИ</b>
-        <p className="dim small">Сегодня потрачено {tokens(s.todayTokens)} из {tokens(s.dailyTokens)} токенов. Дойдёт до предела — до полуночи бот отвечает по своим правилам.</p>
+        <p className="dim small">Сегодня потрачено {tokens(s.todayTokens)} из {tokens(s.dailyTokens)} токенов. На половине предела останавливаются подсказки в заявках. Дойдёт до предела — до полуночи бот отвечает по своим правилам.</p>
         <p className="dim small">{left(s, now)}</p></div>
       <form className="form inline limits" aria-label="Расход ИИ" onSubmit={(e) => { e.preventDefault(); void save(Object.fromEntries(changed.map((f) => [f.key, read(v[f.key])]))); }}>
         {FIELDS.map((f) => <label key={f.key}>{f.title}<input className={f.max > 100 ? 'n big' : 'n'} inputMode={f.whole ? 'numeric' : 'decimal'} value={v[f.key]} onChange={(e) => setV({ ...v, [f.key]: e.target.value })} /></label>)}
