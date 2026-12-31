@@ -31,7 +31,7 @@ function Legend({ all, view }: { all: boolean; view: View }) {
 }
 
 interface SideProps { pick: Pick; data: Data; svc: string; can: Can; now: number; times: Times; onTimes: (t: Times) => void; onPick: (p: Pick | null) => void; done: (text: string) => void; away: (a: Pick2) => void; stale: () => void; give: ((a: Absence) => void) | null }
-type Pick2 = { personId: string; kind: Absence['kind']; startsAt: string; endsAt: string };
+type Pick2 = { personId: string; kind?: Absence['kind']; startsAt: string; endsAt: string };
 
 function Side({ pick, data, svc, can, now, times, onTimes, onPick, done, away, stale, give }: SideProps) {
   const may = (id: string) => { const p = data.people.find((x) => x.id === id); return !!p?.active && managed(can, p); };

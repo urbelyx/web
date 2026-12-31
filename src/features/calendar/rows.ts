@@ -66,8 +66,8 @@ function barsOf(away: Absence[], days: Day[], wide: Wide): Bar[] {
     const from = days.findIndex((d) => overlaps(a, d));
     if (from < 0) return [];
     const to = days.findLastIndex((d) => overlaps(a, d));
-    const b = Math.min(days.length - 1, Math.max(to, from + (wide[a.kind] ?? 1) - 1));
-    const start = Math.min(from, Math.max(0, b - (wide[a.kind] ?? 1) + 1));
+    const b = Math.min(days.length - 1, Math.max(to, from + (wide[a.kind ?? 'sick'] ?? 1) - 1));
+    const start = Math.min(from, Math.max(0, b - (wide[a.kind ?? 'sick'] ?? 1) + 1));
     const free = ends.findIndex((e) => e < start);
     const lane = free < 0 ? ends.length : free;
     ends[lane] = b;

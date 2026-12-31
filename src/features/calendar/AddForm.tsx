@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { admin } from '../../api/admin';
-import { KIND, staff, type Absence, type AbsenceKind } from '../../api/staff';
+import { KIND, kindWord, staff, type Absence, type AbsenceKind } from '../../api/staff';
 import type { Person } from '../../api/types';
 import type { Can } from '../../app/rights';
 import { useRun } from '../tasks/actions/useRun';
@@ -52,7 +52,7 @@ function ShiftForm({ p, who, day }: { p: Props; who: Person | undefined; day: nu
     </>}
     {ok && repeat !== 'once' && <PlanForm key={`${who.id}:${date}`} services={p.data.services} service={service} personId={who.id} date={date} until={until} max={max} repeat={repeat} times={{ start, end }} onDone={p.onShift} />}
     {repeat === 'once' && <>
-      {off && <div className="note">В это время у сотрудника отмечено: {KIND[off.kind].toLowerCase()} по {dm(lastDay(off.endsAt))}. Дежурным он считаться не будет.</div>}
+      {off && <div className="note">В это время у сотрудника отмечено: {kindWord(off.kind).toLowerCase()} по {dm(lastDay(off.endsAt))}. Дежурным он считаться не будет.</div>}
       {same.length > 0 && <div className="note">Уже стоит смена {same.map((s) => `${hm(s.startsAt)}–${hm(s.endsAt)}, ${s.serviceTitle}`).join('; ')}. Общее время посчитается один раз.</div>}
       {r.error && <p className="t-late" role="alert">{r.error}</p>}
       <button className="btn main" disabled={!ok || r.busy} onClick={() => void r.run(() => admin.addShift(service, who!.id, a, b), () => p.onShift('Смена поставлена'))}>{date ? `Поставить смену ${dm(`${date}T12:00`)}` : 'Поставить смену'}</button>
@@ -81,7 +81,7 @@ function AwayForm({ p, who, day }: { p: Props; who: Person | undefined; day: num
     {note === null ? <button type="button" className="lnk cmore" onClick={() => setNote('')}>Добавить пояснение</button>
       : <label>Пояснение<input value={note} maxLength={200} placeholder="без диагнозов и личного" onChange={(e) => setNote(e.target.value)} /></label>}
     {bad && <p className="t-late">«По» раньше, чем «С».</p>}
-    {near && <div className="note">Уже отмечено: {KIND[near.kind].toLowerCase()}, {dm(near.startsAt)} — {dm(lastDay(near.endsAt))}. <button className="lnk" onClick={() => p.onOpen(near)}>Открыть и продлить</button></div>}
+    {near && <div className="note">Уже отмечено: {kindWord(near.kind).toLowerCase()}, {dm(near.startsAt)} — {dm(lastDay(near.endsAt))}. <button className="lnk" onClick={() => p.onOpen(near)}>Открыть и продлить</button></div>}
     {r.error && <p className="t-late" role="alert">{r.error}</p>}
     <button className="btn main" disabled={!ok || r.busy} onClick={() => void add()}>{ok ? `Отметить ${from === to ? dm(startsAt) : `${dm(startsAt)} — ${dm(lastDay(endsAt))}`}` : 'Отметить'}</button>
     <p className="dim small">В эти дни программа не считает его на смене и сама заявок не даёт. Те, что уже за ним, раздайте другим.</p>
