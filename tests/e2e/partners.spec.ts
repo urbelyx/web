@@ -74,6 +74,35 @@ test('передача по договорённости: нужно, кто п�
   await expect.poll(() => m.calls.find((c) => c.path === '/tasks/t4/referral')?.body).toMatchObject({ kind: 'passed', partnerId: 'o1', acceptedBy: 'Диспетчер' });
 });
 
+test('наш дом: отдать работу — заявка открыта, потом отметить, чем кончилось', async ({ page }) => {
+  const { m, card } = await withHouse(page, { standing: { kind: 'own', serving: [agreement] } });
+  const work = { partnerId: 'o1', partnerTitle: 'Пример-Сервис', acceptedBy: 'Выдуманный Приёмщик', acceptedAt: '2026-12-31T06:00:00Z', note: null, at: '2026-12-31T06:00:00Z', byName: 'Иванова Елена' };
+  const x = m.tasks.find((y) => y.id === 't4')! as Record<string, unknown>;
+  await page.route(/\/api\/tasks\/t4\/(referral|partner-work\/end)$/, (route) => {
+    const ends = route.request().url().endsWith('/end');
+    m.calls.push({ method: 'POST', path: ends ? '/end' : '/given', body: route.request().postDataJSON(), key: undefined });
+    Object.assign(x, { partnerWork: ends ? null : work, version: ends ? 3 : 2 });
+    return route.fulfill({ json: x });
+  });
+  await card.getByRole('button', { name: 'Другая организация' }).click();
+  await card.getByLabel('Отдать работу').check();
+  await expect(card.getByText(/Заявка останется открытой/)).toBeVisible();
+  await card.getByLabel('Кто принял').fill('Выдуманный Приёмщик');
+  await card.getByRole('button', { name: 'Отдать работу' }).click();
+  await expect(page.getByText('Работу делает Пример-Сервис. Заявка открыта, результат проверяем мы')).toBeVisible();
+  // После действия панель сама открывает следующую заявку: возвращаемся к этой.
+  await page.locator('tr[data-id="t4"]').click();
+  await expect(card.getByText('Работу делает Пример-Сервис', { exact: true })).toBeVisible();
+  await expect(card.getByText('у подрядчика')).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Другая организация' })).toHaveCount(0);
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-work.png` });
+  await card.getByLabel('Что сказали').fill('Нет людей');
+  await card.getByRole('button', { name: 'Отказалась' }).click();
+  await expect.poll(() => m.calls.find((c) => c.path === '/end')?.body).toEqual({ outcome: 'refused', note: 'Нет людей', expectedVersion: 2 });
+  await page.locator('tr[data-id="t4"]').click();
+  await expect(card.getByRole('button', { name: 'Другая организация' })).toBeVisible();
+});
+
 test('телефон не проверен: контакты не даём; диспетчер решает, чей дом', async ({ page }) => {
   const { m, card } = await withHouse(page, { standing: { kind: 'unclear' }, list: [partner({ contactCheckedAt: null })] });
   await expect(card.getByText('неясно, решает диспетчер')).toBeVisible();

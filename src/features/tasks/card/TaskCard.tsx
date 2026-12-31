@@ -71,7 +71,7 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload, re
             : <h2>{addr}{can.task('tasks.assign', t) && !['closed', 'cancelled', 'done'].includes(t.status) && <button className="lnk fix" onClick={() => { setFixed(''); setEditing(true); }}>Исправить</button>}</h2>}
           {fixed && !editing && <div className="ok" role="status">{fixed}</div>}
           {t.applicantPhone && <Phone phone={t.applicantPhone} />}
-          <StateBadge t={t} />{isEmergency(t) && <> <span className={`badge ${STATUS[t.status][1]}`}>{STATUS[t.status][0]}</span></>}{t.wait && <> <span className="badge b-asg">{waitLine(t)}</span></>}
+          <StateBadge t={t} />{isEmergency(t) && <> <span className={`badge ${STATUS[t.status][1]}`}>{STATUS[t.status][0]}</span></>}{t.wait && <> <span className="badge b-asg">{waitLine(t)}</span></>}{t.partnerWork && <> <span className="badge b-asg">у подрядчика</span></>}
           <Words text={t.description || t.title} />
           {!isEmergency(t) && <EndedLine key={`e${t.version}`} taskId={t.id} now={st.now} />}
           {/* Работа сдана: главное — решить по отчёту, он выше сигналов. Идёт авария — сначала она: отчёт под ней, приёмка закрыта. */}

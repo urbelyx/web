@@ -13,7 +13,8 @@ async function loadBase(t: Task) {
   const [list, house] = await Promise.all([partners.list(), t.address.houseId ? standing.get(t.address.houseId, t.workTypeId) : null]);
   // Первой — организация, которая работает на доме, затем управляющая.
   const first = house?.serving.find((a) => a.performer === 'partner')?.partnerId ?? house?.partner?.id;
-  return { list: [...list].sort((a, b) => Number(b.id === first) - Number(a.id === first)), pass: canPassTo(house), first };
+  // Чужой дом: обращение уходит совсем. На нашем или неясном заявка остаётся у службы (решение владельца, 25.12).
+  return { away: house?.kind === 'foreign', list: [...list].sort((a, b) => Number(b.id === first) - Number(a.id === first)), pass: canPassTo(house), first };
 }
 
 function Why({ kind, p, pass }: { kind: Kind; p: Partner; pass: Set<string | null> }) {
@@ -24,10 +25,10 @@ function Why({ kind, p, pass }: { kind: Kind; p: Partner; pass: Set<string | nul
   return pass.has(p.id) ? null : <div className="note">Нет действующей договорённости о передаче по этому дому и виду работ. Можно только дать контакты.</div>;
 }
 
-// Дом другой организации: дать её контакты или передать ей обращение. Это два разных результата, ремонтом не считается ни один.
+// Другая организация: дать её контакты или передать ей работу. Это два разных результата, ремонтом не считается ни один.
 export function Referral({ t, st, onDone, onBack }: { t: Task; st: TasksState; onDone: (text: string) => void; onBack: () => void }) {
   const base = useLoad(() => loadBase(t));
-  const [kind, setKind] = useState<Kind>('contacts');
+  const [kind, setKind] = useState<Kind>(t.status === 'in_progress' ? 'passed' : 'contacts');
   const [picked, setPicked] = useState('');
   const [by, setBy] = useState('');
   const [at, setAt] = useState(nowLocal);
@@ -36,14 +37,14 @@ export function Referral({ t, st, onDone, onBack }: { t: Task; st: TasksState; o
   const back = <button className="btn" onClick={onBack}>Назад</button>;
   if (base.error != null) return <><div className="note" role="alert">{errorText(base.error)}</div><div className="row"><button className="btn" onClick={() => void base.reload()}>Повторить</button>{back}</div></>;
   if (!base.data) return <div className="dim">Загружается…</div>;
-  const { list, pass, first } = base.data;
+  const { list, pass, first, away } = base.data;
   if (!list.length) return <><div className="note">В справочнике нет организаций. Их добавляет администратор в разделе «Организации».</div><div className="row">{back}</div></>;
   const id = picked || first || '';
   const p = list.find((x) => x.id === id);
   const ready = !!p && (kind === 'contacts' ? contactReady(p) : pass.has(p.id) && !!by.trim() && !!at);
   const send = () => r.run((key) => refer(t, key, {
     kind, partnerId: id, ...(note.trim() ? { note: note.trim() } : {}), ...(kind === 'passed' ? { acceptedBy: by.trim(), acceptedAt: new Date(at).toISOString() } : {}),
-  }), () => onDone(kind === 'contacts' ? `Предоставлены контакты: ${p!.title}` : `Передано организации: ${p!.title}`));
+  }), () => onDone(kind === 'contacts' ? `Предоставлены контакты: ${p!.title}` : away ? `Передано организации: ${p!.title}` : `Работу делает ${p!.title}. Заявка открыта, результат проверяем мы`));
   return (
     <>
       <b>Другая организация</b>
@@ -52,18 +53,19 @@ export function Referral({ t, st, onDone, onBack }: { t: Task; st: TasksState; o
         {list.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
       </select>
       <div className="opts" role="radiogroup">
-        <label><input type="radio" name="hkind" checked={kind === 'contacts'} onChange={() => setKind('contacts')} /> Дать жителю контакты</label>
-        <label><input type="radio" name="hkind" checked={kind === 'passed'} onChange={() => setKind('passed')} /> Передать обращение</label>
+        {t.status !== 'in_progress' && <label><input type="radio" name="hkind" checked={kind === 'contacts'} onChange={() => setKind('contacts')} /> Дать жителю контакты</label>}
+        <label><input type="radio" name="hkind" checked={kind === 'passed'} onChange={() => setKind('passed')} /> {away ? 'Передать обращение' : 'Отдать работу'}</label>
       </div>
       {p && <Why kind={kind} p={p} pass={pass} />}
       {kind === 'passed' && p && pass.has(p.id) && <div className="form">
         <label>Кто принял<input maxLength={200} value={by} onChange={(e) => setBy(e.target.value)} /></label>
         <label>Когда приняли<input type="datetime-local" value={at} max={nowLocal()} onChange={(e) => setAt(e.target.value)} /></label>
       </div>}
+      {kind === 'passed' && !away && p && pass.has(p.id) && <div className="dim">Заявка останется открытой у службы. Когда организация закончит, результат проверит наш сотрудник.</div>}
       <textarea rows={2} maxLength={2000} placeholder="Заметка, если нужна" aria-label="Заметка" value={note} onChange={(e) => setNote(e.target.value)} />
       {r.error && <div className="note" role="alert">{r.error}</div>}
       <div className="row">
-        <button className="btn main" disabled={!ready || r.busy} onClick={() => void send()}>{kind === 'contacts' ? 'Контакты даны, закрыть' : 'Передано, закрыть'}</button>
+        <button className="btn main" disabled={!ready || r.busy} onClick={() => void send()}>{kind === 'contacts' ? 'Контакты даны, закрыть' : away ? 'Передано, закрыть' : 'Отдать работу'}</button>
         {back}
       </div>
     </>

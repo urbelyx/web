@@ -4,6 +4,7 @@ import type { Can } from '../../../app/rights';
 import { Assign } from '../actions/Assign';
 import { Cancel } from '../actions/Cancel';
 import { Classify } from '../actions/Classify';
+import { PartnerWork } from '../actions/PartnerWork';
 import { Referral } from '../actions/Referral';
 import { Resolve } from '../actions/Resolve';
 import { Return } from '../actions/Return';
@@ -39,10 +40,11 @@ function Done({ t, st, can, alarm, onDone, onReturn }: { t: Task; st: TasksState
 function Secondary({ t, st, can, set }: { t: Task; st: TasksState; can: Can; set: (m: Mode) => void }) {
   const transfer = t.status !== 'done' && !t.handover && transferTargets(t, st, can).length > 0;
   const ask = canAsk(t, can);
-  const resolve = can.task('tasks.resolve', t) && (t.status === 'new' || t.status === 'assigned');
-  const other = resolve && can('services.view') && !t.quiet && !isEmergency(t);
+  const may = can.task('tasks.resolve', t);
+  const resolve = may && (t.status === 'new' || t.status === 'assigned');
+  const other = may && t.status !== 'done' && !t.partnerWork && can('services.view') && !t.quiet && !isEmergency(t);
   const cancel = can.task('tasks.cancel', t);
-  if (!transfer && !ask && !resolve && !cancel) return null;
+  if (!transfer && !ask && !resolve && !other && !cancel) return null;
   return (
     <div className="sec">
       {transfer && <button className="btn sm" onClick={() => set('transfer')}>Другая служба</button>}
@@ -81,6 +83,7 @@ export function Actions({ t, st, can, alarm, onDone, onAsked }: Props) {
   const main = !own && t.status !== 'in_progress';
   return (
     <div className="foot">
+      {t.partnerWork && can.task('tasks.resolve', t) && <PartnerWork t={t} st={st} onDone={onDone} />}
       {own && <OwnWork t={t} st={st} onDone={onDone} onComplete={() => setMode('complete')} />}
       {canAssign && <button className={main ? 'btn main' : 'btn'} onClick={() => setMode('assign')}>{t.assigneeId ? 'Отдать другому' : 'Отдать исполнителю'}</button>}
       <WaitButtons t={t} st={st} can={can} onDone={onDone} onOpen={() => setMode('wait')} />

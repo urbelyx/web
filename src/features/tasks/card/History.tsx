@@ -7,6 +7,8 @@ import { reasonText, UP, type Names } from '../model';
 import { WAIT_ENDED, waitText } from '../wait';
 import { Times } from './Facts';
 
+const PARTNER_END: Record<string, string> = { finished: 'закончила', refused: 'отказалась', silent: 'не отвечает' };
+
 const ACTION: Record<string, string> = {
   created: 'Создана', assign: 'Отдана', take: 'Взята себе', start: 'Начата работа', complete: 'Выполнена',
   confirm: 'Подтверждена, закрыта', return: 'Возвращена на доработку', resolve: 'Закрыта без выезда', referral: 'Отдана другой организации',
@@ -50,6 +52,8 @@ function text(h: TaskHistoryItem, now: number): string {
   if (line) return line;
   if (h.action === 'wait') return `Отложена: ${waitText(h.reason, h.waitUntil)}`;
   if (h.action === 'wait_ended') return WAIT_ENDED[h.reason ?? ''] ?? 'Больше не ждёт';
+  if (h.action === 'partner_work') return `Работу отдали: ${h.reason ?? 'другая организация'}`;
+  if (h.action === 'partner_work_ended') return `Другая организация ${PARTNER_END[h.reason ?? ''] ?? 'больше не работает'}`;
   if (h.action === 'escalate') return h.level && UP[h.level] ? `Не взяли вовремя, ${UP[h.level]}` : ACTION.escalate!;
   if (h.action === 'edit' && h.changes?.length) {
     const parts = h.changes.map((c) => (c.field === 'description' ? 'описание' : c.from && c.to ? `адрес: ${c.from} → ${c.to}` : 'адрес'));
