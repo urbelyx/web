@@ -103,6 +103,8 @@ export function rowsOf(data: Data, days: Day[], serviceId: string, me: { userId:
   // Без права смотреть сотрудников имена известны только из отсутствий и своё.
   for (const a of data.away) if (!known.has(a.personId)) known.set(a.personId, { id: a.personId, name: a.personName, services: [] });
   if (!known.has(me.userId) && busy.has(me.userId)) known.set(me.userId, { id: me.userId, name: me.name, services: [] });
+  // Переведён в другую службу: в списке сотрудников прежней его нет, а отработанные смены остались.
+  for (const s of data.shifts) if (s.personName && !known.has(s.personId)) known.set(s.personId, { id: s.personId, name: s.personName, services: [] });
   const first = (p: { services: string[] }) => Math.min(...p.services.map((s) => order.get(s)!), order.size);
   return [...known.values()]
     .filter((p) => (serviceId ? p.services.includes(serviceId) || data.shifts.some((s) => s.serviceId === serviceId && s.personId === p.id) : p.services.length > 0 || busy.has(p.id)))

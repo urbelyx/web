@@ -34,6 +34,7 @@ function Memberships({ list, d, set }: { list: M[]; d: PeopleData; set: (m: M[])
   );
 }
 
+const shiftsAhead = (e: unknown) => !!e && typeof e === 'object' && 'code' in e && e.code === 'shifts_ahead';
 const roleSet = (x: string[]) => [...x].sort().join();
 const placeSet = (x: M[]) => x.map((m) => `${m.serviceId}:${m.position}`).sort().join();
 
@@ -55,14 +56,17 @@ export function Form({ person: p, d, can, onSaved }: Props) {
   const [roles, setRoles] = useState<string[]>(p?.roles ?? ['worker']);
   const [ms, setMs] = useState<M[]>(p?.memberships ?? []);
   const [reason, setReason] = useState('');
+  const [ahead, setAhead] = useState(false);
   const r = useRun();
   const appoint = p ? mayAppoint(can, p) : true;
   const moved = !!p && appoint && (roleSet(roles) !== roleSet(p.roles) || placeSet(ms) !== placeSet(p.memberships));
   const flip = (k: string) => setRoles(roles.includes(k) ? roles.filter((x) => x !== k) : [...roles, k]);
   const why = reason.trim() ? { reason: reason.trim() } : {};
-  const save = () => r.run(async () => {
+  const move = (x: M[]) => { setMs(x); setAhead(false); r.clear(); };
+  const save = (removeShifts = false) => r.run(async () => {
     const tel = phone.trim();
-    if (p) await admin.updatePerson(p.id, { name: name.trim(), phone: tel || null, ...(moved ? { roles, memberships: ms, ...why } : {}) });
+    if (p) await admin.updatePerson(p.id, { name: name.trim(), phone: tel || null, ...(moved ? { roles, memberships: ms, ...why, ...(removeShifts ? { removeShifts } : {}) } : {}) })
+      .catch((e: unknown) => { setAhead(shiftsAhead(e)); throw e; });
     else onSaved('Сотрудник добавлен', (await admin.createPerson({ name: name.trim(), roles, memberships: ms, ...(tel ? { phone: tel } : {}), ...why })).id);
   }, () => p && onSaved('Сохранено'));
   return (
@@ -74,10 +78,14 @@ export function Form({ person: p, d, can, onSaved }: Props) {
         <div className="chks">{ROLES.filter((k) => !isPrivileged(k) || can('people.privileged')).map((k) => (
           <label key={k}><input type="checkbox" checked={roles.includes(k)} onChange={() => flip(k)} /> {ROLE[k]}</label>))}</div>
         <b>Службы</b>
-        <Memberships list={ms} d={d} set={setMs} />
+        <Memberships list={ms} d={d} set={move} />
         {(moved || !p) && <Reason value={reason} set={setReason} optional={!p} />}
       </>}
       {r.error && <div className="note" role="alert">{r.error}</div>}
+      {ahead && <>
+        <div className="dim">Отработанные смены останутся в календаре. Будущие пропадут, идущая закончится сейчас. Если на них нужен другой человек, поставьте его в календаре.</div>
+        <button className="btn warn" disabled={!reason.trim() || r.busy} onClick={() => void save(true)}>Убрать смены и сохранить</button>
+      </>}
       <button className="btn main" disabled={!name.trim() || !roles.length || (moved && !reason.trim()) || r.busy} onClick={() => void save()}>{p ? 'Сохранить' : 'Добавить'}</button>
     </div>
   );

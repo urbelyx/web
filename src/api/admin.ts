@@ -12,7 +12,7 @@ async function done(r: Promise<{ error?: unknown }>): Promise<void> {
 }
 
 export type PersonCreate = { name: string; phone?: string; roles: string[]; memberships: Person['memberships']; reason?: string };
-export type PersonUpdate = Partial<Omit<PersonCreate, 'phone'>> & { phone?: string | null; active?: boolean };
+export type PersonUpdate = Partial<Omit<PersonCreate, 'phone'>> & { phone?: string | null; active?: boolean; removeShifts?: boolean };
 
 export const admin = {
   people: async (): Promise<Person[]> => take(await api.GET('/people')).items,
