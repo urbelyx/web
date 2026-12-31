@@ -1,16 +1,10 @@
 import { loadConnections } from '../../../api/load';
 import type { Task } from '../../../api/types';
 import { useLoad } from '../../../app/useLoad';
-import { when } from '../format';
+import { since, when } from '../format';
 import { lastCall } from '../model';
 
 const hm = (at: number) => new Date(at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-
-/** «с 14:20», «со вчера 14:20» или «с 18.12 14:20». */
-function since(iso: string, now: number): string {
-  const t = when(iso, now);
-  return t.startsWith('вчера') ? `со ${t}` : `с ${t}`;
-}
 
 const BOT = 'messenger';
 /** Столько бот не приходил за сообщениями — значит, пропал он сам, и время известно. На связи, но жителей не слышит — времени нет. */

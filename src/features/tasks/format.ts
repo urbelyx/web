@@ -20,6 +20,12 @@ export function when(iso: string, now: number): string {
   return `${two(d.getDate())}.${two(d.getMonth() + 1)} ${t}`;
 }
 
+/** «с 14:20», «со вчера 14:20» или «с 18.12 14:20». */
+export function since(iso: string, now: number): string {
+  const t = when(iso, now);
+  return t.startsWith('вчера') ? `со ${t}` : `с ${t}`;
+}
+
 export function plural(n: number, one: string, few: string, many: string): string {
   const a = Math.abs(n) % 100;
   const b = a % 10;

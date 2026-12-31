@@ -96,3 +96,22 @@ test('ход работы: поле во всю ширину, после зап�
   await page.getByRole('button', { name: 'Записать' }).click();
   await expect.poll(() => hist).toBeGreaterThan(before);
 });
+
+test('«Возможности»: ИИ-сервис встал — видно почему и с какого времени; отвечает — строки нет', async ({ page }) => {
+  await mockAdmin(page, ['self.view', 'settings.manage', 'people.view']);
+  await page.route('**/api/settings', (route) => route.fulfill({ json: { emergencyThreshold: 3 } }));
+  const t = new Date();
+  let s: object = { state: 'failing', reason: 'quota', since: t.toISOString(), lastTriedAt: t.toISOString() };
+  await page.route('**/api/ai/status', (route) => route.fulfill({ json: s }));
+  await page.goto('/#/settings');
+  await expect(page.getByRole('alert')).toContainText(/ИИ-сервис не отвечает с \d\d:\d\d: кончился лимит\./);
+  for (const [reason, words] of [['auth', 'ключ не принят'], ['network', 'нет связи']] as const) {
+    s = { ...s, reason };
+    await page.reload();
+    await expect(page.getByRole('alert')).toContainText(words);
+  }
+  s = { state: 'ok', reason: null, since: null, lastTriedAt: t.toISOString() };
+  await page.reload();
+  await expect(page.getByText('Вход в приложение через MAX')).toBeVisible();
+  await expect(page.getByText(/ИИ-сервис не отвечает/)).toHaveCount(0);
+});

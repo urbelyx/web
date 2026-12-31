@@ -4,6 +4,7 @@ import { stek, type OrgSettings } from '../../api/stek';
 import { useLoad } from '../../app/useLoad';
 import { CHATS, HANDOVER, Limits } from './Limits';
 import { Toast, useToast } from '../../ui/Toast';
+import { AiState } from './AiState';
 import { BotHours } from './Hours';
 import { SignalRulesForm } from './SignalRules';
 import { useRun } from '../tasks/actions/useRun';
@@ -66,6 +67,7 @@ export function SettingsScreen() {
           <div className="box pad">
             <h2>Возможности</h2>
             <p className="dim">Сначала всё выключено. Включайте только по решению руководителя.</p>
+            <AiState />
             {!data.data ? <div className="empty">Загрузка…</div>
               : FLAGS.map((f) => <Row key={`${f.key}:${String(data.data?.[f.key])}`} f={f} value={!!data.data?.[f.key]} onSaved={(t) => { toast.say(t); void data.reload(); }} />)}
             {data.data?.houseChats && <Limits key={JSON.stringify(data.data)} s={data.data} fields={CHATS} title="Пороги домовых чатов" said="Пороги домовых чатов сохранены" onSaved={(t) => { toast.say(t); void data.reload(); }} />}
