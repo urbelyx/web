@@ -61,7 +61,7 @@ export function Decide({ h, onDone, onStale }: Props) {
     <div className="decide">
       {r.error && <p className="t-late" role="alert">{r.error}</p>}
       <span className="row2">
-        {h.canAnswer && <button className="btn sm main" disabled={r.busy} onClick={() => void r.run((k) => handovers.accept(h.id, k), () => onDone(`Заявка №${h.task.number} теперь в вашей службе`))}>Принять</button>}
+        {h.canAnswer && <button className="btn sm main" disabled={r.busy} onClick={() => void r.run((k) => handovers.accept(h.id, k), () => onDone(`Заявка №${h.task.number} теперь в вашей службе`))}>Взять в службу</button>}
         {h.canAnswer && <button className="btn sm" onClick={() => setStep('decline')}>Отказаться…</button>}
         {h.canSettle && <button className={`btn sm ${h.state === 'dispute' ? 'main' : ''}`} onClick={() => setStep('settle')}>Решить…</button>}
         {h.canWithdraw && <button className="btn sm" disabled={r.busy} onClick={() => void r.run((k) => handovers.withdraw(h.id, k), () => onDone('Просьба отозвана'))}>Отозвать просьбу</button>}

@@ -49,6 +49,12 @@ export function AccountsScreen({ can }: { can: Can }) {
   const [tab, setTab] = useState<'find' | 'links' | 'readings'>('find');
   const found = useSearch(q, offset);
   const open = (id: string) => { setSel(id); setHouse(null); };
+  const close = () => { setSel(null); setHouse(null); };
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => { if (e.key === 'Escape') { setSel(null); setHouse(null); } };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, []);
   return (
     <div className="body">
       <div className="top">
@@ -67,7 +73,9 @@ export function AccountsScreen({ can }: { can: Can }) {
               : <div className="empty"><b>Найдите лицевой счёт</b>Номер из квитанции или адрес с квартирой.</div>}
           </div>}
         </div>
-        <aside className="card open" aria-label="Карточка жителя">
+        <div className={`shade ${sel ? 'open' : ''}`} onClick={close} />
+        <aside className={`card ${sel ? 'open' : ''}`} aria-label="Карточка жителя">
+          {sel && <button className="x" onClick={close} title="Закрыть">×</button>}
           {!sel ? <div className="in"><div className="empty"><b>Счёт не выбран</b>Выберите строку в списке.</div></div>
             : house ? <House id={house} onBack={() => setHouse(null)} /> : <Card key={sel} id={sel} onHouse={setHouse} />}
         </aside>

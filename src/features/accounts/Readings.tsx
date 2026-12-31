@@ -58,15 +58,14 @@ export function Readings({ onOpen }: { onOpen: (accountId: string) => void }) {
       </div>
       {(list.error != null || r.error) && <div className="err" role="alert">{r.error || errorText(list.error)}</div>}
       <table>
-        <thead><tr><th>Адрес</th><th style={{ width: 120 }}>Счётчик</th><th style={{ width: 100 }}>Показание</th><th style={{ width: 110 }}>Прошлое</th><th style={{ width: 160 }}>Причина</th><th style={{ width: 140 }} /></tr></thead>
-        <tbody>{!list.data ? <tr><td colSpan={6}><div className="empty">Загрузка…</div></td></tr>
-          : !list.data.items.length ? <tr><td colSpan={6}><div className="empty"><b>Пусто</b></div></td></tr>
+        <thead><tr><th>Адрес</th><th style={{ width: 150 }}>Показание</th><th style={{ width: 140 }}>Причина</th><th style={{ width: 150 }} /></tr></thead>
+        <tbody>{!list.data ? <tr><td colSpan={4}><div className="empty">Загрузка…</div></td></tr>
+          : !list.data.items.length ? <tr><td colSpan={4}><div className="empty"><b>Пусто</b></div></td></tr>
             : list.data.items.map((s) => (
               <tr key={s.id}>
-                <td><button className="lnk" style={{ textAlign: 'left', whiteSpace: 'normal' }} onClick={() => onOpen(s.accountId)}>{s.address}{s.premise ? `, ${flat(s.premise)}` : ''}</button><small>счёт {s.accountNumber} · {day(s.createdAt)}</small></td>
-                <td>{s.service}{s.serialNumber && <small>№{s.serialNumber}</small>}</td>
-                <td className="num"><b>{num(s.value)}</b></td>
-                <td className="num">{num(s.previousValue)}{s.previousReadOn && <small>{day(s.previousReadOn)}</small>}</td>
+                <td><button className="lnk" style={{ textAlign: 'left', whiteSpace: 'normal', padding: 0 }} onClick={() => onOpen(s.accountId)}>{s.address}{s.premise ? `, ${flat(s.premise)}` : ''}</button><small style={{ whiteSpace: 'normal' }}>счёт {s.accountNumber} · {day(s.createdAt)}</small></td>
+                <td><b>{num(s.value)}</b><small title={s.serialNumber ?? undefined}>{s.service}{s.serialNumber && ` №${s.serialNumber}`}</small>
+                  <small>{s.previousValue ? `было ${num(s.previousValue)}` : 'прошлого нет'}</small>{s.previousReadOn && <small>{day(s.previousReadOn)}</small>}</td>
                 <td>{s.problem ? PROBLEM[s.problem] : '—'}</td>
                 <td>{(s.status === 'review' || s.status === 'accepted') && <span className="row2">
                   {s.status === 'review' && <button className="btn sm main" disabled={r.busy} onClick={() => void act(s.id, 'accept')}>Принять</button>}

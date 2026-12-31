@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Signal, SignalRules } from '../../api/signals';
 import { badRules, minutesText } from '../settings/ruleTexts';
-import { alertKey, sortSignals } from './texts';
+import { acceptWords, alertKey, KIND, sortSignals } from './texts';
 
 const s = (id: string, over: Partial<Signal>): Signal => ({ id, kind: 'overdue', state: 'open', openedAt: '2026-12-23T10:00:00Z',
   recipients: [{ personId: 'u', name: 'И', reason: 'chief', step: 0, notifiedAt: '2026-12-23T10:00:00Z', sentAt: null }], ...over }) as Signal;
@@ -15,6 +15,14 @@ describe('сигналы', () => {
     expect(alertKey(s('a', {}), 'u')).toBe('a:2026-12-23T10:00:00Z');
     expect(alertKey(s('a', {}), 'другой')).toBeNull();
     expect(alertKey(s('a', { state: 'accepted' }), 'u')).toBeNull();
+  });
+});
+
+describe('кнопка сигнала', () => {
+  it('«Принять» не стоит там, где её читают как «принять работу» или «забрать заявку»', () => {
+    const accepts = (Object.keys(KIND) as (keyof typeof KIND)[]).filter((k) => acceptWords(k).button.startsWith('Принять'));
+    expect(accepts).toEqual(['emergency', 'overdue', 'not_taken', 'not_accepted', 'needs_manual', 'report_confirm', 'outage_check', 'unparsed']);
+    expect(acceptWords('transfer_request').button).toBe('Вижу, отвечу');
   });
 });
 

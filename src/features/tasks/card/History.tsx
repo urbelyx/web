@@ -15,6 +15,7 @@ const ACTION: Record<string, string> = {
   photo_added: 'Добавлено фото', photo_removed: 'Убрано фото', ai_suggested: 'Подсказка помощника', ai_decided: 'Решение по подсказке',
   triage: 'Взята на разбор', triage_release: 'Возвращена с разбора', signal_accepted: 'Сигнал принят', signal_released: 'Сигнал передан дальше',
   signal_handover: 'Сигнал передан со сменой', emergency_confirmed: 'Авария подтверждена', emergency_dismissed: 'Пометка аварии снята', emergency_resolved: 'Авария устранена',
+  emergency_joined: 'Присоединена к известной аварии',
   danger_resolved: 'Одна из опасностей устранена', danger_dismissed: 'Одна из опасностей не подтвердилась',
   dangers_merged: 'Опасности объединены в одну', danger_split: 'Опасность разделена на две',
   handover_request: 'Просьба передать', handover_decline: 'Служба отказалась', handover_dispute: 'Нет ответа в срок, решает диспетчер',
