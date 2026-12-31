@@ -21,7 +21,7 @@
 	# Запросы программ (агент СТЭК, бот, помощник) через панель закрыты: они ходят к ядру внутри сети compose, мимо панели.
 	# Людям в разделе integration нужны свежесть и словари. Новое там закрыто, пока не добавлено сюда (src/api/closed.test.ts).
 	@programs {
-		path /api/integration/* /api/channel /api/channel/* /api/ai/requests* /api/ai/house-batches*
+		path /api/integration/* /api/channel /api/channel/* /api/ai/requests* /api/ai/house-batches* /api/ai/tasks
 		not path /api/integration/status /api/integration/topic-codes* /api/integration/route-codes* /api/integration/topic-hints*
 	}
 	handle @programs {
