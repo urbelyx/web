@@ -17,6 +17,7 @@ import { PartnersScreen } from '../features/partners/PartnersScreen';
 import { ProfileScreen } from '../features/profile/ProfileScreen';
 import { ReferenceScreen } from '../features/reference/ReferenceScreen';
 import { PeopleScreen } from '../features/people/PeopleScreen';
+import { AiBanner } from '../features/settings/AiBanner';
 import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { ServicesScreen } from '../features/services/ServicesScreen';
 import { SignalsScreen } from '../features/signals/SignalsScreen';
@@ -126,6 +127,7 @@ export function Shell({ onSignOut, onWatch }: { onSignOut: () => void; onWatch: 
         <button className="out" onClick={() => void signOut()} title="Выйти"><Icon name="out" /><span className="lb">Выйти</span></button>
       </aside>
       <div className="pane">
+        {at !== 'settings' && can.org('settings.manage') && <AiBanner onOpen={() => go('settings')} />}
         {m ? <Screen at={at} item={item} me={m} can={can} onNeed={setNeed} onHands={() => void hands.reload()} onOpen={(id) => go('tasks', id || undefined)} />
           : <div className="body"><div className="empty">{me.error ? 'Нет связи с сервером. Пробуем снова…' : 'Загрузка…'}</div></div>}
         {silent && <div className="deaf" role="alert">{silent}</div>}

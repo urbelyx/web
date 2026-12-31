@@ -115,3 +115,32 @@ test('«Возможности»: ИИ-сервис встал — видно п
   await expect(page.getByText('Вход в приложение через MAX')).toBeVisible();
   await expect(page.getByText(/ИИ-сервис не отвечает/)).toHaveCount(0);
 });
+
+const spend = { todayTokens: 12000, dailyTokens: 200000, limited: false, tokenRate: 0.3, warnPercent: 20, balanceTokens: null, balanceAt: null, serviceTokens: null, serviceAt: null, leftTokens: null, daysLeft: null, low: false };
+test('Расход ИИ: администратор вписывает остаток, о конце лимита предупреждает любой экран', async ({ page }) => {
+  await mockAdmin(page, ['self.view', 'settings.manage', 'people.view', 'tasks.view', 'tasks.assign']);
+  await page.route('**/api/settings', (route) => route.fulfill({ json: { emergencyThreshold: 3 } }));
+  let s: object = { state: 'ok', reason: null, since: null, lastTriedAt: null, spend };
+  const sent: unknown[] = [];
+  await page.route('**/api/ai/status', (route) => route.fulfill({ json: s }));
+  await page.route('**/api/ai/budget', (route) => {
+    sent.push(route.request().postDataJSON());
+    s = { ...s, spend: { ...spend, balanceTokens: 100000, balanceAt: new Date().toISOString(), leftTokens: 15000, daysLeft: 2, low: true } };
+    return route.fulfill({ json: s });
+  });
+  await page.goto('/#/settings');
+  await expect(page.getByText(/Заранее программа не предупредит/)).toBeVisible();
+  await page.getByLabel('Не больше токенов в сутки').fill('10');
+  await expect(page.getByRole('button', { name: 'Сохранить' })).toBeDisabled();
+  await page.getByLabel('Не больше токенов в сутки').fill('200 000');
+  await page.getByLabel('Остаток по ключу, токенов').fill('100 000');
+  await page.getByRole('button', { name: 'Сохранить' }).click();
+  await expect(page.getByRole('alert')).toContainText(/Лимит ИИ заканчивается: осталось около 15\s000 токенов, хватит на столько дней: 2\./);
+  expect(sent).toEqual([{ balanceTokens: 100000 }]);
+  await page.screenshot({ path: 'test-results/ai-budget.png', fullPage: true });
+  await page.goto('/#/tasks');
+  await expect(page.getByText(/Лимит ИИ заканчивается/)).toBeVisible();
+  await page.screenshot({ path: 'test-results/ai-banner.png' });
+  await page.getByRole('button', { name: 'Подробнее' }).click();
+  await expect(page.getByLabel('Остаток по ключу, токенов')).toHaveValue('');
+});

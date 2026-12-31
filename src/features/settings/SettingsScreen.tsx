@@ -67,7 +67,7 @@ export function SettingsScreen() {
           <div className="box pad">
             <h2>Возможности</h2>
             <p className="dim">Сначала всё выключено. Включайте только по решению руководителя.</p>
-            <AiState />
+            <AiState onSaved={toast.say} />
             {!data.data ? <div className="empty">Загрузка…</div>
               : FLAGS.map((f) => <Row key={`${f.key}:${String(data.data?.[f.key])}`} f={f} value={!!data.data?.[f.key]} onSaved={(t) => { toast.say(t); void data.reload(); }} />)}
             {data.data?.houseChats && <Limits key={JSON.stringify(data.data)} s={data.data} fields={CHATS} title="Пороги домовых чатов" said="Пороги домовых чатов сохранены" onSaved={(t) => { toast.say(t); void data.reload(); }} />}
