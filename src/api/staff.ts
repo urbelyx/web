@@ -14,6 +14,8 @@ function take<T>(r: { data?: T; error?: unknown }): T {
 }
 
 export const KIND: Record<AbsenceKind, string> = { vacation: 'Отпуск', sick: 'Больничный', business_trip: 'Командировка', day_off: 'Отгул', other: 'Другое' };
+/** Причину ядро отдаёт не всем: кому она не видна, показываем «Отсутствует». */
+export const kindWord = (kind: AbsenceKind | undefined): string => (kind ? KIND[kind] : 'Отсутствует');
 
 export const staff = {
   absences: async (from: string, to: string): Promise<Absence[]> => take(await api.GET('/absences', { params: { query: { from, to } } })).items,

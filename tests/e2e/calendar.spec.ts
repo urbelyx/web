@@ -154,11 +154,12 @@ test('кадровик: права на заявки нет, а график и 
   expect(m.calls.some((c) => c.path.startsWith('/tasks'))).toBe(false);
 });
 
-test('без права менять график: всё видно, кнопок нет', async ({ page }) => {
+test('без права менять график: видно, что человека нет и до какого дня, а причины и кнопок нет', async ({ page }) => {
   await mockCalendar(page, ['self.view', 'tasks.view', 'people.view', 'services.view']);
   await page.goto('/#/calendar');
-  await sick(page).click();
-  await expect(card(page)).toContainText('Больничный');
+  await page.getByRole('button', { name: 'Хасанов Т. М.: Отсутствует по 18 декабря' }).click();
+  await expect(card(page)).toContainText('Отсутствует');
+  await expect(page.getByText('Больничный')).toHaveCount(0);
   await expect(card(page).getByRole('button')).toHaveText(['Закрыть']);
   await card(page).getByRole('button', { name: 'Закрыть' }).click();
   await expect(page.getByRole('button', { name: /^Добавить/ })).toHaveCount(0);

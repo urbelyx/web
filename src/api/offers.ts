@@ -14,6 +14,9 @@ function take<T>(r: { data?: T; error?: unknown }): T {
 
 export const offers = {
   ofTask: async (taskId: string): Promise<TaskOffer[]> => take(await api.GET('/tasks/{taskId}/offers', { params: { path: { taskId } } })).items,
+  setNote: async (taskId: string, note: string | null, key: string): Promise<void> => {
+    take(await api.PUT('/tasks/{taskId}/offer-note', { params: { path: { taskId }, header: { 'Idempotency-Key': key } }, body: { note } }));
+  },
   setComplexity: async (taskId: string, complexity: number | null, key: string): Promise<void> => {
     take(await api.PUT('/tasks/{taskId}/complexity', { params: { path: { taskId }, header: { 'Idempotency-Key': key } }, body: { complexity } }));
   },

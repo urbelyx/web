@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { admin } from '../../api/admin';
-import { KIND, staff, type Absence } from '../../api/staff';
+import { kindWord, staff, type Absence } from '../../api/staff';
 import { plural } from '../tasks/format';
 import { useRun } from '../tasks/actions/useRun';
 import { dayAfter, dayTitle, dm, hm, lastDay, ymd } from './days';
@@ -65,7 +65,7 @@ export function AwayCard({ a, shifts, edit, now, onMoved, onStale, onRemoved, on
   const on = Date.parse(a.startsAt) <= now && Date.parse(a.endsAt) > now;
   return <>
     <h2>{a.personName}</h2>
-    <p className="day"><b>{KIND[a.kind]}</b>{on && <span className="duty">сейчас</span>}<br />{dm(a.startsAt)} — {dm(lastDay(a.endsAt))} <span className="dim">· {days} {plural(days, 'день', 'дня', 'дней')}</span></p>
+    <p className="day"><b>{kindWord(a.kind)}</b>{on && <span className="duty">сейчас</span>}<br />{dm(a.startsAt)} — {dm(lastDay(a.endsAt))} <span className="dim">· {days} {plural(days, 'день', 'дня', 'дней')}</span></p>
     {a.note && <p>{a.note}</p>}
     {ahead.length > 0 && <div className="note">На эти дни стоят смены: {ahead.map((s) => `${dm(s.startsAt)} ${hm(s.startsAt)}–${hm(s.endsAt)}`).join('; ')}. Поставьте их другим, а здесь уберите.</div>}
     {edit && <End key={a.endsAt} a={a} onMoved={onMoved} onStale={onStale} />}

@@ -1,3 +1,4 @@
+import { rub2 } from '../../../api/accounts';
 import type { Task } from '../../../api/types';
 import { duration, when } from '../format';
 import { clarification, described, isActive, minutesLeft, OTHER_UNIT, RESOLUTION, sentBack, SOURCE, UP, type Names } from '../model';
@@ -33,6 +34,8 @@ export function Facts({ t, names, now }: { t: Task; names: Names; now: number })
         {ext && <><br /><span className="dim">в СТЭК: {ext}</span></>}
       </dd>
       {t.wait && <><dt>Ожидание</dt><dd>{waitLine(t)}{t.wait.note && `: ${t.wait.note}`}<br /><span className="dim">с {when(t.wait.since, now)}, {t.wait.by.name}</span></dd></>}
+      {/* Сумму ядро отдаёт только тому, у кого право на долги; остальным хватает строки «Есть долг» в описании. */}
+      {t.fieldWork?.debt != null && t.fieldWork.debt > 0 && <><dt>Долг при выдаче</dt><dd>{rub2(t.fieldWork.debt)}, месяцев: {t.fieldWork.months}</dd></>}
       {t.partnerWork && <><dt>Работу делает</dt><dd>{t.partnerWork.partnerTitle}{t.partnerWork.note && `: ${t.partnerWork.note}`}<br /><span className="dim">с {when(t.partnerWork.at, now)}, принял: {t.partnerWork.acceptedBy}</span></dd></>}
       {t.resolution && t.resolution !== 'outage' && <><dt>Без выезда</dt><dd>{RESOLUTION[t.resolution] ?? 'другой результат'}{t.referral && <Given h={t.referral} now={now} />}</dd></>}
       {t.externalRoute && <><dt>В СТЭК передали</dt><dd>{t.externalRoute}</dd></>}

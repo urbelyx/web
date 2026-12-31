@@ -38,6 +38,12 @@ export const actions = {
     ok(api.POST('/tasks/{taskId}/complete', { ...p(t, key), body: { note, ...(fieldResult ? { fieldResult } : {}), expectedVersion: t.version } })),
   cancel: (t: Task, key: string, reason: string) =>
     ok(api.POST('/tasks/{taskId}/cancel', { ...p(t, key), body: { reason, expectedVersion: t.version } })),
+  /** Номер новой заявки. */
+  split: async (t: Task, key: string, workTypeId: string, description: string): Promise<number> => {
+    const res = await api.POST('/tasks/{taskId}/split', { ...p(t, key), body: { workTypeId, description, expectedVersion: t.version } });
+    if (res.error !== undefined) throw res.error;
+    return res.data.number;
+  },
   confirm: (t: Task, key: string) =>
     ok(api.POST('/tasks/{taskId}/confirm', { ...p(t, key), body: { expectedVersion: t.version } })),
   back: (t: Task, key: string, reason: string) =>

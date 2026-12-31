@@ -11,6 +11,7 @@ import { Return } from '../actions/Return';
 import { canWork, Complete, OwnWork } from '../actions/OwnWork';
 import { OutageCheck } from '../actions/OutageCheck';
 import { actions } from '../actions/run';
+import { Split } from '../actions/Split';
 import { AskTransfer } from '../actions/AskTransfer';
 import { canAsk, Transfer, transferTargets } from '../actions/Transfer';
 import { Wait, WaitButtons } from '../actions/Wait';
@@ -18,7 +19,7 @@ import { useRun } from '../actions/useRun';
 import { isEmergency, isOpen } from '../model';
 import type { TasksState } from '../useTasks';
 
-type Mode = '' | 'assign' | 'cancel' | 'resolve' | 'referral' | 'transfer' | 'ask' | 'return' | 'complete' | 'wait';
+type Mode = '' | 'assign' | 'cancel' | 'resolve' | 'referral' | 'transfer' | 'ask' | 'return' | 'complete' | 'wait' | 'split';
 interface Props { t: Task; st: TasksState; can: Can; alarm: boolean; onDone: (text: string) => void; onStay: (text: string) => void; onAsked: (text: string) => void }
 
 // Выполнена — подтвердить или вернуть. Права и состояние проверяет ядро; здесь только не показываем лишнего.
@@ -44,13 +45,16 @@ function Secondary({ t, st, can, set }: { t: Task; st: TasksState; can: Can; set
   const resolve = may && (t.status === 'new' || t.status === 'assigned');
   const other = may && t.status !== 'done' && !t.partnerWork && can('services.view') && !t.quiet && !isEmergency(t);
   const cancel = can.task('tasks.cancel', t);
-  if (!transfer && !ask && !resolve && !other && !cancel) return null;
+  // Делит обращение только диспетчер (решение владельца, 25.12).
+  const split = can.org('tasks.handover') && can.org('tasks.create') && t.status !== 'done' && !t.quiet && !t.fieldWork;
+  if (!transfer && !ask && !resolve && !other && !split && !cancel) return null;
   return (
     <div className="sec">
       {transfer && <button className="btn sm" onClick={() => set('transfer')}>Другая служба</button>}
       {ask && <button className="btn sm" onClick={() => set('ask')}>Другая служба</button>}
       {resolve && <button className="btn sm" onClick={() => set('resolve')}>Без выезда</button>}
       {other && <button className="btn sm" onClick={() => set('referral')}>Другая организация</button>}
+      {split && <button className="btn sm" onClick={() => set('split')}>Разделить</button>}
       {cancel && <button className="btn sm warn" onClick={() => set('cancel')}>Отменить</button>}
     </div>
   );
@@ -74,6 +78,7 @@ export function Actions({ t, st, can, alarm, onDone, onStay, onAsked }: Props) {
   if (mode === 'ask') return <div className="foot"><AskTransfer {...form} onDone={onAsked} /></div>;
   if (mode === 'return') return <div className="foot"><Return {...form} /></div>;
   if (mode === 'wait') return <div className="foot"><Wait {...form} /></div>;
+  if (mode === 'split') return <div className="foot"><Split t={t} st={st} onDone={onDone} onBack={back} /></div>;
   const own = canWork(t, can);
   if (mode === 'complete' && own) return <div className="foot"><Complete t={t} st={st} onDone={onDone} onBack={back} /></div>;
   if (t.status === 'done') return can.task('tasks.confirm', t) ? <Done t={t} st={st} can={can} alarm={alarm} onDone={onDone} onReturn={() => setMode('return')} /> : null;

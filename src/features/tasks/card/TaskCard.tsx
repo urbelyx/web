@@ -13,6 +13,7 @@ import { History } from './History';
 import { Helper } from './Helper';
 import { Notes } from './Notes';
 import { Complexity, Offers } from './Offers';
+import { OfferNote } from './OfferNote';
 import { Reply } from './Reply';
 import { Talk } from './Talk';
 import { useFeatures } from '../../../app/features';
@@ -25,6 +26,7 @@ import { CardReports } from '../reports/Lists';
 import { CardSignals } from '../../signals/CardSignals';
 import { EndedLine } from '../../signals/EndedLine';
 import { TaskHandover } from '../../handovers/TaskHandover';
+import { Linked } from './Linked';
 import { HouseNow } from '../../housenow/HouseNow';
 
 interface Props { task: Task | null; st: TasksState; can: Can; open: boolean; onClose: () => void; onDone: (text: string) => void; onStay: (text: string) => void; onReload: () => void; reportTick: number; onReport: (id: string) => void; onOpen: (id: string) => void }
@@ -96,9 +98,10 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone, onStay, onRe
           {alarm && <>{t.residentWaiting && talk}{result}</>}
           <TaskHandover t={t} now={st.now} onReload={onReload} onDone={onDone} />
           {t.address.houseId && isOpen(t) && can.in('tasks.view', t.serviceId) && <HouseNow key={`n${t.address.houseId}`} houseId={t.address.houseId} premise={t.address.premise} taskId={t.id} onOpen={onOpen} />}
+          <Linked t={t} st={st} onOpen={onOpen} />
           <Facts t={t} names={st.names} now={st.now} />
           {can('services.view') && can.task('tasks.assign', t) && <Standing key={`h${t.address.houseId}:${t.workTypeId}`} t={t} st={st} can={can} />}
-          {can.task('tasks.assign', t) && <><Complexity t={t} canEdit={can.task('tasks.resolve', t)} onDone={onReload} /><Offers t={t} now={st.now} /><Helper t={t} onDone={onReload} /></>}
+          {can.task('tasks.assign', t) && <><Complexity t={t} canEdit={can.task('tasks.resolve', t)} onDone={onReload} /><OfferNote key={`n${t.id}`} t={t} onDone={onReload} /><Offers t={t} now={st.now} /><Helper t={t} onDone={onReload} /></>}
           {!t.residentWaiting && talk}
           {f.residentReplies && can.task('tasks.assign', t) && <Reply key={t.id} t={t} onDone={onReload} />}
           {t.status !== 'done' && report}

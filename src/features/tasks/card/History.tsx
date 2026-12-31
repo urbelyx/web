@@ -25,7 +25,7 @@ const ACTION: Record<string, string> = {
   edit: 'Исправлено', resident_reply: 'Ответ жителю', resident_message: 'Сообщение жителя', resident_rated: 'Житель оценил работу',
   outage_check: 'Похожа на отключение, ждёт проверки', outage_off: 'Связь с отключением снята',
   outage_link: 'Связана с отключением, закрыта', outage_repair: 'Направлена на ремонт',
-  complexity: 'Поправлена сложность',
+  complexity: 'Поправлена сложность', offer_note: 'Изменены слова для работника',
   report_received: 'Пришёл отчёт работника', report_held: 'Отчёт сохранён, ждёт решения', report_confirmed: 'Работник подтвердил отчёт',
   report_other_work: 'Работник сделал другое', report_moved: 'Отчёт передан вместе с заявкой', report_opinion: 'Заключение по отчёту',
   report_taken: 'Отчёт взяли на разбор', report_accepted: 'Отчёт принят', report_rejected: 'Отчёт не принят', report_recheck: 'Назначена повторная проверка', report_replaced: 'Отчёт заменён исправленным',
@@ -52,6 +52,7 @@ function text(h: TaskHistoryItem, now: number): string {
   if (line) return line;
   if (h.action === 'wait') return `Отложена: ${waitText(h.reason, h.waitUntil)}`;
   if (h.action === 'wait_ended') return WAIT_ENDED[h.reason ?? ''] ?? 'Больше не ждёт';
+  if (h.action === 'split') return `Отделена вторая заявка${h.reason ? `: ${h.reason}` : ''}`;
   if (h.action === 'partner_work') return `Работу отдали: ${h.reason ?? 'другая организация'}`;
   if (h.action === 'partner_work_ended') return `Другая организация ${PARTNER_END[h.reason ?? ''] ?? 'больше не работает'}`;
   if (h.action === 'escalate') return h.level && UP[h.level] ? `Не взяли вовремя, ${UP[h.level]}` : ACTION.escalate!;
