@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Task } from '../../api/types';
 import { beep, canNotify, notifyState, popup } from '../../ui/alarm';
+import { brand } from '../../ui/brand';
 import { isEmergency, needsPerson } from './model';
 
 /** Что требует диспетчера, но не приходит сигналом (features/signals): нет дежурного, житель написал.
@@ -11,7 +12,7 @@ const wants = (t: Task) => !t.quiet && ((needsPerson(t) && !(t.hazard && isEmerg
 function show(fresh: Task[], onOpen: (id: string) => void) {
   const t = fresh[0]!;
   const body = fresh.length > 1 ? `Новых заявок: ${fresh.length}. Первая: ${t.address.text}` : `№${t.number}, ${t.address.text}`;
-  popup('Urbelyx: заявка ждёт диспетчера', body, 'urbelyx-new', () => onOpen(t.id));
+  popup(`${brand}: заявка ждёт диспетчера`, body, 'urbelyx-new', () => onOpen(t.id));
 }
 
 /** Сигнал о новых заявках, которые ждут человека. Первую загрузку не озвучиваем: это не новые. */

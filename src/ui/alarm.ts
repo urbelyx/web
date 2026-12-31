@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { brand } from './brand';
 
 let ctx: AudioContext | null = null;
 function audio(): AudioContext | null {
@@ -27,10 +28,10 @@ export function beep() {
 export const canNotify = () => typeof window !== 'undefined' && 'Notification' in window;
 export const notifyState = (): NotificationPermission | 'none' => (canNotify() ? Notification.permission : 'none');
 
-/** Уведомление браузера, пока панель свёрнута. */
+/** Уведомление браузера, пока панель свёрнута. Значок обязан быть png: svg браузеры в уведомлениях не рисуют. */
 export function popup(title: string, body: string, tag: string, onOpen: () => void) {
   if (notifyState() !== 'granted' || !document.hidden) return;
-  const n = new Notification(title, { body, tag, icon: '/favicon.svg' });
+  const n = new Notification(title, { body, tag, icon: '/brand/icon.png' });
   n.onclick = () => { window.focus(); onOpen(); n.close(); };
 }
 
@@ -39,7 +40,7 @@ const AGAIN_MS = 5 * 60_000;
 export function useDeaf(why: string | null, again: boolean) {
   useEffect(() => {
     if (!why) return;
-    const say = () => { beep(); popup('Urbelyx: сигналы не приходят', why, 'urbelyx-deaf', () => undefined); };
+    const say = () => { beep(); popup(`${brand}: сигналы не приходят`, why, 'urbelyx-deaf', () => undefined); };
     say();
     const id = again ? setInterval(say, AGAIN_MS) : undefined;
     return () => clearInterval(id);

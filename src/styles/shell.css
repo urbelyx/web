@@ -12,8 +12,11 @@ td,.card dd,.pager,.tabs i,.nav a em,.no{font-variant-numeric:tabular-nums}
 .pane{flex:1;min-width:0;min-height:100vh;display:flex;flex-direction:column}
 .deaf{position:sticky;bottom:0;z-index:20;padding:12px 24px;background:#a4262c;color:#fff;font-weight:600}
 .side{position:sticky;top:0px;height:100vh;width:232px;flex:none;display:flex;flex-direction:column;padding:14px 12px;background:#0b2545;color:#c9d6e3;overflow-y:auto;transition:width .15s ease-out}
-.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;padding:2px 8px 18px;color:#fff}
-.logo svg{width:26px;height:30px}
+/* Логотип сервера, название внутри рисунка. Шрифт и цвет — для подписи, если рисунок не открылся. */
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;padding:0 8px 14px;color:#fff}
+.logo img{display:block;height:36px;max-width:150px;object-fit:contain;object-position:left}
+.logo .mark{width:34px;height:34px}
+.app:not(.mini) .logo .mark,.app.mini .logo .full{display:none}
 .tog{margin-left:auto;width:30px;height:30px;border-radius:8px;border:0;background:transparent;color:#9fb3c8;display:grid;place-items:center}
 .tog:hover{background:#ffffff14;color:#fff}.tog:focus-visible{outline-color:#2ec4d0}
 .nav a{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:8px;text-decoration:none;margin-bottom:2px;font-weight:500;color:#c9d6e3}
@@ -25,7 +28,8 @@ td,.card dd,.pager,.tabs i,.nav a em,.no{font-variant-numeric:tabular-nums}
 .user b{display:block;font-weight:600;color:#fff}
 .ava{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none;background:#2ec4d0;color:#0b2545}
 .app.mini .side{width:84px;padding:14px 8px}
-.app.mini .logo{flex-direction:column;gap:12px;padding:2px 0 14px}
+.app.mini .logo{flex-direction:column;gap:12px;padding:0 0 12px}
+.app.mini .tog{margin:0}
 .app.mini .lb,.app.mini .user div{display:none}
 .app.mini .nav a{flex-direction:column;gap:3px;padding:8px 0;font-size:11px;line-height:1.2;text-align:center;position:relative}
 .app.mini .nav a .lb{display:block}

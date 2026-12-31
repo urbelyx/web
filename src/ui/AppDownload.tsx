@@ -1,7 +1,8 @@
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
+import { brand } from './brand';
 
-// Сайт, где сотрудники скачивают приложение Urbelyx для Android (тот же, что в старой панели).
+// Сайт, где сотрудники скачивают приложение для Android.
 export const APP_URL = 'https://edge.sky-guide.ru/';
 
 function useQr(text: string): string {
@@ -23,9 +24,9 @@ export function AppDownload() {
   };
   return (
     <div className="appdl">
-      {svg ? <img alt="QR-код страницы скачивания приложения Urbelyx" src={`data:image/svg+xml;utf8,${encodeURIComponent(svg)}`} width={112} height={112} /> : <span className="qr0" />}
+      {svg ? <img alt={`QR-код страницы скачивания приложения «${brand}»`} src={`data:image/svg+xml;utf8,${encodeURIComponent(svg)}`} width={112} height={112} /> : <span className="qr0" />}
       <div>
-        <b>Приложение Urbelyx для телефона</b>
+        <b>Приложение «{brand}» для телефона</b>
         <span>Наведите камеру телефона на квадрат или откройте ссылку на телефоне. Скачивайте приложение только отсюда.</span>
         <a href={APP_URL} target="_blank" rel="noreferrer">{APP_URL.replace(/^https:\/\/|\/$/g, '')}</a>
         <button type="button" className="lnk" onClick={() => void copy()}>Скопировать ссылку</button>

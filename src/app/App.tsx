@@ -6,6 +6,7 @@ import { Login } from '../features/auth/Login';
 import { SecondFactorGate } from '../features/auth/SecondFactorGate';
 import { useDeaf } from '../ui/alarm';
 import { APP_URL } from '../ui/AppDownload';
+import { brand } from '../ui/brand';
 import { Shell } from './Shell';
 
 export function App() {
@@ -27,7 +28,7 @@ export function App() {
     <>
       <div className="phone">
         <b>Панель работает на компьютере</b>
-        На телефоне заявки — в приложении Urbelyx.
+        На телефоне заявки — в приложении «{brand}».
         <a className="btn main" href={APP_URL} target="_blank" rel="noreferrer">Скачать приложение</a>
       </div>
       {!session && <Login ended={ended} onDone={enter} />}

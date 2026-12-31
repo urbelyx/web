@@ -3,6 +3,7 @@ import { api } from '../../api/client';
 import { errorText } from '../../api/errors';
 import { codeOf } from '../../api/secondFactor';
 import type { Stored } from '../../api/session';
+import { brand } from '../../ui/brand';
 
 export interface Challenge { challenge: string; number: string; expiresAt: string; methods: ('app' | 'code')[] }
 const isSession = (x: unknown): x is Stored => !!x && typeof x === 'object' && 'token' in x;
@@ -24,7 +25,7 @@ function useCountdown(until: string, onEnd: () => void): number {
 }
 
 // Подтверждение входа: число крупно, телефон спрашивает «Это вы? Нажмите 47». Панель спрашивает ядро раз в 2,5 секунды.
-// Запасной путь — 6 цифр из приложения Urbelyx (или из приложения кодов, если человек его настроил).
+// Запасной путь — 6 цифр из приложения сотрудника (или из приложения кодов, если человек его настроил).
 export function Confirm({ c, onDone, onBack }: { c: Challenge; onDone: (s: Stored) => void; onBack: (msg: string) => void }) {
   const [code, setCode] = useState('');
   const [msg, setMsg] = useState('');
@@ -56,12 +57,12 @@ export function Confirm({ c, onDone, onBack }: { c: Challenge; onDone: (s: Store
     <>
       {c.methods.includes('app') && <>
         <p className="big1">Подтвердите вход на телефоне</p>
-        <p>Откройте приложение Urbelyx. Там появится вопрос «Это вы входите в панель?». Нажмите число:</p>
+        <p>Откройте приложение «{brand}». Там появится вопрос «Это вы входите в панель?». Нажмите число:</p>
         <div className="num" aria-label={`Число для подтверждения: ${c.number}`}>{c.number}</div>
         <p className="dim">Ждём ответа с телефона… осталось {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</p>
       </>}
       {c.methods.includes('code') && <>
-        <label>{c.methods.includes('app') ? 'Телефон без интернета? Введите 6 цифр из приложения Urbelyx' : 'Введите 6 цифр из приложения'}
+        <label>{c.methods.includes('app') ? `Телефон без интернета? Введите 6 цифр из приложения «${brand}»` : 'Введите 6 цифр из приложения'}
           <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} /></label>
         <button type="button" className="btn main" disabled={code.length !== 6 || busy} onClick={() => void send()}>Войти с кодом</button>
       </>}

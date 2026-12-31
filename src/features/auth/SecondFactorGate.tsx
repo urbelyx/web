@@ -10,7 +10,7 @@ export function SecondFactorGate({ session, onDone, onSignOut }: { session: Stor
   return (
     <div className="login">
       <div className="form wide2">
-        <div className="logo"><Logo />Urbelyx</div>
+        <div className="logo"><Logo on="light" /></div>
         <h1>Защитите вход кодом с телефона</h1>
         <p>Для вашей должности при входе нужен ещё код с телефона: так чужой не войдёт, даже если узнает пароль. Настроить нужно один раз, это займёт пару минут.</p>
         <SetupSecondFactor onDone={done} />

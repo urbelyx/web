@@ -3,6 +3,7 @@ import { signals, type Signal } from '../../api/signals';
 import { useLoad } from '../../app/useLoad';
 import { usePulse } from '../../app/usePulse';
 import { beep, popup, useWakeSound } from '../../ui/alarm';
+import { brand } from '../../ui/brand';
 import { alertKey, kindText } from './texts';
 
 const POLL_MS = 10_000;
@@ -12,7 +13,7 @@ const MISSES = 6;
 function show(fresh: Signal[], onOpen: (s: Signal) => void) {
   const s = fresh[0]!;
   const what = [s.taskNumber ? `№${s.taskNumber}` : '', s.addressText ?? s.title].filter(Boolean).join(', ');
-  popup(`Urbelyx: ${kindText(s).toLowerCase()}`, fresh.length > 1 ? `Сигналов: ${fresh.length}. Первый: ${what}` : what, 'urbelyx-signal', () => onOpen(s));
+  popup(`${brand}: ${kindText(s).toLowerCase()}`, fresh.length > 1 ? `Сигналов: ${fresh.length}. Первый: ${what}` : what, 'urbelyx-signal', () => onOpen(s));
 }
 
 /**

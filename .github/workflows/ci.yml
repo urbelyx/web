@@ -102,3 +102,17 @@ jobs:
         run: docker build -t urbelyx/web:ci .
       - name: Настройка caddy верна
         run: docker run --rm urbelyx/web:ci caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      # Как в compose: только чтение, название и папка рисунков снаружи (infra, BRAND_NAME и BRAND_DIR).
+      - name: Название и рисунки берутся из настройки сервера
+        run: |
+          mkdir -p "$RUNNER_TEMP/brand" && echo '<svg xmlns="http://www.w3.org/2000/svg"/>' > "$RUNNER_TEMP/brand/logo-dark.svg"
+          docker run -d --name named --read-only --tmpfs /tmp -p 8091:8080 -e BRAND_NAME='Ядро <1>' -v "$RUNNER_TEMP/brand:/own/brand:ro" urbelyx/web:ci
+          docker run -d --name plain --read-only --tmpfs /tmp -p 8092:8080 -v /dev/null:/own/brand:ro urbelyx/web:ci
+          curl -fs --retry 10 --retry-all-errors --retry-delay 1 http://127.0.0.1:8091/ | tee named.html
+          grep -qF '<title>Ядро &lt;1&gt;</title>' named.html
+          curl -fs http://127.0.0.1:8091/brand/logo-dark.svg | cmp - "$RUNNER_TEMP/brand/logo-dark.svg"
+          curl -fs http://127.0.0.1:8091/brand/logo-light.svg | cmp - public/brand/logo-light.svg
+          curl -fs --retry 10 --retry-all-errors --retry-delay 1 http://127.0.0.1:8092/ | grep -qF '<title>Urbelyx</title>'
+          curl -fs http://127.0.0.1:8092/brand/logo-dark.svg | cmp - public/brand/logo-dark.svg
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8092/api/integration/units)
+          [ "$code" = 404 ] || { echo "Запрос агента через панель вернул $code, ждали 404"; exit 1; }
