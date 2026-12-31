@@ -50,7 +50,7 @@ export const houses = {
   setLinks: (items: { houseId: string; serviceId: string }[]) => done(api.PUT('/houses/services', { body: { items } })),
 };
 
-export type NewTask = { title: string; workTypeId: string; description?: string; applicantPhone?: string; serviceId?: string;
+export type NewTask = { title: string; workTypeId: string; description?: string; offerNote?: string; applicantPhone?: string; serviceId?: string;
   address: { text: string; houseId?: string | null; premise?: string | null; entrance?: string | null } };
 
 /** Ответа ядра нет: обрыв связи или вместо ядра ответил шлюз. Заявка при этом могла уже появиться. */

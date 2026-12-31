@@ -25,7 +25,7 @@ const ACTION: Record<string, string> = {
   edit: 'Исправлено', resident_reply: 'Ответ жителю', resident_message: 'Сообщение жителя', resident_rated: 'Житель оценил работу',
   outage_check: 'Похожа на отключение, ждёт проверки', outage_off: 'Связь с отключением снята',
   outage_link: 'Связана с отключением, закрыта', outage_repair: 'Направлена на ремонт',
-  complexity: 'Поправлена сложность',
+  complexity: 'Поправлена сложность', offer_note: 'Изменены слова для работника',
   report_received: 'Пришёл отчёт работника', report_held: 'Отчёт сохранён, ждёт решения', report_confirmed: 'Работник подтвердил отчёт',
   report_other_work: 'Работник сделал другое', report_moved: 'Отчёт передан вместе с заявкой', report_opinion: 'Заключение по отчёту',
   report_taken: 'Отчёт взяли на разбор', report_accepted: 'Отчёт принят', report_rejected: 'Отчёт не принят', report_recheck: 'Назначена повторная проверка', report_replaced: 'Отчёт заменён исправленным',

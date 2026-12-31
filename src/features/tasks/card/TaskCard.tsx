@@ -13,6 +13,7 @@ import { History } from './History';
 import { Helper } from './Helper';
 import { Notes } from './Notes';
 import { Complexity, Offers } from './Offers';
+import { OfferNote } from './OfferNote';
 import { Reply } from './Reply';
 import { Talk } from './Talk';
 import { useFeatures } from '../../../app/features';
@@ -84,7 +85,7 @@ export function TaskCard({ task: t, st, can, open, onClose, onDone, onReload, re
           <Linked t={t} st={st} onOpen={onOpen} />
           <Facts t={t} names={st.names} now={st.now} />
           {can('services.view') && can.task('tasks.assign', t) && <Standing key={`h${t.address.houseId}:${t.workTypeId}`} t={t} st={st} can={can} />}
-          {can.task('tasks.assign', t) && <><Complexity t={t} canEdit={can.task('tasks.resolve', t)} onDone={onReload} /><Offers t={t} now={st.now} /><Helper t={t} onDone={onReload} /></>}
+          {can.task('tasks.assign', t) && <><Complexity t={t} canEdit={can.task('tasks.resolve', t)} onDone={onReload} /><OfferNote key={`n${t.id}`} t={t} onDone={onReload} /><Offers t={t} now={st.now} /><Helper t={t} onDone={onReload} /></>}
           <Talk t={t} now={st.now} at={st.tasks.at} canAct={can.task('tasks.assign', t)} onDone={onReload} />
           {f.residentReplies && can.task('tasks.assign', t) && <Reply key={t.id} t={t} onDone={onReload} />}
           {t.status !== 'done' && report}
