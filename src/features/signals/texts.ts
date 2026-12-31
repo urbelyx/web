@@ -8,8 +8,17 @@ export const KIND: Record<SignalKind, string> = {
 export const kindText = (s: Pick<Signal, 'kind' | 'confirmed'>) => (s.kind === 'emergency' && s.confirmed ? 'Авария подтверждена' : KIND[s.kind]);
 export const kindClass = (k: SignalKind) => (k === 'emergency' ? 'b-emg' : k === 'overdue' || k === 'not_taken' || k === 'unclassified' || k === 'not_accepted' ? 'b-need' : 'b-new');
 
-/** Сигнал о приёмке: «Принять сигнал» здесь читают как «принять работу», а кнопка только говорит «этим занимаюсь». */
-export const aboutAcceptance = (k: SignalKind) => k === 'review' || k === 'report_review';
+const aboutAcceptance = (k: SignalKind) => k === 'review' || k === 'report_review';
+
+interface Words { button: string; done: string; who: string; nobody: string }
+/** Кнопка сигнала «этим занимаюсь», ответ на неё и кто занялся. «Принять» у сдачи читают как «принять работу»,
+ *  у просьбы другой службы — как «забрать заявку»: её забирает только «Взять в службу» в передаче. */
+export function acceptWords(k: SignalKind): Words {
+  if (aboutAcceptance(k)) return { button: 'Вижу, проверю', done: 'Отмечено: вы проверите', who: 'Проверит', nobody: 'Ещё никто не проверяет' };
+  if (k === 'transfer_request') return { button: 'Вижу, отвечу', done: 'Отмечено: вы ответите. Заявка пока у прежней службы', who: 'Ответит', nobody: 'Ещё никто не отвечает' };
+  if (k === 'transfer_dispute') return { button: 'Вижу, решу', done: 'Отмечено: вы решите, чья заявка', who: 'Решит', nobody: 'Ещё никто не решает' };
+  return { button: k === 'unclassified' ? 'Взять на разбор' : 'Принять сигнал', done: 'Сигнал принят', who: 'Принял', nobody: 'Никто не принял' };
+}
 
 export const TARGET: Record<SignalTarget, string> = {
   duty_dispatcher: 'дежурный диспетчер', all_dispatchers: 'все доступные диспетчеры', service_lead: 'ответственный службы', chief: 'начальник службы',
