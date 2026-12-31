@@ -65,3 +65,16 @@ test('без прав на деньги жителей: «есть» и меся
   await expect(page.getByText('6 сч.')).toBeVisible();
   await expect(page.getByText('₽')).toHaveCount(0);
 });
+
+test('сумма скрыта, просрочки нет: панель не утверждает, что долга нет', async ({ page }) => {
+  await mockAdmin(page, ['self.view', 'accounts.view']);
+  await page.route(/\/api\/accounts/, (route) => {
+    const one = new URL(route.request().url()).pathname.endsWith('/a1');
+    return route.fulfill({ json: one ? { ...CARD, debt: null, receipt: null, payments: [], hidden: ['debt', 'charges', 'payments', 'receipts'] }
+      : { total: 1, items: [{ id: 'a1', number: '900001', houseId: 'h1', address: 'ул. Учебная, 1', premise: '7', active: true }] } });
+  });
+  await page.goto('/#/accounts');
+  await page.getByLabel('Найти лицевой счёт').fill('900001');
+  await page.getByText('ул. Учебная, 1, кв. 7').click();
+  await expect(page.getByText('просроченных месяцев нет')).toBeVisible();
+});
