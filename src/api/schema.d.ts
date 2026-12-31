@@ -406,6 +406,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Новые заявки без вида работ — помощнику, чтобы он предложил вид (только учётка помощника)
+         * @description Обезличенные слова новых заявок за сутки, у которых вид работ не указан и подсказки ещё не было. По возрастанию номера, после `after`:
+         *     прочитанное помощник помнит сам и передаёт `next` в следующем запросе. Текст, из которого личное не убрать, не отдаётся.
+         *     Галочка организации aiSuggestions выключена — пустые списки, наружу не уходит ничего.
+         */
+        get: operations["listTasksForAssistant"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ai/suggestions/{suggestionId}/decision": {
         parameters: {
             query?: never;
@@ -4573,6 +4595,19 @@ export interface components {
             /** @description false — такая подсказка уже была (в том числе отклонённая) или вид работ уже такой */
             created: boolean;
             id?: components["schemas"]["Id"];
+        };
+        AiTaskList: {
+            items: {
+                taskId: components["schemas"]["Id"];
+                /** @description Слова заявки без телефонов, адресов и имён */
+                text: string;
+            }[];
+            workTypes: {
+                id: components["schemas"]["Id"];
+                title: string;
+            }[];
+            /** @description Номер последней просмотренной заявки, для `after` */
+            next: number;
         };
         AiSuggestionDecision: {
             /** @enum {string} */
@@ -9098,6 +9133,32 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listTasksForAssistant: {
+        parameters: {
+            query?: {
+                after?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Заявки и виды работ, из которых выбирать */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiTaskList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             default: components["responses"]["Error"];
         };
     };
