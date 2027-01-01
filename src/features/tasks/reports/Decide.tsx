@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { unsure } from '../../../api/errors';
 import { reports, type CurrentWork, type TaskReport } from '../../../api/reports';
 import { useRun } from '../actions/useRun';
 import { Recheck } from './Recheck';
@@ -46,7 +47,7 @@ export function Decide({ r, onDone, onStale }: Props) {
   const go = (fn: (key: string) => Promise<unknown>, text: string) => q.run(async (key) => {
     try { await fn(key); } catch (e) {
       // Отчёт или заявку успели изменить: показываем свежее, решение человек принимает заново.
-      if (!(e instanceof TypeError)) onStale();
+      if (!unsure(e)) onStale();
       throw e;
     }
   }, () => { setMode(null); onDone(text); });

@@ -8,7 +8,7 @@ export async function tasksForPeriod(from: Date, to: Date, serviceId?: string, o
   const items: Task[] = [];
   let cursor: string | undefined;
   for (let i = 0; i < PAGES; i++) {
-    const r = await api.GET('/tasks', { params: { query: { from: from.toISOString(), to: to.toISOString(), serviceId, limit: 200, cursor } } });
+    const r = await api.GET('/tasks', { params: { query: { from: from.toISOString(), to: to.toISOString(), serviceId, limit: 200, cursor, total: false } } });
     if (r.error !== undefined || !r.data) throw r.error ?? new Error('empty');
     items.push(...r.data.items);
     onPage?.(items.length);
