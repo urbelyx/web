@@ -56,7 +56,7 @@ export const signals = {
     const out: Task[] = [];
     let cursor: string | undefined;
     do {
-      const page = take(await api.GET('/tasks', { params: { query: { houseId, status: ['new', 'assigned', 'in_progress', 'done'], limit: 200, cursor } } }));
+      const page = take(await api.GET('/tasks', { params: { query: { houseId, status: ['new', 'assigned', 'in_progress', 'done'], limit: 200, cursor, total: false } } }));
       out.push(...page.items);
       cursor = page.nextCursor ?? undefined;
     } while (cursor && out.length < 1000);

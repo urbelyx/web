@@ -43,7 +43,7 @@ export const outages = {
     take(api.POST('/outages/{outageId}/restore', { ...at(o), body: { ...body, expectedVersion: o.version } })),
   cancel: (o: Outage, reason: string) => take(api.POST('/outages/{outageId}/cancel', { ...at(o), body: { reason, expectedVersion: o.version } })),
   /** Обращения, которые ждут решения: относятся ли они к этому отключению. */
-  waiting: (id: string) => take(api.GET('/tasks', { params: { query: { outageId: id, outageLink: 'check', limit: 200 } } })),
+  waiting: (id: string) => take(api.GET('/tasks', { params: { query: { outageId: id, outageLink: 'check', limit: 200, total: false } } })),
   /** Подтвердить связь сразу нескольких. Каждое остаётся отдельным; что не подошло — с причиной. note — для одного, если связь неоднозначна; version — какой сотрудник видел заявку. */
   link: async (id: string, taskIds: string[], seen?: { note?: string; version: number }) =>
     (await take(api.POST('/outages/{outageId}/tasks', { params: { path: { outageId: id } }, body: { taskIds, ...(seen ? { note: seen.note, expectedVersion: seen.version } : {}) } }))).items,

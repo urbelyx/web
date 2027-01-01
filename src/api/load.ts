@@ -11,12 +11,12 @@ const OPEN: TaskStatus[] = ['new', 'assigned', 'in_progress', 'done'];
 const FINISHED: TaskStatus[] = ['closed', 'cancelled'];
 const MAX_PAGES = 10;
 
-// «Тихие» заявки из прошлого ядро само не отдаёт (quiet=false по умолчанию).
+// «Тихие» заявки из прошлого ядро само не отдаёт (quiet=false по умолчанию). Общее число списку не нужно: ядро его не считает (total=false).
 async function tasksByStatus(status: TaskStatus[], pages: number, q?: string): Promise<Task[]> {
   const out: Task[] = [];
   let cursor: string | undefined;
   for (let i = 0; i < pages; i++) {
-    const page = take(await api.GET('/tasks', { params: { query: { status, limit: 200, cursor, q } } }));
+    const page = take(await api.GET('/tasks', { params: { query: { status, limit: 200, cursor, q, total: false } } }));
     out.push(...page.items);
     if (!page.nextCursor) break;
     cursor = page.nextCursor;
@@ -26,7 +26,7 @@ async function tasksByStatus(status: TaskStatus[], pages: number, q?: string): P
 
 // Открытые заявки целиком, последние 200 закрытых и отменённых и все, где житель ждёт ответа (в том числе давно закрытые).
 export async function loadTasks(): Promise<Task[]> {
-  const waiting = api.GET('/tasks', { params: { query: { residentWaiting: true, limit: 200 } } }).then((r) => take(r).items);
+  const waiting = api.GET('/tasks', { params: { query: { residentWaiting: true, limit: 200, total: false } } }).then((r) => take(r).items);
   const [open, finished, wrote] = await Promise.all([tasksByStatus(OPEN, MAX_PAGES), tasksByStatus(FINISHED, 1), waiting]);
   const seen = new Set([...open, ...finished].map((t) => t.id));
   return [...open, ...finished, ...wrote.filter((t) => !seen.has(t.id))];

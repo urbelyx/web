@@ -5,6 +5,8 @@ import type { ApiError } from './types';
 const BY_CODE: Record<string, string> = {
   forbidden: 'У вас нет права на это действие. Если вы кого-то замещали, срок мог закончиться.',
   no_answer: 'Сервер не ответил. Заявка могла уже появиться. Нажмите «Повторить»: вторая не появится.',
+  not_passed: 'Сервер не принял запрос. Попробуйте ещё раз.',
+  idempotency_key_reused: 'Первая отправка уже записана. Посмотрите, что получилось, и только потом повторяйте.',
   already_accepted: 'Сигнал уже принял другой сотрудник.',
   signal_ended: 'Сигнал уже закончился: причина исчезла.',
   danger_ended: 'Эта опасность уже закончилась. Посмотрите карточку заново.',
@@ -58,6 +60,17 @@ const BY_CODE: Record<string, string> = {
   too_many_requests: 'Слишком много запросов подряд. Подождите минуту и повторите.',
 };
 
+const codeOf = (e: unknown) => (e && typeof e === 'object' && 'code' in e && typeof e.code === 'string' ? e.code : '');
+/** Отказы до самого действия: они ничего не говорят о том, дошла ли прошлая отправка. */
+const NOT_ABOUT_ACTION = ['unauthorized', 'too_many_requests', 'second_factor_required', 'second_factor_setup_required', 'internal', 'not_passed'];
+/** Ответа нет или база отказала посреди действия (busy). */
+const UNKNOWN = ['', 'no_answer', 'busy'];
+/** Записалось ли действие, неизвестно: повторять его надо с тем же ключом. before — так было уже в прошлый раз. */
+export const unsure = (e: unknown, before = false): boolean => {
+  const code = codeOf(e);
+  return UNKNOWN.includes(code) || (before && NOT_ABOUT_ACTION.includes(code));
+};
+
 /** Отказ слов об опасности не отменяет: ядро их сохранило и позвало людей. Свой текст вместо текста ядра обязан это повторить. */
 const HEARD = 'Слова об опасности сохранены в заявке, сигнал об аварии отправлен.';
 
@@ -65,7 +78,7 @@ export function errorText(e: unknown, fallback = 'Не получилось. П�
   if (e && typeof e === 'object' && 'code' in e) {
     const err = e as ApiError;
     const known = BY_CODE[err.code];
-    if ((err.code === 'stale_version' || err.message === 'Нет права на действие') && known) return err.dangerHeard ? `${known} ${HEARD}` : known;
+    if ((err.code === 'stale_version' || err.code === 'idempotency_key_reused' || err.message === 'Нет права на действие') && known) return err.dangerHeard ? `${known} ${HEARD}` : known;
     if (err.message && /[а-яё]/i.test(err.message) && !/[a-z]{3,} [a-z]{3,}/.test(err.message)) return err.message;
     return known ?? fallback;
   }

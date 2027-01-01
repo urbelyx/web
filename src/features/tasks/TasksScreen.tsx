@@ -141,7 +141,7 @@ export function TasksScreen({ can, first = null, onNeed }: { can: Can; first?: s
             {st.searching ? <div className="found">Поиск по всем заявкам: найдено {st.list.length}{st.list.length === 200 ? ' (показаны первые 200)' : ''}. <button className="lnk" onClick={() => st.setQ('')}>Очистить</button></div> : <Tabs st={st} />}
             {st.searchFailed && <div className="err" role="status"><span>Поиск по всем заявкам сейчас не отвечает. Показаны совпадения среди заявок на экране.</span></div>}
             <Filters st={st} can={can} />
-            {picks.ids.size > 0 && <Mass st={st} can={can} picked={st.pool.filter((t) => picks.ids.has(t.id))} onClear={picks.clear} onDone={(text) => { toast.say(text); void st.tasks.reload(); }} />}
+            {picks.ids.size > 0 && <Mass st={st} can={can} picked={st.pool.filter((t) => picks.ids.has(t.id))} onDrop={(ids) => picks.set(ids, false)} onClear={picks.clear} onDone={(text) => { toast.say(text); void st.tasks.reload(); }} />}
             {accepting && !st.tasks.error ? <DoneTable st={st} can={can} selId={sel?.id ?? null} onPick={choose} /> : <TaskTable st={st} selId={sel?.id ?? null} onPick={choose} picks={can('tasks.assign') ? picks : undefined} />}
           </div>
           {st.quiet > 0 && <p className="quiet">Старые заявки из СТЭК до запуска разбора ({st.quiet}) в списках не показаны.</p>}
