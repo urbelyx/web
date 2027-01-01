@@ -1,4 +1,5 @@
 import { api } from './client';
+import { unsure } from './errors';
 import type { DutyShift, Person, Service, Task, WorkType } from './types';
 
 // Запросы разделов «Сотрудники», «Календарь», «Службы и сроки». Ошибку ядра пробрасываем как есть.
@@ -53,11 +54,8 @@ export const houses = {
 export type NewTask = { title: string; workTypeId: string; description?: string; offerNote?: string; applicantPhone?: string; serviceId?: string;
   address: { text: string; houseId?: string | null; premise?: string | null; entrance?: string | null } };
 
-/** Ответа ядра нет: обрыв связи или вместо ядра ответил шлюз. Заявка при этом могла уже появиться. */
-const NO_ANSWER = { code: 'no_answer' };
 export async function createTask(body: NewTask, key: string): Promise<Task> {
-  const r = await api.POST('/tasks', { params: { header: { 'Idempotency-Key': key } }, body }).catch(() => { throw NO_ANSWER; });
-  const code = (r.error as { code?: unknown } | undefined)?.code;
-  if (r.response.status >= 500 && typeof code !== 'string') throw NO_ANSWER;
-  return take(r);
+  // Ответа ядра нет, а заявка могла уже появиться: свои слова вместо общих (errors.ts).
+  return take(await api.POST('/tasks', { params: { header: { 'Idempotency-Key': key } }, body })
+    .catch((e: unknown) => { throw unsure(e) ? { code: 'no_answer' } : e; }));
 }

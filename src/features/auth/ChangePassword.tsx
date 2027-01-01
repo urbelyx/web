@@ -14,7 +14,7 @@ export function ChangePassword({ session, onDone }: { session: Stored; onDone: (
     e.preventDefault();
     if (next !== again) return setMsg('Новый пароль и повтор не совпадают.');
     if (next.length < 8) return setMsg('Новый пароль — не короче 8 знаков.');
-    const r = await api.POST('/auth/password', { body: { currentPassword: current, newPassword: next } });
+    const r = await api.POST('/auth/password', { body: { currentPassword: current, newPassword: next } }).catch((err: unknown) => ({ error: err }));
     if (r.error) return setMsg(errorText(r.error, 'Текущий пароль неверный.'));
     const s = { ...session, mustChangePassword: false };
     saveSession(s);

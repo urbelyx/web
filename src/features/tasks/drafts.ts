@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { createTask, type HouseRef, type NewTask } from '../../api/admin';
-import { errorText } from '../../api/errors';
+import { errorText, unsure } from '../../api/errors';
 import type { Task } from '../../api/types';
 import { unparsed, type UnparsedMessage } from '../../api/unparsed';
 
@@ -77,11 +77,6 @@ async function linkMessage(messageId: string, t: Task): Promise<string> {
   });
   return linked ? `Заявка №${t.number} создана, жителю отправлен номер` : `Заявка №${t.number} создана. Сообщение к этому времени уже закрыли: проверьте, нет ли второй заявки`;
 }
-
-/** Отказы до самой заявки: они ничего не говорят о том, дошла ли прошлая отправка. */
-const NOT_ABOUT_TASK = ['unauthorized', 'too_many_requests', 'second_factor_required', 'second_factor_setup_required', 'internal'];
-const codeOf = (e: unknown) => (e && typeof e === 'object' && 'code' in e ? String(e.code) : '');
-const unsure = (e: unknown, before: boolean) => codeOf(e) === 'no_answer' || (before && NOT_ABOUT_TASK.includes(codeOf(e)));
 
 /**
  * Создать заявку по черновику. Черновик стирается только после ответа ядра. null — не вышло, причина в черновике.

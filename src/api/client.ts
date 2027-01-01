@@ -1,9 +1,11 @@
 import createClient, { type Middleware } from 'openapi-fetch';
 import type { paths } from './schema';
+import { send } from './send';
 import { loadSession, saveSession } from './session';
 
 // Все запросы идут на тот же адрес, что и панель: /api/* передаётся ядру.
-export const api = createClient<paths>({ baseUrl: '/api' });
+// Нет ответа ядра — запрос кончается ошибкой, а не пустым «успехом» (send.ts).
+export const api = createClient<paths>({ baseUrl: '/api', fetch: send });
 
 let onSignedOut: () => void = () => {};
 export function whenSignedOut(fn: () => void): void {
