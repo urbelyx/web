@@ -5,7 +5,7 @@ import type { Can } from '../../app/rights';
 import { useLoad } from '../../app/useLoad';
 import { Toast, useToast } from '../../ui/Toast';
 import { useSettled } from '../../ui/useSettled';
-import { plural, when } from '../tasks/format';
+import { plural, since } from '../tasks/format';
 import { Buttons } from './Buttons';
 import { Digest } from './Digest';
 import { buttonsOf, kindClass, kindText, sortSignals } from './texts';
@@ -24,7 +24,7 @@ function Row({ s, now, onOpen, onDone, onStale }: { s: Signal; now: number; onOp
   const [full, setFull] = useState(false);
   return (
     <tr className={`sig ${s.kind === 'emergency' && s.state !== 'ended' ? 'emg' : ''}`}>
-      <td style={{ width: 190 }}><span className={`badge ${kindClass(s.kind)}`}>{kindText(s)}</span><small>с {when(s.openedAt, now)}</small></td>
+      <td style={{ width: 190 }}><span className={`badge ${kindClass(s.kind)}`}>{kindText(s)}</span><small>{since(s.openedAt, now)}</small></td>
       <td>
         {s.taskId && s.addressText ? <button className="lnk open" onClick={() => onOpen(s.taskId!)}>{s.addressText}</button> : <b>{s.title}</b>}
         <small>{[s.taskNumber ? `№${s.taskNumber}` : '', s.addressText ? s.title : '', s.serviceName, s.reports > 1 ? `${s.reports} ${plural(s.reports, 'обращение', 'обращения', 'обращений')}` : ''].filter(Boolean).join(' · ')}</small>

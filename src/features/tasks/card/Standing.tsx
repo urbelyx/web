@@ -6,7 +6,7 @@ import type { Can } from '../../../app/rights';
 import { useLoad } from '../../../app/useLoad';
 import { hasOthers, RecordLines } from '../../houses/Records';
 import { useRun } from '../actions/useRun';
-import { when } from '../format';
+import { since, when } from '../format';
 import type { TasksState } from '../useTasks';
 
 const whose = (s: HouseStanding) => (s.kind === 'own' ? 'наш' : s.kind === 'foreign' ? (s.partner?.title ?? 'другой организации, какой именно, неизвестно') : 'неясно, решает диспетчер');
@@ -41,7 +41,7 @@ function History({ s, now }: { s: HouseStanding; now: number }) {
   if (!s.history.length) return null;
   return (
     <details><summary>Прежние решения: {s.history.length}</summary>
-      {s.history.map((h) => <div key={h.id}>{h.kind === 'own' ? 'наш' : h.partnerTitle}, с {when(h.validFrom, now)}{h.validTo ? ` по ${when(h.validTo, now)}` : ''}. {h.basis}{h.createdByName ? ` · ${h.createdByName}` : ''}</div>)}
+      {s.history.map((h) => <div key={h.id}>{h.kind === 'own' ? 'наш' : h.partnerTitle}, {since(h.validFrom, now)}{h.validTo ? ` по ${when(h.validTo, now)}` : ''}. {h.basis}{h.createdByName ? ` · ${h.createdByName}` : ''}</div>)}
     </details>
   );
 }

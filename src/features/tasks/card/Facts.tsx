@@ -1,6 +1,6 @@
 import { rub2 } from '../../../api/accounts';
 import type { Task } from '../../../api/types';
-import { duration, when } from '../format';
+import { atTime, duration, since, when } from '../format';
 import { clarification, described, isActive, minutesLeft, OTHER_UNIT, RESOLUTION, sentBack, SOURCE, UP, type Names } from '../model';
 import { waitLine } from '../wait';
 
@@ -30,13 +30,13 @@ export function Facts({ t, names, now }: { t: Task; names: Names; now: number })
       <dt>Срок</dt>
       <dd>
         {!isActive(t) ? when(t.dueAt, now) : m < 0 ? <span className="t-late">просрочена на {duration(m)}</span> : `осталось ${duration(m)}`}
-        {t.escalationLevel > 0 && isActive(t) && <><br /><span className="dim">{UP[t.escalationLevel]}{t.escalatedAt ? ` в ${when(t.escalatedAt, now)}` : ''}</span></>}
+        {t.escalationLevel > 0 && isActive(t) && <><br /><span className="dim">{UP[t.escalationLevel]}{t.escalatedAt ? ` ${atTime(t.escalatedAt, now)}` : ''}</span></>}
         {ext && <><br /><span className="dim">в СТЭК: {ext}</span></>}
       </dd>
-      {t.wait && <><dt>Ожидание</dt><dd>{waitLine(t)}{t.wait.note && `: ${t.wait.note}`}<br /><span className="dim">с {when(t.wait.since, now)}, {t.wait.by.name}</span></dd></>}
+      {t.wait && <><dt>Ожидание</dt><dd>{waitLine(t)}{t.wait.note && `: ${t.wait.note}`}<br /><span className="dim">{since(t.wait.since, now)}, {t.wait.by.name}</span></dd></>}
       {/* Сумму ядро отдаёт только тому, у кого право на долги; остальным хватает строки «Есть долг» в описании. */}
       {t.fieldWork?.debt != null && t.fieldWork.debt > 0 && <><dt>Долг при выдаче</dt><dd>{rub2(t.fieldWork.debt)}, месяцев: {t.fieldWork.months}</dd></>}
-      {t.partnerWork && <><dt>Работу делает</dt><dd>{t.partnerWork.partnerTitle}{t.partnerWork.note && `: ${t.partnerWork.note}`}<br /><span className="dim">с {when(t.partnerWork.at, now)}, принял: {t.partnerWork.acceptedBy}</span></dd></>}
+      {t.partnerWork && <><dt>Работу делает</dt><dd>{t.partnerWork.partnerTitle}{t.partnerWork.note && `: ${t.partnerWork.note}`}<br /><span className="dim">{since(t.partnerWork.at, now)}, принял: {t.partnerWork.acceptedBy}</span></dd></>}
       {t.resolution && t.resolution !== 'outage' && <><dt>Без выезда</dt><dd>{RESOLUTION[t.resolution] ?? 'другой результат'}{t.referral && <Given h={t.referral} now={now} />}</dd></>}
       {t.externalRoute && <><dt>В СТЭК передали</dt><dd>{t.externalRoute}</dd></>}
       {t.cancelReason && t.status === 'cancelled' && <><dt>Почему отменена</dt><dd>{t.cancelReason}</dd></>}

@@ -1,12 +1,12 @@
 import type { Signal } from '../../api/signals';
-import { when } from '../tasks/format';
+import { atTime, when } from '../tasks/format';
 import { acceptWords, dangerText, TARGET } from './texts';
 
 /** Кто принял и кому сообщили. «Ушло на телефон» — это ещё не «принял». */
 export function State({ s, now }: { s: Signal; now: number }) {
-  if (s.acceptedBy) return <><b>{acceptWords(s.kind).who}: {s.acceptedBy.name}</b><small>{s.acceptedAt ? when(s.acceptedAt, now) : ''}{s.nextAt && s.state === 'accepted' ? `, проверка в ${when(s.nextAt, now)}` : ''}</small></>;
+  if (s.acceptedBy) return <><b>{acceptWords(s.kind).who}: {s.acceptedBy.name}</b><small>{s.acceptedAt ? when(s.acceptedAt, now) : ''}{s.nextAt && s.state === 'accepted' ? `, проверка ${atTime(s.nextAt, now)}` : ''}</small></>;
   if (s.state === 'ended') return <><b>Никто не принимал</b><small>закончился {s.endedAt ? when(s.endedAt, now) : ''}</small></>;
-  return <><b className="need">{s.handover ? 'Передан, ждёт нового' : acceptWords(s.kind).nobody}</b><small>{s.nextAt ? `повторится или пойдёт выше в ${when(s.nextAt, now)}` : ''}</small></>;
+  return <><b className="need">{s.handover ? 'Передан, ждёт нового' : acceptWords(s.kind).nobody}</b><small>{s.nextAt ? `повторится или пойдёт выше ${atTime(s.nextAt, now)}` : ''}</small></>;
 }
 
 export function Warnings({ s }: { s: Signal }) {

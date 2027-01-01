@@ -20,6 +20,12 @@ export function when(iso: string, now: number): string {
   return `${two(d.getDate())}.${two(d.getMonth() + 1)} ${t}`;
 }
 
+/** «в 14:20», «вчера в 14:20» или «18.12 в 14:20». */
+export function atTime(iso: string, now: number): string {
+  const [time, day] = when(iso, now).split(' ').reverse();
+  return day ? `${day} в ${time}` : `в ${time}`;
+}
+
 /** «с 14:20», «со вчера 14:20» или «с 18.12 14:20». */
 export function since(iso: string, now: number): string {
   const t = when(iso, now);

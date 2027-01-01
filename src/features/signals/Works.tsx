@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import type { Signal, SignalWork } from '../../api/signals';
-import { plural, when } from '../tasks/format';
+import { plural, since, when } from '../tasks/format';
 import { crews, services, type Crew } from './crews';
 
 const SHOWN = 3;
 
 function Line({ w, now }: { w: SignalWork; now: number }) {
-  const state = w.status === 'in_progress' ? (w.startedAt ? `в работе с ${when(w.startedAt, now)}` : 'в работе') : w.status === 'done' ? 'работа сдана' : 'работа не начата';
+  const state = w.status === 'in_progress' ? (w.startedAt ? `в работе ${since(w.startedAt, now)}` : 'в работе') : w.status === 'done' ? 'работа сдана' : 'работа не начата';
   // «В работе» о человеке, которого нет, успокаивает зря: говорим, что начато, но не что идёт.
   const left = w.status === 'in_progress' ? (w.startedAt ? `работа начата ${when(w.startedAt, now)}` : 'работа начата') : state;
   return (
