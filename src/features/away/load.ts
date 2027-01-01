@@ -13,7 +13,7 @@ export async function loadAway(): Promise<Away[]> {
 
 /** Заявки, которые отданы человеку или начаты им. Берём из ядра заново: список на экране мог отстать. */
 export async function loadHeld(personId: string): Promise<Task[]> {
-  const r = await api.GET('/tasks', { params: { query: { assigneeId: personId, status: ['assigned', 'in_progress'], limit: 200 } } });
+  const r = await api.GET('/tasks', { params: { query: { assigneeId: personId, status: ['assigned', 'in_progress'], limit: 200, total: false } } });
   if (r.error !== undefined || !r.data) throw r.error ?? new Error('empty');
   return r.data.items;
 }
