@@ -1,6 +1,6 @@
 import type { Dispatch, TaskOffer } from '../../api/offers';
 import type { Task } from '../../api/types';
-import { plural, when } from './format';
+import { plural, since, when } from './format';
 
 // Подбор исполнителя словами. Решает ядро, здесь только текст.
 export const COMPLEXITY = ['', 'простая', 'обычная', 'сложная'];
@@ -29,5 +29,5 @@ export function offerText(o: TaskOffer, now: number): string {
   if (o.status === 'accepted') return 'принял';
   if (o.status === 'declined') return `отказался: ${declinedText(o.reason)}${o.comment ? ` (${o.comment})` : ''}`;
   if (o.status === 'withdrawn') return 'предложение отозвано';
-  return Date.parse(o.expiresAt) <= now ? 'не ответил вовремя, принять ещё может' : `ждём ответа с ${when(o.offeredAt, now)}`;
+  return Date.parse(o.expiresAt) <= now ? 'не ответил вовремя, принять ещё может' : `ждём ответа ${since(o.offeredAt, now)}`;
 }

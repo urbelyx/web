@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { UnparsedList, UnparsedMessage } from '../../../api/unparsed';
 import type { Loaded } from '../../../app/useLoad';
-import { plural, when } from '../format';
+import { plural, since, when } from '../format';
 import { CloseUnparsed } from './CloseUnparsed';
 
 const ABOUT: Record<UnparsedMessage['about'], string> = {
@@ -31,7 +31,7 @@ function Stuck({ data, now }: { data: UnparsedList; now: number }) {
   if (!count || !oldestAt || now - Date.parse(oldestAt) < STUCK_MS) return null;
   return (
     <div className="alert" role="status">
-      <span><b>Сообщения жителей записаны, но не разбираются</b> с {when(oldestAt, now)}: {count}. Ничего не пропало, но заявок по ним пока нет. Сообщите администратору.</span>
+      <span><b>Сообщения жителей записаны, но не разбираются</b> {since(oldestAt, now)}: {count}. Ничего не пропало, но заявок по ним пока нет. Сообщите администратору.</span>
     </div>
   );
 }

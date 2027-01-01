@@ -4,7 +4,7 @@ import type { Task } from '../../api/types';
 import type { Can } from '../../app/rights';
 import { useLoad } from '../../app/useLoad';
 import { useRun } from '../tasks/actions/useRun';
-import { when } from '../tasks/format';
+import { since } from '../tasks/format';
 import { isEmergency, isOpen, needsPerson } from '../tasks/model';
 import { Buttons } from './Buttons';
 import { Dangers } from './Dangers';
@@ -20,7 +20,7 @@ function Triage({ t, can, free, now, onDone }: { t: Task; can: Can; free: boolea
   const take = () => void r.run((k) => signals.triage(t.id, k, !!t.triage), onDone);
   return (
     <div className="sigbtn">
-      {t.triage && <span>{mine ? 'Вы разбираете' : `Разбирает ${t.triage.by.name}`} с {when(t.triage.at, now)}</span>}
+      {t.triage && <span>{mine ? 'Вы разбираете' : `Разбирает ${t.triage.by.name}`} {since(t.triage.at, now)}</span>}
       {mine ? <button className="btn sm" disabled={r.busy} onClick={() => void r.run((k) => signals.triageBack(t.id, k), onDone)}>Вернуть с разбора</button>
         : <button className="btn sm" disabled={r.busy} onClick={take}>{t.triage ? 'Забрать себе' : 'Взять на разбор'}</button>}
       {r.error && <p className="t-late" role="alert">{r.error}</p>}

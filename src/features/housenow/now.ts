@@ -1,5 +1,5 @@
 import type { HouseNow, HouseNowOutage, HouseNowTask } from '../../api/houseNow';
-import { plural, when } from '../tasks/format';
+import { plural, since, when } from '../tasks/format';
 
 const NONE: Record<HouseNowOutage['resource'], string> = {
   cold_water: 'холодной воды', hot_water: 'горячей воды', heating: 'отопления', electricity: 'электричества', gas: 'газа',
@@ -12,7 +12,7 @@ const NAME: Record<HouseNowOutage['resource'], string> = {
 export function outageText(o: HouseNowOutage, now: number): string {
   const where = o.places.length ? ` (${o.places.join(', ')})` : '';
   if (o.state === 'unconfirmed') return `Отключение не подтверждено: ${NAME[o.resource]}${where}`;
-  if (o.state === 'planned') return `Будет отключение: ${NAME[o.resource]}${where}${o.startsAt ? `, с ${when(o.startsAt, now)}` : ''}${o.endsAt ? ` до ${when(o.endsAt, now)}` : ''}`;
+  if (o.state === 'planned') return `Будет отключение: ${NAME[o.resource]}${where}${o.startsAt ? `, ${since(o.startsAt, now)}` : ''}${o.endsAt ? ` до ${when(o.endsAt, now)}` : ''}`;
   const end = !o.endsAt ? 'срок не назван' : o.overdue ? `обещали к ${when(o.endsAt, now)}, срок прошёл` : `обещают к ${when(o.endsAt, now)}`;
   return `Нет ${NONE[o.resource]}${where}, ${end}`;
 }
