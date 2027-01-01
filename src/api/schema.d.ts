@@ -11,7 +11,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Сервер жив */
+        /**
+         * Готов ли сервер работать
+         * @description Любой ответ с полем status — ядро запущено. 200 — и база отвечает, 503 — ядро запущено, а база нет.
+         */
         get: operations["getHealth"];
         put?: never;
         post?: never;
@@ -8925,8 +8928,17 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Сервер работает */
+            /** @description Ядро и база работают (status = ok) */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Health"];
+                };
+            };
+            /** @description Ядро запущено, база не отвечает (status = degraded) */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
